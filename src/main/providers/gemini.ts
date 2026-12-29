@@ -1,5 +1,9 @@
 import { GoogleGenAI, type Interactions } from '@google/genai'
-import { GEMINI_INLINE_MAX_BYTES, GEMINI_LANGUAGE_CODES } from '@shared/constants'
+import {
+  GEMINI_API_VERSION,
+  GEMINI_INLINE_MAX_BYTES,
+  GEMINI_LANGUAGE_CODES,
+} from '@shared/constants'
 import { errorFromStatus, ProviderError, type STTProvider } from './types'
 
 export interface GeminiOptions {
@@ -23,7 +27,11 @@ export function createGeminiProvider({ getApiKey, getModel }: GeminiOptions): ST
     const apiKey = getApiKey()
     if (!apiKey) throw new ProviderError('auth', 'No Gemini API key')
     // Set, so that environment variables cannot send the audio to another service.
-    return new GoogleGenAI({ apiKey, vertexai: false })
+    return new GoogleGenAI({
+      apiKey,
+      vertexai: false,
+      httpOptions: { apiVersion: GEMINI_API_VERSION },
+    })
   }
 
   return {

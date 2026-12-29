@@ -38,6 +38,8 @@ export const RECORDING_MESSAGES = {
 
 /** The default speech model. The user's choice is a setting. */
 export const DEFAULT_GEMINI_STT_MODEL = 'gemini-transcribe-1'
+/** The SDK defaults to `v1`, which does not have the speech models. */
+export const GEMINI_API_VERSION = 'v1beta'
 /** Larger audio is uploaded first. A request is limited to 20 MB and base64 adds a third. */
 export const GEMINI_INLINE_MAX_BYTES = 14 * 1024 * 1024
 export const GEMINI_LANGUAGE_CODES = { en: 'en-US', bn: 'bn-BD' }

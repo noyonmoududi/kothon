@@ -56,7 +56,7 @@ describe('Gemini speech provider', () => {
     await expect(transcribe(AUDIO, undefined, 'bn')).resolves.toEqual({ text: 'আমি যাচ্ছি' })
 
     expect(calls).toHaveLength(1)
-    expect(calls[0]?.url).toContain('/interactions')
+    expect(calls[0]?.url).toContain('/v1beta/interactions')
     expect(calls[0]?.url).not.toContain(KEY)
     expect(JSON.parse(calls[0]!.body)).toMatchObject({
       model: 'gemini-test-model',
@@ -160,7 +160,7 @@ describe('Gemini speech provider', () => {
     await gemini().test()
     expect(calls).toHaveLength(1)
     expect(calls[0]).toMatchObject({ method: 'GET' })
-    expect(calls[0]?.url).toContain('models/gemini-test-model')
+    expect(calls[0]?.url).toContain('/v1beta/models/gemini-test-model')
   })
 
   it('reports a failed test and a missing key as typed errors', async () => {
