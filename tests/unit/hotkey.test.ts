@@ -141,6 +141,30 @@ describe('hold and both modes', () => {
     expect(shortcut.keys.size).toBe(1)
   })
 
+  it.each(['hold', 'both'] as const)(
+    'BUG-013 %s: a key release the hook never saw still ends the press',
+    (mode) => {
+      vi.useFakeTimers()
+      try {
+        const { hook, isKeyDown, service, onKeyUp } = setup()
+        service.apply({ ...config, mode })
+        const listeners = hook.start.mock.calls[0]?.[1] as { down: () => void }
+        isKeyDown.mockReturnValue(true)
+
+        listeners.down()
+        vi.advanceTimersByTime(1000)
+        expect(onKeyUp).not.toHaveBeenCalled()
+
+        isKeyDown.mockReturnValue(false)
+        vi.advanceTimersByTime(30)
+        expect(onKeyUp).toHaveBeenCalledExactlyOnceWith(mode)
+        expect(vi.getTimerCount()).toBe(0)
+      } finally {
+        vi.useRealTimers()
+      }
+    },
+  )
+
   it('falls back to toggle when the hook fails to load', () => {
     const { shortcut, hook, service, onPress, onHookFailure } = setup()
     const error = new Error('no native module')

@@ -44,12 +44,19 @@ export function createHotkeyService(deps: HotkeyDeps) {
     releaseWatch = undefined
   }
 
+  function watchRelease(key: number, onRelease: () => void): void {
+    if (releaseWatch !== undefined) return
+    releaseWatch = setInterval(() => {
+      if (deps.isKeyDown(key)) return
+      stopWatching()
+      onRelease()
+    }, RELEASE_POLL_MS)
+  }
+
   /** Windows repeats a held hotkey. Only the first event counts until the key is let go. */
   function pressOnce(key: number): void {
     if (releaseWatch !== undefined) return
-    releaseWatch = setInterval(() => {
-      if (!deps.isKeyDown(key)) stopWatching()
-    }, RELEASE_POLL_MS)
+    watchRelease(key, () => {})
     deps.onPress()
   }
 
@@ -65,7 +72,16 @@ export function createHotkeyService(deps: HotkeyDeps) {
     const parsed = parseAccelerator(accelerator)
     if (mode === 'toggle' || !parsed) return false
     try {
-      deps.hook.start(parsed, { down: () => deps.onKeyDown(mode), up: () => deps.onKeyUp(mode) })
+      const up = () => {
+        stopWatching()
+        deps.onKeyUp(mode)
+      }
+      const down = () => {
+        // The hook misses a release on the lock screen, in a UAC prompt or in an elevated window.
+        watchRelease(virtualKey(parsed.key), up)
+        deps.onKeyDown(mode)
+      }
+      deps.hook.start(parsed, { down, up })
       return true
     } catch (error) {
       deps.onHookFailure(error)
