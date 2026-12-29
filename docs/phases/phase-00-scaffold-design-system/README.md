@@ -18,7 +18,7 @@ Milestone: M1 · Depends on: nothing
 - [x] [P00-F02 Secure window and typed IPC](F02-secure-window-ipc.md) · 3/3
 - [x] [P00-F03 shadcn/ui design system and tokens](F03-shadcn-design-system.md) · 3/3
 - [x] [P00-F04 Brand assets and icon pipeline](F04-brand-assets-icons.md) · 3/3
-- [ ] [P00-F05 AI eval harness](F05-eval-harness.md) · 0/3
+- [x] [P00-F05 AI eval harness](F05-eval-harness.md) · 3/3
 <!-- features:end -->
 
 ## Phase is done when

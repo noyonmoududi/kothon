@@ -2,7 +2,7 @@
 id: P00-F05
 title: AI eval harness
 phase: "00"
-status: todo
+status: done
 depends: [P00-F01]
 ---
 
@@ -19,9 +19,16 @@ depends: [P00-F01]
 - A sample suite `EV-00` with 3 cases and a fake provider, used only to test the harness.
 
 ## Acceptance criteria
-- [ ] `npm run eval -- --suite EV-00` runs and passes.
-- [ ] A deliberately failing hard-gate case makes the command exit with code 1.
-- [ ] Results are written to `evals/results/` and are gitignored.
+- [x] `npm run eval -- --suite EV-00` runs and passes.
+- [x] A deliberately failing hard-gate case makes the command exit with code 1.
+- [x] Results are written to `evals/results/` and are gitignored.
 
 ## Tests
 - Unit tests for every checker and for the exit-code behavior.
+
+## Notes
+- Added `tsx` 4.23.16 (dev) so evals can import app TypeScript.
+- JSON schema checks use `z.fromJSONSchema`, so no extra package.
+- Exit codes: 1 a hard gate failed, 2 the harness could not run (bad arguments, missing suite or dataset).
+- `preserve` matches whole tokens only; the other text checks are substring checks.
+- The harness does not load `.env`: no real provider exists yet.

@@ -1,0 +1,80 @@
+import { readFileSync } from 'node:fs'
+import { z } from 'zod'
+import type { CheckName, RubricJudge } from './checkers'
+
+const items = z.array(z.string().min(1)).min(1)
+
+const expectSchema = z
+  .strictObject({
+    exact: z.string(),
+    must_contain: items,
+    must_not_contain: items,
+    preserve: items,
+    json_schema: z.record(z.string(), z.unknown()),
+    tool_call: z
+      .strictObject({ name: z.string(), args: z.record(z.string(), z.unknown()).optional() })
+      .nullable(),
+    rubric: z.string().min(1),
+  })
+  .partial()
+  .refine((expect) => Object.keys(expect).length > 0, 'expect needs at least one check')
+
+const caseSchema = z.strictObject({
+  id: z.string().min(1),
+  lang: z.string().min(1),
+  input: z.string(),
+  expect: expectSchema,
+  tags: z.array(z.string()).optional(),
+})
+
+export type EvalCase = z.infer<typeof caseSchema>
+export type CaseExpect = z.infer<typeof expectSchema>
+
+export interface ProviderOutput {
+  output: string
+  toolCalls?: { name: string; args: Record<string, unknown> }[]
+  costUsd?: number
+}
+
+/** Wraps the production code path under test. */
+export interface EvalProvider {
+  name: string
+  model: string
+  run(testCase: EvalCase, signal: AbortSignal): Promise<ProviderOutput>
+}
+
+export interface Suite {
+  /** `EV-xx`, matching the file name `suites/ev-xx.ts`. */
+  id: string
+  /** File name inside `datasets/`. */
+  dataset: string
+  promptVersion: string
+  provider: EvalProvider
+  /** A single failure of one of these fails the run. */
+  hardChecks: CheckName[]
+  /** Soft target: share of cases (0 to 1) that must pass all their other checks. */
+  target: number
+  judge?: RubricJudge
+}
+
+export function parseCases(jsonl: string): EvalCase[] {
+  const cases: EvalCase[] = []
+  const seen = new Set<string>()
+  for (const [index, line] of jsonl.split('\n').entries()) {
+    if (!line.trim()) continue
+    let testCase: EvalCase
+    try {
+      testCase = caseSchema.parse(JSON.parse(line))
+    } catch (error) {
+      throw new Error(`dataset line ${index + 1}: ${(error as Error).message}`, { cause: error })
+    }
+    if (seen.has(testCase.id)) throw new Error(`dataset: duplicate case id ${testCase.id}`)
+    seen.add(testCase.id)
+    cases.push(testCase)
+  }
+  // An empty dataset would pass every gate.
+  if (cases.length === 0) throw new Error('dataset has no cases')
+  return cases
+}
+
+export const loadCases = (path: string) => parseCases(readFileSync(path, 'utf8'))

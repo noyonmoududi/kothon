@@ -1,0 +1,101 @@
+import { isDeepStrictEqual } from 'node:util'
+import { z } from 'zod'
+import type { CaseExpect, ProviderOutput } from './suite'
+
+/** Deterministic checks, named after their `expect` key. */
+export const CHECK_NAMES = [
+  'exact',
+  'must_contain',
+  'must_not_contain',
+  'preserve',
+  'json_schema',
+  'tool_call',
+] as const
+export type CheckName = (typeof CHECK_NAMES)[number]
+
+export interface CheckResult {
+  name: CheckName
+  pass: boolean
+  detail?: string
+}
+
+const nfc = (text: string) => text.normalize('NFC')
+
+/**
+ * True when `item` appears as a whole token: "5" is not preserved by "15", "5.5" or "5:30".
+ * Suffixed forms (Bangla case endings) do not match, so list the form the output must keep.
+ */
+export function isPreserved(output: string, item: string): boolean {
+  const escaped = nfc(item).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const word = '[\\p{L}\\p{M}\\p{N}]'
+  const before = `(?<!${word})${/^\p{N}/u.test(item) ? '(?<!\\p{N}[.,:])' : ''}`
+  const after = `(?!${word})${/\p{N}$/u.test(item) ? '(?![.,:]\\p{N})' : ''}`
+  return new RegExp(before + escaped + after, 'u').test(nfc(output))
+}
+
+function listResult(name: CheckName, label: string, offending: string[]): CheckResult {
+  if (offending.length === 0) return { name, pass: true }
+  return { name, pass: false, detail: `${label}: ${offending.join(', ')}` }
+}
+
+function matchesSchema(output: string, schema: Record<string, unknown>): CheckResult {
+  // Built first, so a broken schema in a dataset stops the run instead of failing the model.
+  const validator = z.fromJSONSchema(schema)
+  let value: unknown
+  try {
+    value = JSON.parse(output)
+  } catch {
+    return { name: 'json_schema', pass: false, detail: 'output is not JSON' }
+  }
+  const parsed = validator.safeParse(value)
+  if (parsed.success) return { name: 'json_schema', pass: true }
+  return { name: 'json_schema', pass: false, detail: z.prettifyError(parsed.error) }
+}
+
+/** `null` means no tool may be called. Otherwise exactly one call, with these arguments if given. */
+function matchesToolCall(
+  calls: NonNullable<ProviderOutput['toolCalls']>,
+  expected: NonNullable<CaseExpect['tool_call']> | null,
+): CheckResult {
+  const [call] = calls
+  const pass =
+    expected === null
+      ? calls.length === 0
+      : calls.length === 1 &&
+        call?.name === expected.name &&
+        (expected.args === undefined || isDeepStrictEqual(call.args, expected.args))
+  if (pass) return { name: 'tool_call', pass }
+  return { name: 'tool_call', pass, detail: `got ${JSON.stringify(calls)}` }
+}
+
+export function runChecks(result: ProviderOutput, expect: CaseExpect): CheckResult[] {
+  const { output, toolCalls = [] } = result
+  const text = nfc(output)
+  const checks: CheckResult[] = []
+  if (expect.exact !== undefined) {
+    checks.push({ name: 'exact', pass: text.trim() === nfc(expect.exact).trim() })
+  }
+  if (expect.must_contain) {
+    const missing = expect.must_contain.filter((item) => !text.includes(nfc(item)))
+    checks.push(listResult('must_contain', 'missing', missing))
+  }
+  if (expect.must_not_contain) {
+    const found = expect.must_not_contain.filter((item) => text.includes(nfc(item)))
+    checks.push(listResult('must_not_contain', 'found', found))
+  }
+  if (expect.preserve) {
+    const lost = expect.preserve.filter((item) => !isPreserved(output, item))
+    checks.push(listResult('preserve', 'lost', lost))
+  }
+  if (expect.json_schema) checks.push(matchesSchema(output, expect.json_schema))
+  if (expect.tool_call !== undefined) checks.push(matchesToolCall(toolCalls, expect.tool_call))
+  return checks
+}
+
+/** Second-model judge for open-ended quality. Scores are advisory unless a suite says otherwise. */
+export interface RubricJudge {
+  score(input: string, output: string, rubric: string, signal: AbortSignal): Promise<number | null>
+}
+
+/** Placeholder until a suite needs a real judge model: every rubric is reported as not scored. */
+export const stubJudge: RubricJudge = { score: () => Promise.resolve(null) }

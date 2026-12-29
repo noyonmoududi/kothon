@@ -11,7 +11,14 @@ export default defineConfig(
   tseslint.configs.recommended,
   prettier,
   {
-    files: ['src/main/**', 'src/preload/**', 'src/shared/**', 'tests/**', '*.config.{js,ts}'],
+    files: [
+      'src/main/**',
+      'src/preload/**',
+      'src/shared/**',
+      'tests/**',
+      'evals/**',
+      '*.config.{js,ts}',
+    ],
     languageOptions: { globals: globals.node },
   },
   {
