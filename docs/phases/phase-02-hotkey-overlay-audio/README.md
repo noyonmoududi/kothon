@@ -1,0 +1,30 @@
+---
+phase: "02"
+title: Hotkey, overlay and audio capture
+milestone: M1
+gate: pending
+---
+
+# Phase 02: Hotkey, overlay and audio capture
+
+Milestone: M1 · Depends on: 01
+
+**Goal:** Pressing the hotkey in any app shows the overlay without stealing focus and records the microphone.
+
+## Features
+
+<!-- features:start -->
+- [ ] [P02-F01 Global hotkey (toggle mode)](F01-hotkey-toggle.md) · 0/3
+- [ ] [P02-F02 Hold-to-talk and combined mode](F02-hold-to-talk.md) · 0/3
+- [ ] [P02-F03 Overlay window](F03-overlay-window.md) · 0/3
+- [ ] [P02-F04 Microphone capture and waveform](F04-audio-capture.md) · 0/3
+- [ ] [P02-F05 Audio transport, limits and errors](F05-audio-transport-limits.md) · 0/3
+<!-- features:end -->
+
+## Phase is done when
+- In Notepad, Chrome and VS Code the hotkey shows the overlay, focus stays in the app, and the waveform moves.
+- Hold, toggle and both modes behave as described.
+- A debug build can save the last recording to a WAV that plays back correctly.
+
+## Manual checks (run at the phase gate)
+- All three modes in three different apps, deny mic permission, unplug the mic, press the hotkey twice quickly.

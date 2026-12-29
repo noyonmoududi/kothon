@@ -1,0 +1,30 @@
+---
+phase: "00"
+title: Scaffold and design system
+milestone: M1
+gate: pending
+---
+
+# Phase 00: Scaffold and design system
+
+Milestone: M1 · Depends on: nothing
+
+**Goal:** A runnable, secure Electron skeleton with the shadcn/ui design system, the Kothon brand and an AI eval harness in place.
+
+## Features
+
+<!-- features:start -->
+- [ ] [P00-F01 Project scaffold and tooling](F01-project-scaffold.md) · 0/3
+- [ ] [P00-F02 Secure window and typed IPC](F02-secure-window-ipc.md) · 0/3
+- [ ] [P00-F03 shadcn/ui design system and tokens](F03-shadcn-design-system.md) · 0/3
+- [ ] [P00-F04 Brand assets and icon pipeline](F04-brand-assets-icons.md) · 0/3
+- [ ] [P00-F05 AI eval harness](F05-eval-harness.md) · 0/3
+<!-- features:end -->
+
+## Phase is done when
+- `npm run dev` opens a window showing the UI gallery in light and dark.
+- `typecheck`, `lint`, `test`, `build` pass.
+- The eval harness runs a sample suite.
+
+## Manual checks (run at the phase gate)
+- Open the gallery, switch the OS theme, confirm fonts load with no network, check the logo at small sizes.
