@@ -13,16 +13,17 @@ export async function openCapture(onLost: () => void): Promise<Capture> {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { channelCount: 1, echoCancellation: true },
   })
-  const context = new AudioContext({ sampleRate: AUDIO_SAMPLE_RATE })
+  let context: AudioContext | undefined
   let closed = false
   const close = () => {
     if (closed) return
     closed = true
     stream.getTracks().forEach((track) => track.stop())
-    void context.close()
+    void context?.close()
   }
 
   try {
+    context = new AudioContext({ sampleRate: AUDIO_SAMPLE_RATE })
     await context.audioWorklet.addModule(workletUrl)
     const source = context.createMediaStreamSource(stream)
     const analyser = context.createAnalyser()
