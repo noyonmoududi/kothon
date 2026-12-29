@@ -24,16 +24,30 @@ export interface OverlayDeps {
 export function createOverlay({ createWindow, screen }: OverlayDeps) {
   let window: BrowserWindow | undefined
   let hideTimer: ReturnType<typeof setTimeout> | undefined
+  /** Messages for a page that is still loading, which would otherwise be lost. */
+  let pending: [string, unknown][] | undefined
 
   function ensureWindow(): BrowserWindow {
     if (window && !window.isDestroyed() && !window.webContents.isCrashed()) return window
     if (window && !window.isDestroyed()) window.destroy()
     window = createWindow()
+    const { webContents } = window
+    pending = []
+    webContents.once('did-finish-load', () => {
+      for (const [channel, payload] of pending ?? []) webContents.send(channel, payload)
+      pending = undefined
+    })
     return window
   }
 
+  function deliver(channel: string, payload: unknown): void {
+    const { webContents } = ensureWindow()
+    if (pending) pending.push([channel, payload])
+    else webContents.send(channel, payload)
+  }
+
   function send(view: OverlayView): void {
-    ensureWindow().webContents.send(events.overlayState.name, view)
+    deliver(events.overlayState.name, view)
   }
 
   function hide(): void {
@@ -67,7 +81,7 @@ export function createOverlay({ createWindow, screen }: OverlayDeps) {
 
     hide,
     record(command: RecorderCommand): void {
-      ensureWindow().webContents.send(events.recorderCommand.name, command)
+      deliver(events.recorderCommand.name, command)
     },
     webContents: () => window?.webContents,
     destroy(): void {

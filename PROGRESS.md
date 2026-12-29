@@ -8,7 +8,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 <!-- summary:start -->
 - Features: **13 / 94** done `█░░░░░░░░░`
 - Phases: **2 / 13** done (all features done and gate passed)
-- In progress: `P02-F03`, `P02-F04`
+- In progress: `P02-F03`, `P02-F04`, `P02-F05`
 - Next: `P02-F03` Overlay window
 - Open bugs: **4** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
@@ -63,7 +63,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 - [x] `P02-F02` [Hold-to-talk and combined mode](docs/phases/phase-02-hotkey-overlay-audio/F02-hold-to-talk.md) · 3/3
 - [ ] `P02-F03` [Overlay window](docs/phases/phase-02-hotkey-overlay-audio/F03-overlay-window.md) · 2/3 · in progress
 - [ ] `P02-F04` [Microphone capture and waveform](docs/phases/phase-02-hotkey-overlay-audio/F04-audio-capture.md) · 2/3 · in progress
-- [ ] `P02-F05` [Audio transport, limits and errors](docs/phases/phase-02-hotkey-overlay-audio/F05-audio-transport-limits.md) · 0/3
+- [ ] `P02-F05` [Audio transport, limits and errors](docs/phases/phase-02-hotkey-overlay-audio/F05-audio-transport-limits.md) · 3/3 · in progress
 
 **Phase 03: Dictation core**
 
@@ -182,9 +182,13 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-29 · Evals run through `tsx`; exit code 2 marks a harness error, apart from 1 for a failed hard gate · plain Node cannot resolve the app imports · P00-F05
 - 2026-12-29 · A second launch with `--hidden` does not show the window · autostart must stay quiet · P01-F01
 - 2026-12-29 · Built in the order F06, F04, F05, F02, F03 · dependencies and the tray Settings item · P01
+- 2026-12-29 · Recordings are 16 kHz mono 16-bit PCM WAV from an AudioWorklet · every planned provider accepts it, no ffmpeg needed · P02-F04
+- 2026-12-29 · Default recording mode is `toggle` · P02-F01 behavior, changeable in P04-F05 · P02-F02
+- 2026-12-29 · P02-F01 to F05 built in one run at the user's request, with the hardware checks of F03 and F04 still open · P02
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.
+- The microphone opens 170 to 340 ms after "Listening" appears, so the first word can be clipped. Show "Listening" only once it is open, or keep the microphone open all the time (the Windows indicator would stay on)? (P02-F04)
 - The eval harness does not load API keys yet. Proposed: the first feature with a real eval suite adds a development-only `.env` loader. OK?
 - If Kothon is disabled under Task Manager > Startup apps, the next manual start enables it again while "Start with Windows" is on. Keep that, or respect Task Manager? (P01-F03)
 

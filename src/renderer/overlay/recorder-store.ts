@@ -1,15 +1,14 @@
 import { useSyncExternalStore } from 'react'
 import { openCapture } from './capture'
-import { createRecorder } from './recorder'
+import { createRecorder, failureReason } from './recorder'
 
 let analyser: AnalyserNode | undefined
 const listeners = new Set<() => void>()
 
 const recorder = createRecorder({
   open: openCapture,
-  // TODO(P02-F05): send the audio and report errors to main.
-  onRecorded: () => {},
-  onFailed: () => {},
+  onRecorded: (id, audio) => void window.kothon.completeRecording({ id, audio }),
+  onFailed: (id, error) => void window.kothon.failRecording({ id, reason: failureReason(error) }),
   onAnalyser: (next) => {
     analyser = next
     listeners.forEach((listener) => listener())

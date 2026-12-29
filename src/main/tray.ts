@@ -9,6 +9,7 @@ const TEXT = {
   resume: 'Resume hotkey',
   settings: 'Settings',
   quit: 'Quit',
+  saveRecording: 'Debug: save last recording',
   running: `${APP_NAME}: Running`,
   paused: `${APP_NAME}: Paused`,
 }
@@ -18,6 +19,8 @@ interface TrayActions {
   openSettings: () => void
   togglePause: () => void
   quit: () => void
+  /** Development builds only. */
+  saveRecording?: () => void
 }
 
 export function buildTrayMenu(
@@ -32,6 +35,7 @@ export function buildTrayMenu(
     { label: TEXT.mode, enabled: false, submenu: [] },
     { label: paused ? TEXT.resume : TEXT.pause, click: actions.togglePause },
     { label: TEXT.settings, click: actions.openSettings },
+    ...(actions.saveRecording ? [{ label: TEXT.saveRecording, click: actions.saveRecording }] : []),
     { type: 'separator' },
     { label: TEXT.quit, click: actions.quit },
   ]
@@ -48,6 +52,7 @@ export interface TrayDeps {
   openSettings: () => void
   onPauseChange: (paused: boolean) => void
   quit: () => void
+  saveRecording?: () => void
 }
 
 export function createTrayController(deps: TrayDeps) {
@@ -70,6 +75,7 @@ export function createTrayController(deps: TrayDeps) {
           render()
         },
         quit: deps.quit,
+        saveRecording: deps.saveRecording,
       },
     )
     tray.setContextMenu(deps.buildMenu(template) as Menu)

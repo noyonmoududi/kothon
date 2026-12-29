@@ -17,6 +17,8 @@ test('the renderer is locked down and talks to main only through the preload API
     )
     expect(node).toEqual([])
     expect(await page.evaluate(() => Object.keys(window.kothon))).toEqual([
+      'completeRecording',
+      'failRecording',
       'onOverlayState',
       'onRecorderCommand',
       'ping',
@@ -32,6 +34,13 @@ test('the renderer is locked down and talks to main only through the preload API
       ok: false,
       error: { code: 'invalid_request' },
     })
+
+    // Audio is accepted from the overlay only.
+    expect(
+      await page.evaluate(() =>
+        window.kothon.completeRecording({ id: 1, audio: new ArrayBuffer(44) }),
+      ),
+    ).toMatchObject({ ok: false, error: { code: 'forbidden' } })
 
     const inlineRan = await page.evaluate(() => {
       const script = document.createElement('script')

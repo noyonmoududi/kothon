@@ -1,9 +1,14 @@
 import { z } from 'zod'
 import { overlayViewSchema, type OverlayView } from './overlay'
-import { recorderCommandSchema, type RecorderCommand } from './recorder'
+import {
+  recorderCommandSchema,
+  recordingCompleteSchema,
+  recordingFailedSchema,
+  type RecorderCommand,
+} from './recorder'
 import { settingsPatchSchema, settingsSchema, type Settings, type SettingsPatch } from './schemas'
 
-export type IpcErrorCode = 'invalid_request' | 'invalid_response' | 'unknown'
+export type IpcErrorCode = 'invalid_request' | 'invalid_response' | 'forbidden' | 'unknown'
 
 export interface IpcError {
   code: IpcErrorCode
@@ -35,6 +40,13 @@ export const channels = {
   ),
   settingsGet: defineChannel('settings:get', z.strictObject({}), settingsSchema),
   settingsUpdate: defineChannel('settings:update', settingsPatchSchema, settingsSchema),
+  // Accepted from the overlay only.
+  recordingComplete: defineChannel(
+    'recording:complete',
+    recordingCompleteSchema,
+    z.strictObject({}),
+  ),
+  recordingFailed: defineChannel('recording:failed', recordingFailedSchema, z.strictObject({})),
 }
 
 /** Messages main pushes to a renderer. */
@@ -45,6 +57,12 @@ export const events = {
 
 /** The API the preload exposes to renderers as `window.kothon`. */
 export interface KothonApi {
+  completeRecording(
+    request: z.input<typeof channels.recordingComplete.request>,
+  ): Promise<IpcResult<Record<string, never>>>
+  failRecording(
+    request: z.input<typeof channels.recordingFailed.request>,
+  ): Promise<IpcResult<Record<string, never>>>
   /** Returns the unsubscribe function. */
   onOverlayState(listener: (view: OverlayView) => void): () => void
   onRecorderCommand(listener: (command: RecorderCommand) => void): () => void

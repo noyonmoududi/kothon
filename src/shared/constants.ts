@@ -16,3 +16,19 @@ export const OVERLAY_SIZE = { width: 460, height: 112 }
 /** How long a finished or failed result stays on screen. */
 export const OVERLAY_DONE_MS = 1500
 export const OVERLAY_ERROR_MS = 5000
+
+/** Shorter recordings are accidental taps. Longer ones are stopped. */
+export const MIN_RECORDING_MS = 300
+export const MAX_RECORDING_MS = 5 * 60_000
+/** How long to wait for the audio after asking the overlay to stop. */
+export const RECORDING_TIMEOUT_MS = 10_000
+
+export const RECORDING_MESSAGES = {
+  'permission-denied':
+    'Microphone access is blocked. Allow it in Windows Settings, Privacy & security, Microphone.',
+  'no-device': 'No microphone found. Plug one in and try again.',
+  'device-lost': 'The microphone was disconnected. Reconnect it and try again.',
+  unknown: 'The microphone could not be started. Close other apps using it and try again.',
+  noAudio: 'The recording could not be read. Try again.',
+  limit: 'Recording stopped at 5 minutes.',
+}

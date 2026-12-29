@@ -67,6 +67,8 @@ test('the overlay shows bottom center, quickly, without taking focus', async () 
     expect(area.y + area.height - (bounds.y + bounds.height)).toBeLessThan(30)
     await overlay.screenshot({ path: 'test-results/overlay.png', omitBackground: true })
 
+    // Long enough not to count as an accidental tap.
+    await new Promise((resolve) => setTimeout(resolve, 500))
     pressHotkey()
     await expect(overlay.getByRole('status')).toHaveText('Done')
   } finally {

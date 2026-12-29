@@ -10,7 +10,13 @@ function setup() {
   const repo = createSettingsRepo(openDatabase(':memory:'), { warn: vi.fn() })
   registerIpcHandlers(
     { handle: (name, handler) => void handlers.set(name, handler as never) },
-    { getSettings: repo.get, updateSettings: repo.update },
+    {
+      getSettings: repo.get,
+      updateSettings: repo.update,
+      overlayContents: () => undefined,
+      completeRecording: vi.fn(),
+      failRecording: vi.fn(),
+    },
   )
   return (name: string, payload: unknown) =>
     handlers.get(name)?.({}, payload) as Promise<IpcResult<Settings>>

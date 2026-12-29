@@ -19,6 +19,8 @@ export function stubBrowser() {
   window.kothon = {
     onOverlayState: vi.fn(() => () => {}),
     onRecorderCommand: vi.fn(() => () => {}),
+    completeRecording: vi.fn(),
+    failRecording: vi.fn(),
     ping: vi.fn(),
     getSettings: vi.fn(async () => ({ ok: true as const, data: DEFAULT_SETTINGS })),
     updateSettings: vi.fn(),

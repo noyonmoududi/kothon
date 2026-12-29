@@ -1,6 +1,15 @@
-import type { RecorderCommand } from '@shared/recorder'
+import type { RecorderCommand, RecordingFailure } from '@shared/recorder'
 import { encodeWav } from '@shared/wav'
 import type { Capture } from './capture'
+
+/** Turns what `getUserMedia` threw into a reason main has a message for. */
+export function failureReason(error: unknown): RecordingFailure {
+  const name = (error as { name?: unknown } | null)?.name
+  if (name === 'NotAllowedError' || name === 'SecurityError') return 'permission-denied'
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'no-device'
+  if (name === 'DeviceLostError') return 'device-lost'
+  return 'unknown'
+}
 
 export interface RecorderDeps {
   open: (onLost: () => void) => Promise<Capture>

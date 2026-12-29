@@ -32,6 +32,12 @@ export function createDictation(effects: DictationEffects, now: () => number = D
     else if (state === 'listening') stop()
   }
 
+  function end(): void {
+    if (state === 'idle') return
+    state = 'idle'
+    effects.cancel()
+  }
+
   return {
     state: () => state,
     press,
@@ -61,11 +67,13 @@ export function createDictation(effects: DictationEffects, now: () => number = D
       if (state === 'processing') state = 'idle'
     },
 
+    /** The user gave up, or the hotkey was taken away, so a key release may never come. */
     cancel(): void {
       keyHeld = false
-      if (state === 'idle') return
-      state = 'idle'
-      effects.cancel()
+      end()
     },
+
+    /** Recording broke. A key still held stays held, or its repeats would start over. */
+    fail: end,
   }
 }

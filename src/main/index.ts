@@ -18,6 +18,7 @@ import trayOnLight from '../../resources/icons/tray-on-light.ico?asset'
 import { applyAutostart } from './autostart'
 import { openDatabase } from './db/client'
 import { createSettingsRepo, type SettingsRepo } from './db/repos/settings'
+import { saveDebugRecording } from './debug-recording'
 import { createHotkeyService, HOOK_FAILED_MESSAGE, hotkeyConflictMessage } from './hotkey'
 import { createKeyHook } from './key-hook'
 import { registerIpcHandlers } from './ipc-handlers'
@@ -111,6 +112,20 @@ function openSettingsPage(): void {
     .catch((error: unknown) => log.error('Could not open the settings page', error))
 }
 
+const saveRecording = () => saveDebugRecording(recording.lastRecording(), app.getPath('temp'))
+
+async function saveRecordingFromTray(): Promise<void> {
+  let message: string
+  try {
+    const path = await saveRecording()
+    message = path ? `Saved to ${path}` : 'Nothing has been recorded yet.'
+  } catch (error) {
+    log.error('Could not save the debug recording', error)
+    message = 'The recording could not be saved.'
+  }
+  await dialog.showMessageBox({ title: APP_NAME, message })
+}
+
 function createTray(): void {
   const tray = createTrayController({
     createTray: (icon) => new Tray(icon),
@@ -124,6 +139,7 @@ function createTray(): void {
       if (paused) dictation.cancel()
     },
     quit: () => app.quit(),
+    ...(!app.isPackaged && { saveRecording: () => void saveRecordingFromTray() }),
   })
   lifecycle.onBeforeQuit(tray.destroy)
 }
@@ -141,13 +157,25 @@ lifecycle.start(process.argv, () => {
       (contents) => contents !== null && contents === overlay.webContents(),
     )
     overlay.prepare()
+    lifecycle.onBeforeQuit(recording.destroy)
     lifecycle.onBeforeQuit(overlay.destroy)
     if (import.meta.env.MODE === 'e2e') {
       Object.assign(globalThis, {
-        kothonTest: { state: dictation.state, targetWindow: recording.targetWindow },
+        kothonTest: {
+          state: dictation.state,
+          targetWindow: recording.targetWindow,
+          recordedBytes: () => recording.lastRecording()?.byteLength ?? 0,
+          saveRecording,
+        },
       })
     }
-    registerIpcHandlers(ipcMain, { getSettings: settings.get, updateSettings })
+    registerIpcHandlers(ipcMain, {
+      getSettings: settings.get,
+      updateSettings,
+      overlayContents: overlay.webContents,
+      completeRecording: recording.complete,
+      failRecording: recording.failed,
+    })
     return true
   } catch (error) {
     log.error('Could not open the database', error)

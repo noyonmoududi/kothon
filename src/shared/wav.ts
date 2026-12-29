@@ -38,3 +38,18 @@ export function encodeWav(chunks: Float32Array[], sampleRate = AUDIO_SAMPLE_RATE
   }
   return buffer
 }
+
+/** The length of a recording made by `encodeWav`, or `null` if it is not one. */
+export function wavDurationMs(wav: ArrayBuffer): number | null {
+  if (wav.byteLength < WAV_HEADER_BYTES) return null
+  const view = new DataView(wav)
+  const text = (offset: number) => String.fromCharCode(...new Uint8Array(wav, offset, 4))
+  const dataBytes = wav.byteLength - WAV_HEADER_BYTES
+  const valid =
+    text(0) === 'RIFF' &&
+    text(8) === 'WAVE' &&
+    view.getUint32(24, true) === AUDIO_SAMPLE_RATE &&
+    view.getUint32(40, true) === dataBytes &&
+    dataBytes % BYTES_PER_SAMPLE === 0
+  return valid ? (dataBytes / BYTES_PER_SAMPLE / AUDIO_SAMPLE_RATE) * 1000 : null
+}

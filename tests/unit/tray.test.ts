@@ -139,3 +139,14 @@ describe('createTrayController', () => {
     expect(theme.removeListener).toHaveBeenCalledWith('updated', expect.any(Function))
   })
 })
+
+describe('debug recording item', () => {
+  it('is listed only when the build offers it', () => {
+    const saveRecording = vi.fn()
+
+    const menu = buildTrayMenu({ paused: false }, { ...actions(), saveRecording })
+    click(labelled(menu, 'Debug: save last recording'))
+
+    expect(saveRecording).toHaveBeenCalledOnce()
+  })
+})
