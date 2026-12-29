@@ -1,0 +1,9 @@
+out
+dist
+test-results
+playwright-report
+package-lock.json
+*.md
+.claude
+scripts
+resources

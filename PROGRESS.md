@@ -42,7 +42,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 <!-- features:start -->
 **Phase 00: Scaffold and design system**
 
-- [ ] `P00-F01` [Project scaffold and tooling](docs/phases/phase-00-scaffold-design-system/F01-project-scaffold.md) · 0/3 · in progress
+- [ ] `P00-F01` [Project scaffold and tooling](docs/phases/phase-00-scaffold-design-system/F01-project-scaffold.md) · 2/3 · in progress
 - [ ] `P00-F02` [Secure window and typed IPC](docs/phases/phase-00-scaffold-design-system/F02-secure-window-ipc.md) · 0/3
 - [ ] `P00-F03` [shadcn/ui design system and tokens](docs/phases/phase-00-scaffold-design-system/F03-shadcn-design-system.md) · 0/3
 - [ ] `P00-F04` [Brand assets and icon pipeline](docs/phases/phase-00-scaffold-design-system/F04-brand-assets-icons.md) · 0/3
@@ -176,9 +176,11 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 ## Decisions
 Add a line when the user answers an open decision (SPEC section 8) or when a technical decision changes the plan. Format: `YYYY-MM-DD · decision · reason · feature ID`.
+- 2026-12-29 · TypeScript pinned to 6.0.x, not 7 · typescript-eslint supports below 6.1 only · P00-F01
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.
+- Create `.env.example` (names only: GEMINI_API_KEY, DEEPGRAM_API_KEY, OPENAI_API_KEY, GOOGLE_SPEECH_API_KEY). The `Read(./.env.*)` deny rule blocks Claude from writing it. (P00-F01)
 
 ## Manual test checklists
 `/phase-gate` appends the checklist it asked the user to run, with the date and result.

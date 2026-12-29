@@ -19,10 +19,16 @@ depends: []
 - Add `.gitignore` (including `.env`, `evals/results/`) and `.env.example` with variable names only.
 
 ## Acceptance criteria
-- [ ] `npm run dev` opens an Electron window.
-- [ ] `typecheck`, `lint`, `test`, `build` all pass on a clean clone.
+- [x] `npm run dev` opens an Electron window.
+- [x] `typecheck`, `lint`, `test`, `build` all pass on a clean clone.
 - [ ] `.env` is ignored and `.env.example` contains no values.
 
 ## Tests
 - One Vitest smoke test.
 - One Playwright test that launches the app and checks the window title.
+
+## Notes
+- 2026-12-29 checks: `npm run dev` opened a window titled Kothon. `typecheck`, `lint`, `test`, `build` passed on a fresh clone after `npm ci`. `test:e2e` passed. `dist` built an unsigned installer (not installed or run). `git check-ignore` confirms `.env` is ignored.
+- Open: `.env.example` is not created. The `Read(./.env.*)` deny rule in `.claude/settings.json` blocks Claude from writing it.
+- `icons` and `eval` scripts exit with an error until P00-F04 and P00-F05. There is no preload until P00-F02, so electron-vite warns about it.
+- Packages added (dev): electron, electron-vite, vite, @vitejs/plugin-react, react, react-dom, typescript, vitest, @playwright/test, eslint, @eslint/js, typescript-eslint, eslint-plugin-react-hooks, eslint-config-prettier, globals, prettier, electron-builder, @types/node, @types/react, @types/react-dom.
