@@ -14,7 +14,7 @@ Milestone: M1 · Depends on: 01
 ## Features
 
 <!-- features:start -->
-- [ ] [P02-F01 Global hotkey (toggle mode)](F01-hotkey-toggle.md) · 0/3
+- [x] [P02-F01 Global hotkey (toggle mode)](F01-hotkey-toggle.md) · 3/3
 - [ ] [P02-F02 Hold-to-talk and combined mode](F02-hold-to-talk.md) · 0/3
 - [ ] [P02-F03 Overlay window](F03-overlay-window.md) · 0/3
 - [ ] [P02-F04 Microphone capture and waveform](F04-audio-capture.md) · 0/3

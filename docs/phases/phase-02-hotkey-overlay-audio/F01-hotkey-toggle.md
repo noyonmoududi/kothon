@@ -2,7 +2,7 @@
 id: P02-F01
 title: Global hotkey (toggle mode)
 phase: "02"
-status: todo
+status: done
 depends: [P01-F02, P01-F04]
 ---
 
@@ -19,9 +19,14 @@ depends: [P01-F02, P01-F04]
 - On key press, remember the foreground window handle.
 
 ## Acceptance criteria
-- [ ] Pressing the hotkey in any app starts listening, pressing again stops.
-- [ ] A conflicting key shows a clear message.
-- [ ] Paused state ignores the key.
+- [x] Pressing the hotkey in any app starts listening, pressing again stops.
+- [x] A conflicting key shows a clear message.
+- [x] Paused state ignores the key.
 
 ## Tests
 - State machine unit tests with fake key events.
+
+## Notes
+- Added `koffi` 3.5.1 (foreground window handle) and `uiohook-napi` 1.5.5 (used here by the e2e test to send real key events, by P02-F02 for key up).
+- The key is the `hotkey` setting. The recorder UI is P04-F05.
+- A conflict shows a warning dialog. Choosing Pause then Resume in the tray tries the key again.

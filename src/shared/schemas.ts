@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { parseAccelerator } from './hotkey'
 
 export const windowBoundsSchema = z.strictObject({
   x: z.int(),
@@ -15,6 +16,7 @@ export const settingsSchema = z.strictObject({
   closeToTray: z.boolean(),
   autostart: z.boolean(),
   windowBounds: windowBoundsSchema.nullable(),
+  hotkey: z.string().refine((value) => parseAccelerator(value) !== null),
 })
 
 export const settingsPatchSchema = settingsSchema.partial()
@@ -28,4 +30,5 @@ export const DEFAULT_SETTINGS: Settings = {
   closeToTray: true,
   autostart: false,
   windowBounds: null,
+  hotkey: 'Control+Shift+Space',
 }

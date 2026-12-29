@@ -74,7 +74,12 @@ describe('createTrayController', () => {
       removeListener: vi.fn(),
     }
     const createTray = vi.fn(() => tray)
-    const handlers = { open: vi.fn(), openSettings: vi.fn(), quit: vi.fn() }
+    const handlers = {
+      open: vi.fn(),
+      openSettings: vi.fn(),
+      onPauseChange: vi.fn(),
+      quit: vi.fn(),
+    }
     const controller = createTrayController({
       createTray: createTray as unknown as TrayDeps['createTray'],
       buildMenu: (template) => template,
@@ -112,11 +117,12 @@ describe('createTrayController', () => {
   })
 
   it('shows Running or Paused in the tooltip and menu', () => {
-    const { controller, tray, menu } = setup()
+    const { controller, tray, menu, handlers } = setup()
     expect(tray.setToolTip).toHaveBeenLastCalledWith('Kothon: Running')
 
     click(labelled(menu(), 'Pause hotkey'))
     expect(controller.isPaused()).toBe(true)
+    expect(handlers.onPauseChange).toHaveBeenLastCalledWith(true)
     expect(tray.setToolTip).toHaveBeenLastCalledWith('Kothon: Paused')
 
     click(labelled(menu(), 'Resume hotkey'))

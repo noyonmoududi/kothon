@@ -1,13 +1,16 @@
 import { join } from 'node:path'
-import { DEBUG_LOG_ARG } from '@shared/constants'
+import { APP_NAME, DEBUG_LOG_ARG } from '@shared/constants'
 import type { Settings, SettingsPatch } from '@shared/schemas'
-import { app, dialog, ipcMain, Menu, nativeTheme, Tray } from 'electron'
+import { app, dialog, globalShortcut, ipcMain, Menu, nativeTheme, Tray } from 'electron'
 import electronLog from 'electron-log/main'
 import trayOnDark from '../../resources/icons/tray-on-dark.ico?asset'
 import trayOnLight from '../../resources/icons/tray-on-light.ico?asset'
 import { applyAutostart } from './autostart'
 import { openDatabase } from './db/client'
 import { createSettingsRepo, type SettingsRepo } from './db/repos/settings'
+import { createDictation } from './dictation'
+import { foregroundWindowHandle } from './foreground'
+import { createHotkeyService, hotkeyConflictMessage } from './hotkey'
 import { registerIpcHandlers } from './ipc-handlers'
 import { createLifecycle } from './lifecycle'
 import { configureLogger } from './logger'
@@ -33,11 +36,36 @@ const lifecycle: Lifecycle = createLifecycle(
   log,
 )
 
+let targetWindow = 0n
+
+const dictation = createDictation({
+  start: () => {
+    targetWindow = foregroundWindowHandle()
+  },
+  // TODO(P02-F03): show the overlay. There is nothing to process yet.
+  stop: () => queueMicrotask(dictation.finish),
+  cancel: () => {},
+})
+
+const hotkey = createHotkeyService({
+  shortcut: globalShortcut,
+  onPress: dictation.press,
+  onConflict: (accelerator) => {
+    log.warn('The global hotkey could not be registered')
+    void dialog.showMessageBox({
+      type: 'warning',
+      title: APP_NAME,
+      message: hotkeyConflictMessage(accelerator),
+    })
+  },
+})
+
 /** Makes the running app match the stored settings. */
-function applySettings({ theme, autostart }: Settings): void {
+function applySettings({ theme, autostart, hotkey: accelerator }: Settings): void {
   // Drives prefers-color-scheme in every window, so renderers need no theme state.
   nativeTheme.themeSource = theme
   applyAutostart(app, process.execPath, autostart)
+  hotkey.apply(accelerator)
 }
 
 function updateSettings(patch: SettingsPatch): Settings {
@@ -69,6 +97,10 @@ function createTray(): void {
     icons: { onLight: trayOnLight, onDark: trayOnDark },
     open: () => lifecycle.showMainWindow(),
     openSettings: openSettingsPage,
+    onPauseChange: (paused) => {
+      hotkey.setPaused(paused)
+      if (paused) dictation.cancel()
+    },
     quit: () => app.quit(),
   })
   lifecycle.onBeforeQuit(tray.destroy)
@@ -81,6 +113,12 @@ lifecycle.start(process.argv, () => {
     // The default menu has its own Exit item. Kept only for reload and dev tools in `npm run dev`.
     if (!process.env['ELECTRON_RENDERER_URL']) Menu.setApplicationMenu(null)
     createTray()
+    lifecycle.onBeforeQuit(hotkey.destroy)
+    if (import.meta.env.MODE === 'e2e') {
+      Object.assign(globalThis, {
+        kothonTest: { state: dictation.state, targetWindow: () => targetWindow },
+      })
+    }
     registerIpcHandlers(ipcMain, { getSettings: settings.get, updateSettings })
     return true
   } catch (error) {

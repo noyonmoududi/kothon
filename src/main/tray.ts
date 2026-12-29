@@ -46,6 +46,7 @@ export interface TrayDeps {
   icons: { onLight: string; onDark: string }
   open: () => void
   openSettings: () => void
+  onPauseChange: (paused: boolean) => void
   quit: () => void
 }
 
@@ -65,6 +66,7 @@ export function createTrayController(deps: TrayDeps) {
         openSettings: deps.openSettings,
         togglePause: () => {
           paused = !paused
+          deps.onPauseChange(paused)
           render()
         },
         quit: deps.quit,
@@ -79,7 +81,6 @@ export function createTrayController(deps: TrayDeps) {
   render()
 
   return {
-    /** Read by the hotkey service (P02). */
     isPaused: () => paused,
     destroy(): void {
       deps.theme.removeListener('updated', onThemeChange)
