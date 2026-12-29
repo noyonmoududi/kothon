@@ -8,7 +8,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 <!-- summary:start -->
 - Features: **10 / 94** done `█░░░░░░░░░`
 - Phases: **1 / 13** done (all features done and gate passed)
-- In progress: none
+- In progress: `P01-F03`
 - Next: `P01-F03` Close to tray and autostart
 - Open bugs: **4** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
@@ -52,7 +52,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 - [x] `P01-F01` [Single instance and app lifecycle](docs/phases/phase-01-app-shell/F01-single-instance-lifecycle.md) · 3/3
 - [x] `P01-F02` [Tray icon and menu](docs/phases/phase-01-app-shell/F02-tray-menu.md) · 3/3
-- [ ] `P01-F03` [Close to tray and autostart](docs/phases/phase-01-app-shell/F03-close-to-tray-autostart.md) · 0/3
+- [ ] `P01-F03` [Close to tray and autostart](docs/phases/phase-01-app-shell/F03-close-to-tray-autostart.md) · 2/3 · in progress
 - [x] `P01-F04` [SQLite, migrations and settings repo](docs/phases/phase-01-app-shell/F04-sqlite-settings.md) · 3/3
 - [x] `P01-F05` [Main window shell](docs/phases/phase-01-app-shell/F05-main-window-shell.md) · 3/3
 - [x] `P01-F06` [Logging and redaction](docs/phases/phase-01-app-shell/F06-logging.md) · 2/2
@@ -181,10 +181,12 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-29 · Icons are rendered with `sharp`; tray icons are the bare glyph in a light and a dark taskbar variant · maintained package, readable at 16 px · P00-F04
 - 2026-12-29 · Evals run through `tsx`; exit code 2 marks a harness error, apart from 1 for a failed hard gate · plain Node cannot resolve the app imports · P00-F05
 - 2026-12-29 · A second launch with `--hidden` does not show the window · autostart must stay quiet · P01-F01
+- 2026-12-29 · Built in the order F06, F04, F05, F02, F03 · dependencies and the tray Settings item · P01
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.
 - The eval harness does not load API keys yet. Proposed: the first feature with a real eval suite adds a development-only `.env` loader. OK?
+- If Kothon is disabled under Task Manager > Startup apps, the next manual start enables it again while "Start with Windows" is on. Keep that, or respect Task Manager? (P01-F03)
 
 ## Manual test checklists
 `/phase-gate` appends the checklist it asked the user to run, with the date and result.

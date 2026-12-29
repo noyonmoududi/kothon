@@ -12,6 +12,7 @@ export function createLifecycle<Window extends MainWindow>(
 ) {
   let mainWindow: Window | undefined
   let quitHooks: (() => void)[] = []
+  let quitting = false
 
   function showMainWindow(): Window {
     if (!mainWindow || mainWindow.isDestroyed()) mainWindow = createMainWindow()
@@ -27,6 +28,7 @@ export function createLifecycle<Window extends MainWindow>(
   }
 
   function runQuitHooks(): void {
+    quitting = true
     const hooks = quitHooks
     quitHooks = []
     for (const hook of hooks) {
@@ -40,6 +42,9 @@ export function createLifecycle<Window extends MainWindow>(
 
   return {
     showMainWindow,
+
+    /** True from before-quit on, when windows must be allowed to close. */
+    isQuitting: () => quitting,
 
     /** Later services register their synchronous cleanup here. */
     onBeforeQuit(hook: () => void): void {

@@ -23,6 +23,7 @@
     "status": "node scripts/sync-progress.mjs --status"
   },
   "build": {
+    "npmRebuild": false,
     "appId": "app.kothon.desktop",
     "files": [
       "out/**",

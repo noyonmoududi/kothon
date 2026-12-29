@@ -5,6 +5,7 @@ import { app, dialog, ipcMain, Menu, nativeTheme, Tray } from 'electron'
 import electronLog from 'electron-log/main'
 import trayOnDark from '../../resources/icons/tray-on-dark.ico?asset'
 import trayOnLight from '../../resources/icons/tray-on-light.ico?asset'
+import { applyAutostart } from './autostart'
 import { openDatabase } from './db/client'
 import { createSettingsRepo, type SettingsRepo } from './db/repos/settings'
 import { registerIpcHandlers } from './ipc-handlers'
@@ -20,12 +21,23 @@ const log = configureLogger(electronLog, {
 
 let settings: SettingsRepo
 
-const lifecycle = createLifecycle(app, () => createMainWindow(settings), log)
+type Lifecycle = ReturnType<typeof createLifecycle<Electron.BrowserWindow>>
+
+const lifecycle: Lifecycle = createLifecycle(
+  app,
+  () =>
+    createMainWindow(settings, {
+      isQuitting: () => lifecycle.isQuitting(),
+      quit: () => app.quit(),
+    }),
+  log,
+)
 
 /** Makes the running app match the stored settings. */
-function applySettings({ theme }: Settings): void {
+function applySettings({ theme, autostart }: Settings): void {
   // Drives prefers-color-scheme in every window, so renderers need no theme state.
   nativeTheme.themeSource = theme
+  applyAutostart(app, process.execPath, autostart)
 }
 
 function updateSettings(patch: SettingsPatch): Settings {

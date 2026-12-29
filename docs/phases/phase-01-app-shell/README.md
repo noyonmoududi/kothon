@@ -16,7 +16,7 @@ Milestone: M1 · Depends on: 00
 <!-- features:start -->
 - [x] [P01-F01 Single instance and app lifecycle](F01-single-instance-lifecycle.md) · 3/3
 - [x] [P01-F02 Tray icon and menu](F02-tray-menu.md) · 3/3
-- [ ] [P01-F03 Close to tray and autostart](F03-close-to-tray-autostart.md) · 0/3
+- [ ] [P01-F03 Close to tray and autostart](F03-close-to-tray-autostart.md) · 2/3
 - [x] [P01-F04 SQLite, migrations and settings repo](F04-sqlite-settings.md) · 3/3
 - [x] [P01-F05 Main window shell](F05-main-window-shell.md) · 3/3
 - [x] [P01-F06 Logging and redaction](F06-logging.md) · 2/2
@@ -29,3 +29,4 @@ Milestone: M1 · Depends on: 00
 
 ## Manual checks (run at the phase gate)
 - Sign out and in with autostart on, close and reopen from the tray, change theme, restart.
+- P01-F03 (autostart): run `npm run dist` and install `dist/Kothon Setup 0.1.0.exe`. In Settings > General turn on "Start with Windows". Sign out and in: Kothon is in the tray with no window. Task Manager > Startup apps lists Kothon once. Turn the switch off, sign out and in: Kothon does not start.
