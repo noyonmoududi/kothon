@@ -2,7 +2,7 @@
 phase: "00"
 title: Scaffold and design system
 milestone: M1
-gate: pending
+gate: passed
 ---
 
 # Phase 00: Scaffold and design system
