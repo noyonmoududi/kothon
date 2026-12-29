@@ -1,26 +1,38 @@
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication } from '@playwright/test'
 import { launchApp } from './electron-app'
+import { mainPage } from './kothon-test'
 
 const windowStates = (app: ElectronApplication) =>
   app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows().map((window) => ({
-      visible: window.isVisible(),
-      minimized: window.isMinimized(),
-      focused: window.isFocused(),
-    })),
+    // The overlay is its own, never focused, window. Only the main window matters here.
+    BrowserWindow.getAllWindows()
+      .filter((window) => !window.webContents.getURL().endsWith('/overlay.html'))
+      .map((window) => ({
+        visible: window.isVisible(),
+        minimized: window.isMinimized(),
+        focused: window.isFocused(),
+      })),
   )
 
 const closeWindow = (app: ElectronApplication) =>
-  app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close())
+  app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()
+      .find((window) => window.isVisible())
+      ?.close(),
+  )
 
 test('a second launch brings the first window forward and exits', async () => {
   const kothon = await launchApp()
   try {
-    await kothon.app.firstWindow()
+    await mainPage(kothon.app)
     // Proves the temporary profile is in use, so the lock under test belongs to this run.
     expect(await kothon.app.evaluate(({ app }) => app.getPath('userData'))).toContain('kothon-e2e-')
-    await kothon.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.minimize())
+    await kothon.app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((window) => window.isVisible())
+        ?.minimize(),
+    )
     await expect.poll(async () => (await windowStates(kothon.app))[0]?.minimized).toBe(true)
 
     expect(await kothon.launchAgain()).toBe(0)
@@ -52,7 +64,7 @@ test('--hidden starts without a window until a second launch', async () => {
 test('closing the window hides it while keep running in tray is on', async () => {
   const kothon = await launchApp()
   try {
-    await kothon.app.firstWindow()
+    await mainPage(kothon.app)
     await closeWindow(kothon.app)
 
     await expect.poll(async () => (await windowStates(kothon.app))[0]?.visible).toBe(false)
@@ -69,7 +81,7 @@ test('closing the window hides it while keep running in tray is on', async () =>
 test('closing the window quits the app once keep running in tray is off', async () => {
   const kothon = await launchApp()
   try {
-    const page = await kothon.app.firstWindow()
+    const page = await mainPage(kothon.app)
     await page.getByRole('button', { name: 'Settings' }).click()
     const keepRunning = page.getByRole('switch', { name: /Keep running in the tray/ })
     await keepRunning.click()

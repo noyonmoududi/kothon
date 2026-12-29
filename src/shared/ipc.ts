@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { overlayViewSchema, type OverlayView } from './overlay'
 import { settingsPatchSchema, settingsSchema, type Settings, type SettingsPatch } from './schemas'
 
 export type IpcErrorCode = 'invalid_request' | 'invalid_response' | 'unknown'
@@ -35,8 +36,15 @@ export const channels = {
   settingsUpdate: defineChannel('settings:update', settingsPatchSchema, settingsSchema),
 }
 
+/** Messages main pushes to a renderer. */
+export const events = {
+  overlayState: { name: 'overlay:state', payload: overlayViewSchema },
+}
+
 /** The API the preload exposes to renderers as `window.kothon`. */
 export interface KothonApi {
+  /** Returns the unsubscribe function. */
+  onOverlayState(listener: (view: OverlayView) => void): () => void
   getSettings(): Promise<IpcResult<Settings>>
   updateSettings(patch: SettingsPatch): Promise<IpcResult<Settings>>
   ping(

@@ -5,7 +5,10 @@ import appIcon from '../../resources/icons/icon.ico?asset'
 /** Callers cannot set `webPreferences`, so no window can weaken the security flags. */
 export type SecureWindowOptions = Omit<BrowserWindowConstructorOptions, 'webPreferences'>
 
-export function createSecureWindow(options: SecureWindowOptions): BrowserWindow {
+export function createSecureWindow(
+  options: SecureWindowOptions,
+  page: 'index' | 'overlay' = 'index',
+): BrowserWindow {
   const window = new BrowserWindow({
     icon: appIcon,
     ...options,
@@ -32,8 +35,8 @@ export function createSecureWindow(options: SecureWindowOptions): BrowserWindow 
   window.webContents.on('will-attach-webview', (event) => event.preventDefault())
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
-  if (devUrl) void window.loadURL(devUrl)
-  else void window.loadFile(join(import.meta.dirname, '../renderer/index.html'))
+  if (devUrl) void window.loadURL(new URL(`${page}.html`, devUrl).href)
+  else void window.loadFile(join(import.meta.dirname, `../renderer/${page}.html`))
 
   return window
 }

@@ -2,7 +2,7 @@
 id: P02-F03
 title: Overlay window
 phase: "02"
-status: todo
+status: in-progress
 depends: [P02-F01, P00-F03]
 ---
 
@@ -19,10 +19,14 @@ depends: [P02-F01, P00-F03]
 - ARIA live region for status text. Visible within 150 ms of the hotkey.
 
 ## Acceptance criteria
-- [ ] Focus stays in the active app while the overlay shows.
+- [x] Focus stays in the active app while the overlay shows.
 - [ ] The overlay follows the cursor to the other display.
-- [ ] Status changes are announced by the live region.
+- [x] Status changes are announced by the live region.
 
 ## Tests
 - E2E test that the overlay window is non-focusable.
 - Timing test for show latency in a dev build.
+
+## Notes
+- The window is created hidden at startup. Measured 14 to 37 ms from a real key press to the first paint once the app has settled; a press while the windows still load took 365 ms.
+- "Follows the cursor" is unit tested with two fake displays. The box waits for the manual check in the phase README.

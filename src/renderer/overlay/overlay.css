@@ -1,0 +1,8 @@
+/* Only the pill is painted. The main window's scrollbar gutter would push it off center. */
+html,
+body {
+  overflow: hidden;
+  background: transparent;
+  scrollbar-gutter: auto;
+  user-select: none;
+}

@@ -39,6 +39,14 @@ export default defineConfig({
     },
     plugins: [react(), tailwindcss(), csp],
     // Inlined assets become data: URLs, which the CSP blocks for fonts.
-    build: { assetsInlineLimit: 0 },
+    build: {
+      assetsInlineLimit: 0,
+      rollupOptions: {
+        input: {
+          index: resolve(import.meta.dirname, 'src/renderer/index.html'),
+          overlay: resolve(import.meta.dirname, 'src/renderer/overlay.html'),
+        },
+      },
+    },
   },
 })

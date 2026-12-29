@@ -1,7 +1,21 @@
-import { channels, type KothonApi } from '@shared/ipc'
+import { channels, events, type KothonApi } from '@shared/ipc'
+import type { z } from 'zod'
 import { contextBridge, ipcRenderer } from 'electron'
 
+function subscribe<Payload extends z.ZodType>(
+  event: { name: string; payload: Payload },
+  listener: (payload: z.output<Payload>) => void,
+): () => void {
+  const forward = (_event: unknown, raw: unknown) => {
+    const parsed = event.payload.safeParse(raw)
+    if (parsed.success) listener(parsed.data)
+  }
+  ipcRenderer.on(event.name, forward)
+  return () => ipcRenderer.removeListener(event.name, forward)
+}
+
 const api: KothonApi = {
+  onOverlayState: (listener) => subscribe(events.overlayState, listener),
   ping: (request) => ipcRenderer.invoke(channels.appPing.name, request),
   getSettings: () => ipcRenderer.invoke(channels.settingsGet.name, {}),
   updateSettings: (patch) => ipcRenderer.invoke(channels.settingsUpdate.name, patch),

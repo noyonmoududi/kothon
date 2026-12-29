@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { PAGES } from '../../src/shared/pages'
 import { launchApp } from './electron-app'
+import { mainPage } from './kothon-test'
 
 const html = (page: Page) => page.locator('html')
 
@@ -14,7 +15,7 @@ async function chooseTheme(page: Page, name: string) {
 test('every page opens in light and dark, and the theme and window size persist', async () => {
   const kothon = await launchApp()
   try {
-    const page = await kothon.app.firstWindow()
+    const page = await mainPage(kothon.app)
     const nav = page.getByRole('navigation', { name: 'Pages' })
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
@@ -34,14 +35,20 @@ test('every page opens in light and dark, and the theme and window size persist'
     expect(errors).toEqual([])
 
     await kothon.app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()[0]?.setBounds({ x: 60, y: 60, width: 900, height: 620 }),
+      BrowserWindow.getAllWindows()
+        .find((window) => window.isVisible())
+        ?.setBounds({ x: 60, y: 60, width: 900, height: 620 }),
     )
     const restarted = await kothon.restart()
-    const again = await restarted.firstWindow()
+    const again = await mainPage(restarted)
 
     await expect(html(again)).toHaveClass(/dark/)
     expect(
-      await restarted.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.getSize()),
+      await restarted.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()
+          .find((window) => window.isVisible())
+          ?.getSize(),
+      ),
     ).toEqual([900, 620])
 
     // "System" hands the choice back to the OS, whatever it currently is.

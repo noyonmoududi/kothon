@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { launchApp } from './electron-app'
+import { mainPage } from './kothon-test'
 
 const components = readdirSync('src/renderer/components/ui').map((file) => file.replace('.tsx', ''))
 
@@ -8,7 +9,7 @@ test('the gallery shows every component in light and dark, offline, within the C
   const kothon = await launchApp()
   const { app } = kothon
   try {
-    const page = await app.firstWindow()
+    const page = await mainPage(app)
     await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible()
 
     const problems: string[] = []

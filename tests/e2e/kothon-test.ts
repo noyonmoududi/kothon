@@ -1,4 +1,15 @@
-import { expect, type ElectronApplication } from '@playwright/test'
+import { expect, type ElectronApplication, type Page } from '@playwright/test'
+
+const isOverlay = (url: string) => url.endsWith('/overlay.html')
+
+async function pageWhere(app: ElectronApplication, overlay: boolean): Promise<Page> {
+  const matches = (page: Page) => page.url() !== 'about:blank' && isOverlay(page.url()) === overlay
+  return app.windows().find(matches) ?? app.waitForEvent('window', { predicate: matches })
+}
+
+/** The app has two windows, so `firstWindow()` could be either. */
+export const mainPage = (app: ElectronApplication) => pageWhere(app, false)
+export const overlayPage = (app: ElectronApplication) => pageWhere(app, true)
 
 /** The hooks that only an e2e build exposes, see `src/main/index.ts`. */
 export const dictationState = (app: ElectronApplication) =>

@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { launchApp } from './electron-app'
+import { mainPage } from './kothon-test'
 
 test('the renderer is locked down and talks to main only through the preload API', async () => {
   const kothon = await launchApp()
   const { app } = kothon
   try {
-    const page = await app.firstWindow()
+    const page = await mainPage(app)
     await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible()
     const url = page.url()
 
@@ -16,6 +17,7 @@ test('the renderer is locked down and talks to main only through the preload API
     )
     expect(node).toEqual([])
     expect(await page.evaluate(() => Object.keys(window.kothon))).toEqual([
+      'onOverlayState',
       'ping',
       'getSettings',
       'updateSettings',
@@ -44,7 +46,8 @@ test('the renderer is locked down and talks to main only through the preload API
     })
     await page.waitForTimeout(500)
     expect(page.url()).toBe(url)
-    expect(app.windows()).toHaveLength(1)
+    // The main window and the overlay.
+    expect(app.windows()).toHaveLength(2)
   } finally {
     await kothon.close()
   }

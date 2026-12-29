@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { uIOhook, UiohookKey } from 'uiohook-napi'
 import { launchApp } from './electron-app'
-import { dictationState, waitForHotkey } from './kothon-test'
+import { dictationState, mainPage, waitForHotkey } from './kothon-test'
 
 // Real OS key events. Kothon holds the combination, so no other app receives Space.
 const MODIFIERS = [UiohookKey.Ctrl, UiohookKey.Shift]
@@ -45,7 +45,7 @@ test('the global hotkey starts and stops listening while Kothon has no window in
 test('hold records while the key is down, and both takes taps and long presses', async () => {
   const kothon = await launchApp()
   try {
-    const page = await kothon.app.firstWindow()
+    const page = await mainPage(kothon.app)
     await waitForHotkey(kothon.app)
     const setMode = (recordingMode: 'hold' | 'both') =>
       page.evaluate((mode) => window.kothon.updateSettings({ recordingMode: mode }), recordingMode)

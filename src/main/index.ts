@@ -1,20 +1,22 @@
 import { join } from 'node:path'
 import { APP_NAME, DEBUG_LOG_ARG } from '@shared/constants'
 import type { Settings, SettingsPatch } from '@shared/schemas'
-import { app, dialog, globalShortcut, ipcMain, Menu, nativeTheme, Tray } from 'electron'
+import { app, dialog, globalShortcut, ipcMain, Menu, nativeTheme, screen, Tray } from 'electron'
 import electronLog from 'electron-log/main'
 import trayOnDark from '../../resources/icons/tray-on-dark.ico?asset'
 import trayOnLight from '../../resources/icons/tray-on-light.ico?asset'
 import { applyAutostart } from './autostart'
 import { openDatabase } from './db/client'
 import { createSettingsRepo, type SettingsRepo } from './db/repos/settings'
-import { createDictation } from './dictation'
 import { createHotkeyService, HOOK_FAILED_MESSAGE, hotkeyConflictMessage } from './hotkey'
 import { createKeyHook } from './key-hook'
 import { registerIpcHandlers } from './ipc-handlers'
 import { createLifecycle } from './lifecycle'
 import { configureLogger } from './logger'
 import { createMainWindow } from './main-window'
+import { createOverlay } from './overlay'
+import { createOverlayWindow } from './overlay-window'
+import { createRecording } from './recording'
 import { createTrayController } from './tray'
 import { foregroundWindowHandle, isKeyDown } from './user32'
 
@@ -37,16 +39,17 @@ const lifecycle: Lifecycle = createLifecycle(
   log,
 )
 
-let targetWindow = 0n
-
-const dictation = createDictation({
-  start: () => {
-    targetWindow = foregroundWindowHandle()
+const overlay = createOverlay({
+  createWindow: createOverlayWindow,
+  // `screen` can only be used once the app is ready, so it is read at call time.
+  screen: {
+    getCursorScreenPoint: () => screen.getCursorScreenPoint(),
+    getDisplayNearestPoint: (point) => screen.getDisplayNearestPoint(point),
   },
-  // TODO(P02-F03): show the overlay. There is nothing to process yet.
-  stop: () => queueMicrotask(dictation.finish),
-  cancel: () => {},
 })
+
+const recording = createRecording({ overlay, foregroundWindow: foregroundWindowHandle })
+const { dictation } = recording
 
 const warn = (message: string) =>
   void dialog.showMessageBox({ type: 'warning', title: APP_NAME, message })
@@ -122,9 +125,11 @@ lifecycle.start(process.argv, () => {
     if (!process.env['ELECTRON_RENDERER_URL']) Menu.setApplicationMenu(null)
     createTray()
     lifecycle.onBeforeQuit(hotkey.destroy)
+    overlay.prepare()
+    lifecycle.onBeforeQuit(overlay.destroy)
     if (import.meta.env.MODE === 'e2e') {
       Object.assign(globalThis, {
-        kothonTest: { state: dictation.state, targetWindow: () => targetWindow },
+        kothonTest: { state: dictation.state, targetWindow: recording.targetWindow },
       })
     }
     registerIpcHandlers(ipcMain, { getSettings: settings.get, updateSettings })
