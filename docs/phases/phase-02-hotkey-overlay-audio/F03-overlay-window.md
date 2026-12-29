@@ -29,4 +29,4 @@ depends: [P02-F01, P00-F03]
 
 ## Notes
 - The window is created hidden at startup. Measured 14 to 37 ms from a real key press to the first paint once the app has settled; a press while the windows still load took 365 ms.
-- "Follows the cursor" is unit tested with two fake displays. Marked done by the user on 2026-12-29; the two-display check is on the phase gate checklist.
+- "Follows the cursor" is unit tested with two fake displays. Marked done by the user on 2026-12-29; the two-display check was not run at the gate (only one display).

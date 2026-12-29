@@ -2,7 +2,7 @@
 phase: "02"
 title: Hotkey, overlay and audio capture
 milestone: M1
-gate: pending
+gate: passed
 ---
 
 # Phase 02: Hotkey, overlay and audio capture

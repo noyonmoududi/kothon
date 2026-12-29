@@ -7,9 +7,9 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 ## Summary
 <!-- summary:start -->
 - Features: **16 / 94** done `██░░░░░░░░`
-- Phases: **2 / 13** done (all features done and gate passed)
+- Phases: **3 / 13** done (all features done and gate passed)
 - In progress: none
-- Next: nothing is unblocked, check dependencies
+- Next: `P03-F01` STT provider interface and fallback runner
 - Open bugs: **10** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
 
@@ -25,7 +25,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 |---|---|---|---|---|---|
 | 00 | [Scaffold and design system](docs/phases/phase-00-scaffold-design-system/README.md) | M1 | 5/5 | passed | done |
 | 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 6/6 | passed | done |
-| 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 5/5 | pending | gate pending |
+| 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 5/5 | passed | done |
 | 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 0/8 | pending | not started |
 | 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 0/6 | pending | not started |
 | 05 | [Smart writing](docs/phases/phase-05-smart-writing/README.md) | M1 | 0/9 | pending | not started |
@@ -211,3 +211,15 @@ Open bugs at the gate: BUG-006 (S3), BUG-009, BUG-010, BUG-011 (S4).
 
 The code review was stopped before it reported and the `qa-tester` run was skipped, both at the user's request, so no phase 01 bugs were looked for at the gate.
 Open bugs at the gate: BUG-006 (S3), BUG-009, BUG-010, BUG-011 (S4), all from phase 00.
+
+### Phase 02: 2026-12-29, passed (confirmed by the user, one check not tested)
+- [x] All three modes in Notepad, Chrome and VS Code: overlay shows, focus stays, no space or command reaches the app.
+- [x] Real microphone: the waveform moves with speech, the Windows indicator goes off after stopping.
+- [x] Two quick presses in toggle mode: the overlay disappears.
+- [x] The debug WAV of the last recording plays back.
+- [x] Blocked microphone access and an unplugged microphone show clear messages.
+- [x] Pause from the tray while listening, then resume.
+- [ ] P02-F03: overlay on the display with the cursor. Not tested, only one display. Unit tested with fake displays.
+- [x] Hold mode with Win+L (BUG-013) and over an elevated Notepad (BUG-014): reported as passed. Both bugs stay open until fixed or retested.
+
+Open bugs from this phase: BUG-012, BUG-013, BUG-014 (S3), BUG-015, BUG-016, BUG-017 (S4).
