@@ -5,6 +5,7 @@
     "types": ["node", "electron-vite/node"],
     "paths": { "@shared/*": ["./src/shared/*"] }
   },
+  "exclude": ["tests/renderer"],
   "include": [
     "src/main",
     "src/preload",

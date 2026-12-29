@@ -1,0 +1,27 @@
+import { APP_NAME } from '@shared/constants'
+import { nativeTheme, screen, type BrowserWindow } from 'electron'
+import type { SettingsRepo } from './db/repos/settings'
+import { visibleBounds } from './window-bounds'
+import { createSecureWindow } from './windows'
+
+const DEFAULT_SIZE = { width: 1000, height: 700 }
+// Match --background in globals.css, so no other color shows before the page paints.
+const BACKGROUND = { light: '#ffffff', dark: '#09090b' }
+
+export function createMainWindow(settings: SettingsRepo): BrowserWindow {
+  const saved = visibleBounds(
+    settings.get().windowBounds,
+    screen.getAllDisplays().map((display) => display.workArea),
+  )
+  const window = createSecureWindow({
+    ...(saved ?? DEFAULT_SIZE),
+    minWidth: 800,
+    minHeight: 560,
+    title: APP_NAME,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? BACKGROUND.dark : BACKGROUND.light,
+  })
+  // On scaled displays the constructor rounds the size up, so it would grow on every start.
+  if (saved) window.setBounds(saved)
+  window.on('close', () => settings.update({ windowBounds: window.getNormalBounds() }))
+  return window
+}

@@ -8,5 +8,5 @@ export default defineConfig({
       '@shared': resolve(import.meta.dirname, 'src/shared'),
     },
   },
-  test: { include: ['tests/unit/**/*.test.ts'] },
+  test: { include: ['tests/unit/**/*.test.ts', 'tests/renderer/**/*.test.tsx'] },
 })

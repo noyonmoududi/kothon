@@ -44,7 +44,7 @@ export function createLifecycle(
     },
 
     /** Takes the single-instance lock. A second instance quits and `onReady` never runs. */
-    start(argv: string[], onReady: () => void): void {
+    start(argv: string[], onReady: () => boolean | void): void {
       if (!app.requestSingleInstanceLock()) {
         app.quit()
         return
@@ -54,8 +54,8 @@ export function createLifecycle(
       app.on('window-all-closed', () => {})
       app.on('before-quit', runQuitHooks)
       void app.whenReady().then(() => {
-        onReady()
-        showUnlessHidden(argv)
+        // `false` means startup failed and the app is exiting.
+        if (onReady() !== false) showUnlessHidden(argv)
       })
     },
   }

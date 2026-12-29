@@ -6,7 +6,7 @@ test('the renderer is locked down and talks to main only through the preload API
   const { app } = kothon
   try {
     const page = await app.firstWindow()
-    await expect(page.getByRole('heading', { name: 'Kothon' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible()
     const url = page.url()
 
     const node = await page.evaluate(() =>

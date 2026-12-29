@@ -14,10 +14,19 @@ const electronPath = createRequire(import.meta.url)('electron') as string
 export async function launchApp(...extraArgs: string[]) {
   const profile = await mkdtemp(join(tmpdir(), 'kothon-e2e-'))
   const args = ['.', `--user-data-dir=${profile}`]
-  const app = await electron.launch({ args: [...args, ...extraArgs] })
+  // Playwright forces a light color scheme unless told not to, which would hide the theme.
+  const start = () => electron.launch({ args: [...args, ...extraArgs], colorScheme: null })
+  let app = await start()
 
   return {
     app,
+    profile,
+    /** Quits and starts again on the same profile. Resolves with the new app. */
+    async restart() {
+      await app.close()
+      app = await start()
+      return app
+    },
     /** Launches Kothon again on the same profile and resolves with its exit code. */
     launchAgain: () =>
       new Promise<number | null>((resolve, reject) => {

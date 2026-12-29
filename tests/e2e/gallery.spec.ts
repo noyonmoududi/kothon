@@ -9,7 +9,7 @@ test('the gallery shows every component in light and dark, offline, within the C
   const { app } = kothon
   try {
     const page = await app.firstWindow()
-    await expect(page.getByRole('heading', { name: 'Kothon' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible()
 
     const problems: string[] = []
     const remote: string[] = []
