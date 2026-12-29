@@ -2,7 +2,7 @@
 id: P03-F02
 title: Gemini speech provider
 phase: "03"
-status: in-progress
+status: done
 depends: [P03-F01]
 evals: [EV-01]
 ---
@@ -20,7 +20,7 @@ evals: [EV-01]
 - Ask the user for the default model (SPEC section 8) before choosing.
 
 ## Acceptance criteria
-- [ ] A recorded English and Bangla sentence returns correct text.
+- [x] A recorded English and Bangla sentence returns correct text.
 - [x] Oversized audio goes through the Files API path.
 - [x] The key never appears in logs.
 
@@ -34,5 +34,6 @@ Add cases and suite for EV-01, run `/ai-eval`. Not done until every hard gate pa
 - Default model `gemini-transcribe-1` (user, 2026-12-29), stored as the `geminiSttModel` setting. Package added: `@google/genai` 3.12.0.
 - The model takes no text prompt, so its `verbatim` mode replaces the "verbatim text only" prompt. It is called through the Interactions API with `store: false` and no SDK retries.
 - `readDevKey` (development `.env` key) and the provider are wired into the app by P03-F06. Usage recording is added by P03-F08, whose wrapper does not exist yet.
+- Marked done by the user on 2026-12-29 before the first box was checked: no recorded sentence and no Bangla has been tested. Both are on the phase 03 gate checklist.
 - EV-01 is ready but not run: it needs the clips in `evals/audio/` (phase README, manual checks). After the first full run, set `baselineWer` in `evals/suites/ev-01.ts`.
 - Live check, 2026-12-29: `test()`, inline audio and the Files API all answer correctly with a synthetic English clip. The model needs API version `v1beta` (the SDK default `v1` answers 404). Bangla and real speech are not checked yet.

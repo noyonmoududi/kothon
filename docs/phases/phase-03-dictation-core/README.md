@@ -15,7 +15,7 @@ Milestone: M1 · Depends on: 02
 
 <!-- features:start -->
 - [x] [P03-F01 STT provider interface and fallback runner](F01-stt-fallback-runner.md) · 3/3
-- [ ] [P03-F02 Gemini speech provider](F02-gemini-provider.md) · 2/3
+- [x] [P03-F02 Gemini speech provider](F02-gemini-provider.md) · 3/3
 - [ ] [P03-F03 Deepgram and OpenAI providers](F03-deepgram-openai-providers.md) · 0/2
 - [ ] [P03-F04 Language detection (English and Bangla)](F04-language-detection.md) · 0/3
 - [ ] [P03-F05 Insert service (paste, type, clipboard)](F05-insert-service.md) · 0/3
@@ -32,7 +32,7 @@ Milestone: M1 · Depends on: 02
 
 ## Manual checks (run at the phase gate)
 - Run the real flow in five apps, an elevated Command Prompt, a long dictation, no internet.
-- P03-F02, recorded sentences and EV-01:
+- P03-F02, recorded sentences and EV-01 (still to do, the feature was marked done without it):
   1. Put `GEMINI_API_KEY=<your key>` in `.env` at the repo root.
   2. Create the folder `evals/audio`, open `evals/record.html` in Chrome or Edge, choose `evals/datasets/ev-01.jsonl` and that folder, and record all 80 sentences.
   3. Run `/ai-eval EV-01`. Read the failed cases: one English and one Bangla sentence, at least, must come back correct.
