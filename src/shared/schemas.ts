@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DEFAULT_GEMINI_STT_MODEL } from './constants'
 import { parseAccelerator } from './hotkey'
 
 export const windowBoundsSchema = z.strictObject({
@@ -18,6 +19,7 @@ export const settingsSchema = z.strictObject({
   windowBounds: windowBoundsSchema.nullable(),
   hotkey: z.string().refine((value) => parseAccelerator(value) !== null),
   recordingMode: z.enum(['toggle', 'hold', 'both']),
+  geminiSttModel: z.string().min(1),
 })
 
 export const settingsPatchSchema = settingsSchema.partial()
@@ -34,4 +36,5 @@ export const DEFAULT_SETTINGS: Settings = {
   windowBounds: null,
   hotkey: 'Control+Shift+Space',
   recordingMode: 'toggle',
+  geminiSttModel: DEFAULT_GEMINI_STT_MODEL,
 }

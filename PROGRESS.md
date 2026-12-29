@@ -8,7 +8,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 <!-- summary:start -->
 - Features: **17 / 94** done `██░░░░░░░░`
 - Phases: **3 / 13** done (all features done and gate passed)
-- In progress: none
+- In progress: `P03-F02`
 - Next: `P03-F02` Gemini speech provider
 - Open bugs: **10** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
@@ -68,7 +68,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 **Phase 03: Dictation core**
 
 - [x] `P03-F01` [STT provider interface and fallback runner](docs/phases/phase-03-dictation-core/F01-stt-fallback-runner.md) · 3/3
-- [ ] `P03-F02` [Gemini speech provider](docs/phases/phase-03-dictation-core/F02-gemini-provider.md) · 0/3
+- [ ] `P03-F02` [Gemini speech provider](docs/phases/phase-03-dictation-core/F02-gemini-provider.md) · 2/3 · in progress
 - [ ] `P03-F03` [Deepgram and OpenAI providers](docs/phases/phase-03-dictation-core/F03-deepgram-openai-providers.md) · 0/2
 - [ ] `P03-F04` [Language detection (English and Bangla)](docs/phases/phase-03-dictation-core/F04-language-detection.md) · 0/3
 - [ ] `P03-F05` [Insert service (paste, type, clipboard)](docs/phases/phase-03-dictation-core/F05-insert-service.md) · 0/3
@@ -187,10 +187,12 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-29 · P02-F01 to F05 built in one run at the user's request; F03 and F04 marked done by the user, their hardware checks are on the gate checklist · P02
 - 2026-12-29 · The overlay says "Starting microphone" until the microphone is open, then "Listening" · it takes 170 to 340 ms, and keeping it open all the time would leave the Windows indicator on · P02-F04
 - 2026-12-29 · `STTProvider` also lists its `languages` · the fallback runner needs them to skip a provider without the language · P03-F01
+- 2026-12-29 · Default speech-to-text model is `gemini-transcribe-1`, a setting · dedicated transcription model that lists Bangla; it takes no prompt, so verbatim mode is used · P03-F02
+- 2026-12-29 · EV-01 clips are recorded by the user with `evals/record.html`; audio is git-ignored · real accuracy numbers · P03-F02
+- 2026-12-29 · The EV-01 suite and `readDevKey` read `GEMINI_API_KEY` from `.env`, from source only · stored keys arrive in P04 · P03-F02
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.
-- The eval harness does not load API keys yet. Proposed: the first feature with a real eval suite adds a development-only `.env` loader. OK?
 - If Kothon is disabled under Task Manager > Startup apps, the next manual start enables it again while "Start with Windows" is on. Keep that, or respect Task Manager? (P01-F03)
 
 ## Manual test checklists

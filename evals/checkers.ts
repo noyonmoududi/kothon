@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 import { Ajv2020 } from 'ajv/dist/2020.js'
+import { countErrors, type ErrorCounts } from './error-rate'
 import type { CaseExpect, ProviderOutput } from './suite'
 
 /** Deterministic checks, named after their `expect` key. */
@@ -10,6 +11,7 @@ export const CHECK_NAMES = [
   'preserve',
   'json_schema',
   'tool_call',
+  'transcript',
 ] as const
 export type CheckName = (typeof CHECK_NAMES)[number]
 
@@ -17,6 +19,8 @@ export interface CheckResult {
   name: CheckName
   pass: boolean
   detail?: string
+  /** Only for `transcript`: what the suite's error rates are summed from. */
+  errors?: ErrorCounts
 }
 
 /** Strict mode throws on a broken schema and on typos such as "requried". */
@@ -96,6 +100,12 @@ export function runChecks(result: ProviderOutput, expect: CaseExpect): CheckResu
   }
   if (expect.json_schema) checks.push(matchesSchema(output, expect.json_schema))
   if (expect.tool_call !== undefined) checks.push(matchesToolCall(toolCalls, expect.tool_call))
+  if (expect.transcript !== undefined) {
+    const errors = countErrors(expect.transcript, output)
+    const pass = errors.charErrors === 0
+    const detail = pass ? undefined : `${errors.wordErrors} of ${errors.words} words wrong`
+    checks.push({ name: 'transcript', pass, detail, errors })
+  }
   return checks
 }
 

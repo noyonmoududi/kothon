@@ -35,3 +35,9 @@ export const RECORDING_MESSAGES = {
   noAudio: 'The recording could not be read. Try again.',
   limit: 'Recording stopped at 5 minutes.',
 }
+
+/** The default speech model. The user's choice is a setting. */
+export const DEFAULT_GEMINI_STT_MODEL = 'gemini-transcribe-1'
+/** Larger audio is uploaded first. A request is limited to 20 MB and base64 adds a third. */
+export const GEMINI_INLINE_MAX_BYTES = 14 * 1024 * 1024
+export const GEMINI_LANGUAGE_CODES = { en: 'en-US', bn: 'bn-BD' }

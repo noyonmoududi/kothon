@@ -57,6 +57,9 @@ function report(result: SuiteResult, path: string): void {
       : `${(result.score * 100).toFixed(0)}% (target ${(result.target * 100).toFixed(0)}%${result.targetMet ? '' : ', MISSED'})`
   const gate = result.gatePassed ? 'PASS' : `FAIL (${result.hardFailures.join(', ')})`
   console.log(`${result.suite}: hard gate ${gate}, score ${score}, ${result.cases.length} cases`)
+  for (const [lang, { wer, cer }] of Object.entries(result.errorRates)) {
+    console.log(`  ${lang}: WER ${(wer * 100).toFixed(1)}%, CER ${(cer * 100).toFixed(1)}%`)
+  }
   console.log(`  saved ${path}`)
 }
 

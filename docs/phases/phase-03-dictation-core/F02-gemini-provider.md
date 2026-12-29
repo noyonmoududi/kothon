@@ -2,7 +2,7 @@
 id: P03-F02
 title: Gemini speech provider
 phase: "03"
-status: todo
+status: in-progress
 depends: [P03-F01]
 evals: [EV-01]
 ---
@@ -21,11 +21,17 @@ evals: [EV-01]
 
 ## Acceptance criteria
 - [ ] A recorded English and Bangla sentence returns correct text.
-- [ ] Oversized audio goes through the Files API path.
-- [ ] The key never appears in logs.
+- [x] Oversized audio goes through the Files API path.
+- [x] The key never appears in logs.
 
 ## Tests
 - Mocked-HTTP tests: success, 401, 429, 5xx, timeout.
 
 ## AI evals
 Add cases and suite for EV-01, run `/ai-eval`. Not done until every hard gate passes.
+
+## Notes
+- Default model `gemini-transcribe-1` (user, 2026-12-29), stored as the `geminiSttModel` setting. Package added: `@google/genai` 3.12.0.
+- The model takes no text prompt, so its `verbatim` mode replaces the "verbatim text only" prompt. It is called through the Interactions API with `store: false` and no SDK retries.
+- `readDevKey` (development `.env` key) and the provider are wired into the app by P03-F06. Usage recording is added by P03-F08, whose wrapper does not exist yet.
+- EV-01 is ready but not run: it needs the clips in `evals/audio/` (phase README, manual checks). After the first full run, set `baselineWer` in `evals/suites/ev-01.ts`.

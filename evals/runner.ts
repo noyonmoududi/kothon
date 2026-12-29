@@ -1,9 +1,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CHECK_NAMES, runChecks, stubJudge, type CheckResult } from './checkers'
+import type { ErrorCounts } from './error-rate'
 import type { EvalCase, Suite } from './suite'
 
 export const CASE_TIMEOUT_MS = 60_000
+/** `docs/ai-eval.md`: no regression over 2 points of word error rate. */
+const WER_MARGIN = 0.02
 
 export interface CaseResult {
   id: string
@@ -29,6 +32,8 @@ export interface SuiteResult {
   gatePassed: boolean
   hardFailures: string[]
   cases: CaseResult[]
+  /** By language, over the cases with a transcript. Empty for other suites. */
+  errorRates: Record<string, { wer: number; cer: number }>
 }
 
 /** Only the kind of error: provider messages can echo parts of a request or a key. */
@@ -45,6 +50,7 @@ export async function runSuite(
   const judge = suite.judge ?? stubJudge
   const results: CaseResult[] = []
   const hardFailures: string[] = []
+  const totals: Record<string, ErrorCounts> = {}
   let cost = 0
   let scored = 0
   let passed = 0
@@ -75,6 +81,12 @@ export async function runSuite(
     }
     results.push(result)
 
+    for (const { errors } of result.checks) {
+      if (!errors) continue
+      const total = (totals[testCase.lang] ??= { wordErrors: 0, words: 0, charErrors: 0, chars: 0 })
+      for (const key of Object.keys(total) as (keyof ErrorCounts)[]) total[key] += errors[key]
+    }
+
     // A case that could not be run fails the run, whatever it expects.
     const failed = (name: (typeof CHECK_NAMES)[number]) =>
       result.error !== undefined || result.checks.some((c) => c.name === name && !c.pass)
@@ -87,6 +99,14 @@ export async function runSuite(
       scored += 1
       if (!soft.some(failed)) passed += 1
     }
+  }
+
+  const errorRates: SuiteResult['errorRates'] = {}
+  for (const [lang, total] of Object.entries(totals)) {
+    const wer = total.wordErrors / total.words
+    errorRates[lang] = { wer, cer: total.charErrors / total.chars }
+    const baseline = suite.baselineWer?.[lang]
+    if (baseline !== undefined && wer > baseline + WER_MARGIN) hardFailures.push(`wer-${lang}`)
   }
 
   const score = scored > 0 ? passed / scored : null
@@ -103,6 +123,7 @@ export async function runSuite(
     gatePassed: hardFailures.length === 0,
     hardFailures,
     cases: results,
+    errorRates,
   }
 }
 

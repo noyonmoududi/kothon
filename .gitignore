@@ -5,6 +5,7 @@ node_modules/
 out/
 dist/
 evals/results/
+evals/audio/
 test-results/
 playwright-report/
 *.tsbuildinfo

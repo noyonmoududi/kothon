@@ -24,6 +24,7 @@ const expectSchema = z
       .strictObject({ name: z.string(), args: z.record(z.string(), z.unknown()).optional() })
       .nullable(),
     rubric: z.string().min(1),
+    transcript: z.string().min(1),
   })
   .partial()
   .refine((expect) => Object.keys(expect).length > 0, 'expect needs at least one check')
@@ -64,6 +65,8 @@ export interface Suite {
   /** Soft target: share of cases (0 to 1) that must pass all their other checks. */
   target: number
   judge?: RubricJudge
+  /** Word error rate per language from the first run. More than 2 points worse fails the run. */
+  baselineWer?: Record<string, number>
 }
 
 export function parseCases(jsonl: string): EvalCase[] {
