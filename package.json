@@ -18,17 +18,19 @@
     "test:e2e": "electron-vite build --mode e2e && playwright test",
     "build": "electron-vite build",
     "dist": "electron-vite build && electron-builder --win",
-    "icons": "node -e \"console.error('icons: added in P00-F04'); process.exit(1)\"",
+    "icons": "node scripts/icons.mjs",
     "eval": "node -e \"console.error('eval: added in P00-F05'); process.exit(1)\"",
     "status": "node scripts/sync-progress.mjs --status"
   },
   "build": {
     "appId": "app.kothon.desktop",
     "files": [
-      "out/**"
+      "out/**",
+      "resources/icons/**"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "resources/icons/icon.ico"
     },
     "nsis": {
       "perMachine": false
@@ -59,6 +61,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "shadcn": "4.24.1",
+    "sharp": "0.35.6",
     "sonner": "2.0.8",
     "tailwindcss": "4.3.5",
     "tw-animate-css": "1.5.0",

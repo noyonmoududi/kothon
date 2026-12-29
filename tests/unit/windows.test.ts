@@ -13,6 +13,7 @@ const electron = vi.hoisted(() => ({
   ),
 }))
 vi.mock('electron', () => electron)
+vi.mock('../../resources/icons/icon.ico?asset', () => ({ default: 'icon.ico' }))
 
 function create() {
   const window = vi.mocked(createSecureWindow({ width: 100 }))
@@ -46,6 +47,14 @@ describe('createSecureWindow', () => {
       webSecurity: true,
       webviewTag: false,
     })
+  })
+
+  it('gives the window the generated app icon', () => {
+    create()
+
+    expect(electron.BrowserWindow).toHaveBeenLastCalledWith(
+      expect.objectContaining({ icon: 'icon.ico' }),
+    )
   })
 
   it('denies window.open', () => {

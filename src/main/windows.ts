@@ -1,11 +1,13 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, type BrowserWindowConstructorOptions } from 'electron'
+import appIcon from '../../resources/icons/icon.ico?asset'
 
 /** Callers cannot set `webPreferences`, so no window can weaken the security flags. */
 export type SecureWindowOptions = Omit<BrowserWindowConstructorOptions, 'webPreferences'>
 
 export function createSecureWindow(options: SecureWindowOptions): BrowserWindow {
   const window = new BrowserWindow({
+    icon: appIcon,
     ...options,
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
