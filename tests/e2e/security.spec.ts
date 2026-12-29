@@ -15,7 +15,11 @@ test('the renderer is locked down and talks to main only through the preload API
       ),
     )
     expect(node).toEqual([])
-    expect(await page.evaluate(() => Object.keys(window.kothon))).toEqual(['ping'])
+    expect(await page.evaluate(() => Object.keys(window.kothon))).toEqual([
+      'ping',
+      'getSettings',
+      'updateSettings',
+    ])
 
     expect(await page.evaluate(() => window.kothon.ping({ message: 'hi' }))).toEqual({
       ok: true,

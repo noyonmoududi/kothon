@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { settingsPatchSchema, settingsSchema, type Settings, type SettingsPatch } from './schemas'
 
 export type IpcErrorCode = 'invalid_request' | 'invalid_response' | 'unknown'
 
@@ -30,10 +31,14 @@ export const channels = {
     z.strictObject({ message: z.string().min(1).max(100) }),
     z.strictObject({ message: z.string() }),
   ),
+  settingsGet: defineChannel('settings:get', z.strictObject({}), settingsSchema),
+  settingsUpdate: defineChannel('settings:update', settingsPatchSchema, settingsSchema),
 }
 
 /** The API the preload exposes to renderers as `window.kothon`. */
 export interface KothonApi {
+  getSettings(): Promise<IpcResult<Settings>>
+  updateSettings(patch: SettingsPatch): Promise<IpcResult<Settings>>
   ping(
     request: z.input<typeof channels.appPing.request>,
   ): Promise<IpcResult<z.output<typeof channels.appPing.response>>>
