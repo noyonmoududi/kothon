@@ -1,4 +1,5 @@
 import { resolve } from 'node:path'
+import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'electron-vite'
 import type { Plugin } from 'vite'
@@ -36,6 +37,8 @@ export default defineConfig({
     resolve: {
       alias: { '@': resolve(import.meta.dirname, 'src/renderer'), '@shared': shared },
     },
-    plugins: [react(), csp],
+    plugins: [react(), tailwindcss(), csp],
+    // Inlined assets become data: URLs, which the CSP blocks for fonts.
+    build: { assetsInlineLimit: 0 },
   },
 })

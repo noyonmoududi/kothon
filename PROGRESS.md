@@ -6,10 +6,10 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 ## Summary
 <!-- summary:start -->
-- Features: **2 / 94** done `░░░░░░░░░░`
+- Features: **3 / 94** done `░░░░░░░░░░`
 - Phases: **0 / 13** done (all features done and gate passed)
 - In progress: none
-- Next: `P00-F03` shadcn/ui design system and tokens
+- Next: `P00-F04` Brand assets and icon pipeline
 - Open bugs: **0** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
 
@@ -23,7 +23,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 | Phase | Title | Milestone | Features | Gate | Status |
 |---|---|---|---|---|---|
-| 00 | [Scaffold and design system](docs/phases/phase-00-scaffold-design-system/README.md) | M1 | 2/5 | pending | in progress |
+| 00 | [Scaffold and design system](docs/phases/phase-00-scaffold-design-system/README.md) | M1 | 3/5 | pending | in progress |
 | 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 0/6 | pending | not started |
 | 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 0/5 | pending | not started |
 | 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 0/8 | pending | not started |
@@ -44,7 +44,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 - [x] `P00-F01` [Project scaffold and tooling](docs/phases/phase-00-scaffold-design-system/F01-project-scaffold.md) · 3/3
 - [x] `P00-F02` [Secure window and typed IPC](docs/phases/phase-00-scaffold-design-system/F02-secure-window-ipc.md) · 3/3
-- [ ] `P00-F03` [shadcn/ui design system and tokens](docs/phases/phase-00-scaffold-design-system/F03-shadcn-design-system.md) · 0/3
+- [x] `P00-F03` [shadcn/ui design system and tokens](docs/phases/phase-00-scaffold-design-system/F03-shadcn-design-system.md) · 3/3
 - [ ] `P00-F04` [Brand assets and icon pipeline](docs/phases/phase-00-scaffold-design-system/F04-brand-assets-icons.md) · 0/3
 - [ ] `P00-F05` [AI eval harness](docs/phases/phase-00-scaffold-design-system/F05-eval-harness.md) · 0/3
 
@@ -177,6 +177,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 ## Decisions
 Add a line when the user answers an open decision (SPEC section 8) or when a technical decision changes the plan. Format: `YYYY-MM-DD · decision · reason · feature ID`.
 - 2026-12-29 · TypeScript pinned to 6.0.x, not 7 · typescript-eslint supports below 6.1 only · P00-F01
+- 2026-12-29 · CSP stays strict (no `unsafe-inline` styles); needed library styles are copied into `globals.css` · security over a clean console · P00-F03
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.
