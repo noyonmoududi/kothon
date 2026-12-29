@@ -1,10 +1,15 @@
 import { HIDDEN_ARG } from '@shared/constants'
 import type { App, BrowserWindow } from 'electron'
+import type { Logger } from './logger'
 
 type LifecycleApp = Pick<App, 'requestSingleInstanceLock' | 'quit' | 'whenReady' | 'on'>
 type MainWindow = Pick<BrowserWindow, 'isDestroyed' | 'isMinimized' | 'restore' | 'show' | 'focus'>
 
-export function createLifecycle(app: LifecycleApp, createMainWindow: () => MainWindow) {
+export function createLifecycle(
+  app: LifecycleApp,
+  createMainWindow: () => MainWindow,
+  log: Pick<Logger, 'error'>,
+) {
   let mainWindow: MainWindow | undefined
   let quitHooks: (() => void)[] = []
 
@@ -27,8 +32,7 @@ export function createLifecycle(app: LifecycleApp, createMainWindow: () => MainW
       try {
         hook()
       } catch (error) {
-        // TODO(P01-F06): send this to the redacting logger.
-        console.error('A before-quit cleanup hook failed', error)
+        log.error('A before-quit cleanup hook failed', error)
       }
     }
   }

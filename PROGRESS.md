@@ -6,7 +6,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 ## Summary
 <!-- summary:start -->
-- Features: **6 / 94** done `█░░░░░░░░░`
+- Features: **7 / 94** done `█░░░░░░░░░`
 - Phases: **1 / 13** done (all features done and gate passed)
 - In progress: none
 - Next: `P01-F02` Tray icon and menu
@@ -24,7 +24,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 | Phase | Title | Milestone | Features | Gate | Status |
 |---|---|---|---|---|---|
 | 00 | [Scaffold and design system](docs/phases/phase-00-scaffold-design-system/README.md) | M1 | 5/5 | passed | done |
-| 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 1/6 | pending | in progress |
+| 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 2/6 | pending | in progress |
 | 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 0/5 | pending | not started |
 | 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 0/8 | pending | not started |
 | 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 0/6 | pending | not started |
@@ -55,7 +55,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 - [ ] `P01-F03` [Close to tray and autostart](docs/phases/phase-01-app-shell/F03-close-to-tray-autostart.md) · 0/3
 - [ ] `P01-F04` [SQLite, migrations and settings repo](docs/phases/phase-01-app-shell/F04-sqlite-settings.md) · 0/3
 - [ ] `P01-F05` [Main window shell](docs/phases/phase-01-app-shell/F05-main-window-shell.md) · 0/3
-- [ ] `P01-F06` [Logging and redaction](docs/phases/phase-01-app-shell/F06-logging.md) · 0/2
+- [x] `P01-F06` [Logging and redaction](docs/phases/phase-01-app-shell/F06-logging.md) · 2/2
 
 **Phase 02: Hotkey, overlay and audio capture**
 

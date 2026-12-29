@@ -2,7 +2,7 @@
 id: P01-F06
 title: Logging and redaction
 phase: "01"
-status: todo
+status: done
 depends: [P01-F01]
 ---
 
@@ -18,8 +18,14 @@ depends: [P01-F01]
 - A debug flag (off by default) for extra detail, still redacted.
 
 ## Acceptance criteria
-- [ ] Logs rotate and stay under the size cap.
-- [ ] Keys, tokens and transcript-like text never appear in log output in tests.
+- [x] Logs rotate and stay under the size cap.
+- [x] Keys, tokens and transcript-like text never appear in log output in tests.
 
 ## Tests
 - Redaction unit tests with realistic key and token shapes.
+
+## Notes
+- Added `electron-log` 5.5.0. File: `logs/main.log` in the user data folder, 5 MB per file plus one `.old` file.
+- Redaction is a hook on the logger (`src/main/redact.ts`). Lint forbids `console` in `src/`.
+- Text over 12 words or 200 characters is dropped, so keep log messages short.
+- Debug lines: start with `--debug-log`.

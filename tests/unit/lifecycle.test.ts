@@ -25,9 +25,11 @@ function setup({ hasLock = true } = {}) {
     return window
   })
   const onReady = vi.fn()
+  const log = { error: vi.fn() }
   const lifecycle = createLifecycle(
     app as unknown as Parameters<typeof createLifecycle>[0],
     createWindow,
+    log,
   )
   const emit = (event: string, ...args: unknown[]) => listeners.get(event)?.(...args)
   const secondLaunch = (...argv: string[]) => emit('second-instance', {}, argv)
@@ -35,7 +37,18 @@ function setup({ hasLock = true } = {}) {
     lifecycle.start(argv, onReady)
     await Promise.resolve()
   }
-  return { app, window, createWindow, onReady, lifecycle, listeners, emit, secondLaunch, start }
+  return {
+    log,
+    app,
+    window,
+    createWindow,
+    onReady,
+    lifecycle,
+    listeners,
+    emit,
+    secondLaunch,
+    start,
+  }
 }
 
 describe('createLifecycle', () => {
@@ -134,8 +147,7 @@ describe('createLifecycle', () => {
   })
 
   it('runs every before-quit hook once, even when one fails', async () => {
-    const { lifecycle, emit, start } = setup()
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { log, lifecycle, emit, start } = setup()
     const failing = vi.fn(() => {
       throw new Error('boom')
     })
@@ -149,7 +161,6 @@ describe('createLifecycle', () => {
 
     expect(failing).toHaveBeenCalledOnce()
     expect(next).toHaveBeenCalledOnce()
-    expect(error).toHaveBeenCalledOnce()
-    error.mockRestore()
+    expect(log.error).toHaveBeenCalledOnce()
   })
 })

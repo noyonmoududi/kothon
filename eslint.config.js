@@ -22,6 +22,11 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
   {
+    // Logging goes through the redacting logger (src/main/logger.ts).
+    files: ['src/**'],
+    rules: { 'no-console': 'error' },
+  },
+  {
     files: ['src/renderer/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended],
     languageOptions: { globals: globals.browser },

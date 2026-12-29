@@ -19,7 +19,7 @@ Milestone: M1 · Depends on: 00
 - [ ] [P01-F03 Close to tray and autostart](F03-close-to-tray-autostart.md) · 0/3
 - [ ] [P01-F04 SQLite, migrations and settings repo](F04-sqlite-settings.md) · 0/3
 - [ ] [P01-F05 Main window shell](F05-main-window-shell.md) · 0/3
-- [ ] [P01-F06 Logging and redaction](F06-logging.md) · 0/2
+- [x] [P01-F06 Logging and redaction](F06-logging.md) · 2/2
 <!-- features:end -->
 
 ## Phase is done when
