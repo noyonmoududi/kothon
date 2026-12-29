@@ -1,0 +1,66 @@
+import { z } from 'zod'
+
+export type IpcErrorCode = 'invalid_request' | 'invalid_response' | 'unknown'
+
+export interface IpcError {
+  code: IpcErrorCode
+  message: string
+}
+
+export type IpcResult<T> = { ok: true; data: T } | { ok: false; error: IpcError }
+
+export interface Channel<Req extends z.ZodType, Res extends z.ZodType> {
+  name: string
+  request: Req
+  response: Res
+}
+
+function defineChannel<Req extends z.ZodType, Res extends z.ZodType>(
+  name: string,
+  request: Req,
+  response: Res,
+): Channel<Req, Res> {
+  return { name, request, response }
+}
+
+/** Every IPC channel is defined here and nowhere else. */
+export const channels = {
+  appPing: defineChannel(
+    'app:ping',
+    z.strictObject({ message: z.string().min(1).max(100) }),
+    z.strictObject({ message: z.string() }),
+  ),
+}
+
+/** The API the preload exposes to renderers as `window.kothon`. */
+export interface KothonApi {
+  ping(
+    request: z.input<typeof channels.appPing.request>,
+  ): Promise<IpcResult<z.output<typeof channels.appPing.response>>>
+}
+
+/**
+ * Wraps a main-process handler: validates both directions and never throws.
+ * Error messages are fixed text, so payloads and thrown details cannot leak.
+ */
+export function createHandler<Req extends z.ZodType, Res extends z.ZodType>(
+  channel: Channel<Req, Res>,
+  handle: (request: z.output<Req>) => z.input<Res> | Promise<z.input<Res>>,
+): (payload: unknown) => Promise<IpcResult<z.output<Res>>> {
+  const fail = (code: IpcErrorCode, message: string) =>
+    ({ ok: false, error: { code, message: `${channel.name}: ${message}` } }) as const
+
+  return async (payload) => {
+    try {
+      const request = channel.request.safeParse(payload)
+      if (!request.success) return fail('invalid_request', 'invalid request')
+
+      const response = channel.response.safeParse(await handle(request.data))
+      if (!response.success) return fail('invalid_response', 'invalid response')
+
+      return { ok: true, data: response.data }
+    } catch {
+      return fail('unknown', 'request failed')
+    }
+  }
+}
