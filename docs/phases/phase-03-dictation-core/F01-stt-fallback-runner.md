@@ -2,7 +2,7 @@
 id: P03-F01
 title: STT provider interface and fallback runner
 phase: "03"
-status: todo
+status: done
 depends: [P02-F05]
 ---
 
@@ -19,9 +19,9 @@ depends: [P02-F05]
 - A mock provider for tests and development.
 
 ## Acceptance criteria
-- [ ] The runner tries providers in order and reports the one that answered.
-- [ ] Timeouts and errors move on to the next provider.
-- [ ] All failing returns a typed error with the audio kept for Retry.
+- [x] The runner tries providers in order and reports the one that answered.
+- [x] Timeouts and errors move on to the next provider.
+- [x] All failing returns a typed error with the audio kept for Retry.
 
 ## Tests
 - Mock-provider tests: success, timeout, 401, 429, 5xx, all fail, unsupported language, cancel.

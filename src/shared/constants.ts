@@ -20,6 +20,9 @@ export const OVERLAY_ERROR_MS = 5000
 /** Shorter recordings are accidental taps. Longer ones are stopped. */
 export const MIN_RECORDING_MS = 300
 export const MAX_RECORDING_MS = 5 * 60_000
+
+/** How long one speech provider gets for a dictation before the next one is tried. */
+export const STT_TIMEOUT_MS = 15_000
 /** How long to wait for the audio after asking the overlay to stop. */
 export const RECORDING_TIMEOUT_MS = 10_000
 

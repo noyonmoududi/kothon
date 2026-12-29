@@ -88,6 +88,7 @@ tests/           unit/, e2e/
 ```ts
 interface STTProvider {
   id: string;
+  languages: readonly ('en' | 'bn')[];
   transcribe(audio: Buffer, mime: string, o: { lang?: 'en' | 'bn'; signal: AbortSignal }):
     Promise<{ text: string; lang?: 'en' | 'bn' }>;
   test(): Promise<void>;
