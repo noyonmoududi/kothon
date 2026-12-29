@@ -11,6 +11,7 @@ export interface CaseResult {
   checks: CheckResult[]
   /** `null`: the case has a rubric that was not scored. */
   rubricScore?: number | null
+  rubricError?: string
   error?: string
 }
 
@@ -59,18 +60,26 @@ export async function runSuite(
       cost += response.costUsd ?? 0
       result.output = response.output
       result.checks = runChecks(response, expect)
-      if (expect.rubric) {
-        result.rubricScore = await judge.score(input, response.output, expect.rubric, signal)
-      }
     } catch (error) {
       result.error = errorKind(error)
     }
+    if (expect.rubric && result.output !== undefined) {
+      // Judge scores are advisory, so a judge error must not fail the case.
+      try {
+        const judgeSignal = AbortSignal.timeout(timeoutMs)
+        result.rubricScore = await judge.score(input, result.output, expect.rubric, judgeSignal)
+      } catch (error) {
+        result.rubricScore = null
+        result.rubricError = errorKind(error)
+      }
+    }
     results.push(result)
 
-    // A case that could not be checked counts as failed, never as passed.
+    // A case that could not be run fails the run, whatever it expects.
     const failed = (name: (typeof CHECK_NAMES)[number]) =>
       result.error !== undefined || result.checks.some((c) => c.name === name && !c.pass)
-    if (expected.some((name) => suite.hardChecks.includes(name) && failed(name))) {
+    const hardFailed = expected.some((name) => suite.hardChecks.includes(name) && failed(name))
+    if (result.error !== undefined || hardFailed) {
       hardFailures.push(id)
     }
     const soft = expected.filter((name) => !suite.hardChecks.includes(name))

@@ -1,8 +1,17 @@
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
-import type { CheckName, RubricJudge } from './checkers'
+import { compileSchema, type CheckName, type RubricJudge } from './checkers'
 
 const items = z.array(z.string().min(1)).min(1)
+
+/** Checked on load, so a broken schema stops the run instead of failing the model. */
+const jsonSchema = z.record(z.string(), z.unknown()).superRefine((schema, ctx) => {
+  try {
+    compileSchema(schema)
+  } catch (error) {
+    ctx.addIssue({ code: 'custom', message: (error as Error).message })
+  }
+})
 
 const expectSchema = z
   .strictObject({
@@ -10,7 +19,7 @@ const expectSchema = z
     must_contain: items,
     must_not_contain: items,
     preserve: items,
-    json_schema: z.record(z.string(), z.unknown()),
+    json_schema: jsonSchema,
     tool_call: z
       .strictObject({ name: z.string(), args: z.record(z.string(), z.unknown()).optional() })
       .nullable(),

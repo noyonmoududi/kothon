@@ -34,6 +34,27 @@ describe('text checkers', () => {
   })
 })
 
+describe('number preservation', () => {
+  it.each([
+    ['-5', '5'],
+    ['−5', '5'],
+    ['-$5', '5'],
+    ['1/5', '5'],
+    ['5/1', '5'],
+  ])('BUG-006 "%s" does not preserve "%s"', (output, item) => {
+    expect(isPreserved(output, item)).toBe(false)
+  })
+
+  it.each([
+    ['COVID-19 cases', '19'],
+    ['pages 10-15', '15'],
+    ['it is -5 today', '-5'],
+    ['on 12/29', '12/29'],
+  ])('BUG-006 "%s" preserves "%s"', (output, item) => {
+    expect(isPreserved(output, item)).toBe(true)
+  })
+})
+
 describe('json_schema checker', () => {
   const schema = {
     type: 'object',
@@ -85,6 +106,16 @@ describe('case format', () => {
 
   it('reads one case per line', () => {
     expect(parseCases(`${line}\r\n\n`)).toHaveLength(1)
+  })
+
+  it.each([
+    ['BUG-003 an invalid type', { type: 'nope' }],
+    ['BUG-003 an unresolved $ref', { $ref: '#/$defs/missing' }],
+    ['BUG-004 a misspelled keyword', { type: 'object', requried: ['a'] }],
+    ['BUG-004 a required name that is not a property', { type: 'object', required: ['a'] }],
+  ])('rejects a schema with %s', (_, json_schema) => {
+    const bad = JSON.stringify({ id: 'a', lang: 'en', input: 'x', expect: { json_schema } })
+    expect(() => parseCases(bad)).toThrow(/dataset line 1[\s\S]*json_schema/)
   })
 
   it.each([

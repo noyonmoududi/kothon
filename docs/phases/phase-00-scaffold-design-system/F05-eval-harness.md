@@ -28,7 +28,7 @@ depends: [P00-F01]
 
 ## Notes
 - Added `tsx` 4.23.16 (dev) so evals can import app TypeScript.
-- JSON schema checks use `z.fromJSONSchema`, so no extra package.
+- Added `ajv` 8.21.0 (dev) for JSON schema checks: its strict mode rejects broken or misspelled schemas when the dataset loads (BUG-003, BUG-004).
 - Exit codes: 1 a hard gate failed, 2 the harness could not run (bad arguments, missing suite or dataset).
 - `preserve` matches whole tokens only; the other text checks are substring checks.
 - The harness does not load `.env`: no real provider exists yet.

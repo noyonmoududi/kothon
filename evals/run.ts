@@ -48,7 +48,8 @@ function report(result: SuiteResult, path: string): void {
     for (const check of failed) {
       console.log(`  ${c.id}: ${check.name} failed ${check.detail ?? ''}`.trimEnd())
     }
-    if (c.rubricScore === null) console.log(`  ${c.id}: rubric not scored`)
+    if (c.rubricScore === null)
+      console.log(`  ${c.id}: rubric not scored ${c.rubricError ?? ''}`.trimEnd())
   }
   const score =
     result.score === null

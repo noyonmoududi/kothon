@@ -97,6 +97,25 @@ describe('gates', () => {
     expect(JSON.stringify(result)).not.toContain('sk-secret')
   })
 
+  it.each([{ rubric: 'natural' }, { must_contain: ['x'] }])(
+    'BUG-001 a provider error fails the run when the case expects only %j',
+    async (expected) => {
+      const suite = suiteWith(() => Promise.reject(new Error('down')))
+      const result = await runSuite(suite, [{ ...testCase, expect: expected }])
+      expect(result).toMatchObject({ gatePassed: false, hardFailures: ['a'] })
+    },
+  )
+
+  it('BUG-002 a judge error leaves the hard gate passing and the rubric not scored', async () => {
+    const suite = suiteWith(() => Promise.resolve({ output: '5' }))
+    suite.judge = { score: () => Promise.reject(new TypeError('judge down')) }
+    const rubricCase = { ...testCase, expect: { preserve: ['5'], rubric: 'natural' } }
+    const result = await runSuite(suite, [rubricCase])
+    expect(result.gatePassed).toBe(true)
+    expect(result.cases[0]).toMatchObject({ rubricScore: null, rubricError: 'TypeError' })
+    expect(result.cases[0]?.error).toBeUndefined()
+  })
+
   it('aborts a case that runs too long', async () => {
     const hang: EvalProvider['run'] = (_, signal) =>
       new Promise((_resolve, reject) => {

@@ -26,8 +26,15 @@ test('the gallery shows every component in light and dark, offline, within the C
       'scrollbar-width',
       'none',
     )
+    // BUG-007: locking the scroll must not change the content width.
+    const contentWidth = () => page.evaluate(() => document.body.getBoundingClientRect().width)
+    const scrolls = () =>
+      page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)
+    expect(await scrolls()).toBe(true)
+    const widthBefore = await contentWidth()
     await page.getByRole('button', { name: 'Open dialog' }).click()
     await expect(page.locator('body')).toHaveCSS('overflow', 'hidden')
+    expect(await contentWidth()).toBe(widthBefore)
     await page.keyboard.press('Escape')
 
     for (const theme of ['Light', 'Dark']) {

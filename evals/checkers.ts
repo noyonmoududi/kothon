@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
-import { z } from 'zod'
+import { Ajv2020 } from 'ajv/dist/2020.js'
 import type { CaseExpect, ProviderOutput } from './suite'
 
 /** Deterministic checks, named after their `expect` key. */
@@ -19,17 +19,25 @@ export interface CheckResult {
   detail?: string
 }
 
+/** Strict mode throws on a broken schema and on typos such as "requried". */
+export function compileSchema(schema: Record<string, unknown>) {
+  return new Ajv2020({ strict: true, allErrors: true }).compile(schema)
+}
+
 const nfc = (text: string) => text.normalize('NFC')
 
 /**
- * True when `item` appears as a whole token: "5" is not preserved by "15", "5.5" or "5:30".
+ * True when `item` appears as a whole token: "5" is not preserved by "15", "5.5", "5:30", "1/5"
+ * or "-5".
  * Suffixed forms (Bangla case endings) do not match, so list the form the output must keep.
  */
 export function isPreserved(output: string, item: string): boolean {
   const escaped = nfc(item).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const word = '[\\p{L}\\p{M}\\p{N}]'
-  const before = `(?<!${word})${/^\p{N}/u.test(item) ? '(?<!\\p{N}[.,:])' : ''}`
-  const after = `(?!${word})${/\p{N}$/u.test(item) ? '(?![.,:]\\p{N})' : ''}`
+  // A minus after a letter or digit is a hyphen or a range ("COVID-19", "10-15"), not a sign.
+  const notNumberTail = `(?<!\\p{N}[.,:/])(?<!(?<!${word})[-−]\\p{Sc}?)`
+  const before = `(?<!${word})${/^\p{N}/u.test(item) ? notNumberTail : ''}`
+  const after = `(?!${word})${/\p{N}$/u.test(item) ? '(?![.,:/]\\p{N})' : ''}`
   return new RegExp(before + escaped + after, 'u').test(nfc(output))
 }
 
@@ -39,17 +47,16 @@ function listResult(name: CheckName, label: string, offending: string[]): CheckR
 }
 
 function matchesSchema(output: string, schema: Record<string, unknown>): CheckResult {
-  // Built first, so a broken schema in a dataset stops the run instead of failing the model.
-  const validator = z.fromJSONSchema(schema)
   let value: unknown
   try {
     value = JSON.parse(output)
   } catch {
     return { name: 'json_schema', pass: false, detail: 'output is not JSON' }
   }
-  const parsed = validator.safeParse(value)
-  if (parsed.success) return { name: 'json_schema', pass: true }
-  return { name: 'json_schema', pass: false, detail: z.prettifyError(parsed.error) }
+  const validate = compileSchema(schema)
+  if (validate(value)) return { name: 'json_schema', pass: true }
+  const detail = validate.errors?.map((e) => `${e.instancePath || '/'} ${e.message}`).join(', ')
+  return { name: 'json_schema', pass: false, detail }
 }
 
 /** `null` means no tool may be called. Otherwise exactly one call, with these arguments if given. */
