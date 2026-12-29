@@ -1,8 +1,8 @@
 import { parseAccelerator } from '@shared/hotkey'
 import { settingsSchema } from '@shared/schemas'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDictation } from '../../src/main/dictation'
-import { createHotkeyService, hotkeyConflictMessage } from '../../src/main/hotkey'
+import { createHotkeyService, hotkeyConflictMessage, type HotkeyDeps } from '../../src/main/hotkey'
 
 function fakeShortcut() {
   const keys = new Map<string, () => void>()
@@ -18,32 +18,61 @@ function fakeShortcut() {
   }
 }
 
-function setup() {
+const toggle = (accelerator: string) => ({ accelerator, mode: 'toggle' as const })
+
+function build(overrides: Partial<HotkeyDeps> = {}) {
   const shortcut = fakeShortcut()
-  const onPress = vi.fn()
-  const onConflict = vi.fn()
-  const service = createHotkeyService({ shortcut, onPress, onConflict })
-  return { shortcut, onPress, onConflict, service }
+  const fns = {
+    onPress: vi.fn(),
+    onKeyDown: vi.fn(),
+    onKeyUp: vi.fn(),
+    onConflict: vi.fn(),
+    onHookFailure: vi.fn(),
+  }
+  const hook = { start: vi.fn(), stop: vi.fn() }
+  const isKeyDown = vi.fn(() => false)
+  const service = createHotkeyService({ shortcut, hook, isKeyDown, ...fns, ...overrides })
+  return { shortcut, hook, isKeyDown, service, ...fns }
 }
+const setup = build
 
 describe('hotkey service', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('counts a held, repeating key once until it is released', () => {
+    const { shortcut, isKeyDown, service, onPress } = setup()
+    isKeyDown.mockReturnValue(true)
+    service.apply(toggle('Control+Shift+Space'))
+
+    shortcut.press('Control+Shift+Space')
+    vi.advanceTimersByTime(500)
+    shortcut.press('Control+Shift+Space')
+    expect(onPress).toHaveBeenCalledOnce()
+
+    isKeyDown.mockReturnValue(false)
+    vi.advanceTimersByTime(30)
+    shortcut.press('Control+Shift+Space')
+    expect(onPress).toHaveBeenCalledTimes(2)
+    expect(isKeyDown).toHaveBeenCalledWith(0x20)
+  })
+
   it('drives the state machine from key presses', () => {
-    const shortcut = fakeShortcut()
     const dictation = createDictation({ start: vi.fn(), stop: vi.fn(), cancel: vi.fn() })
-    createHotkeyService({ shortcut, onPress: dictation.press, onConflict: vi.fn() }).apply(
-      'Control+Shift+Space',
-    )
+    const { shortcut, service } = build({ onPress: dictation.press })
+    service.apply(toggle('Control+Shift+Space'))
 
     shortcut.press('Control+Shift+Space')
     expect(dictation.state()).toBe('listening')
+    vi.advanceTimersByTime(30)
     shortcut.press('Control+Shift+Space')
     expect(dictation.state()).toBe('processing')
   })
 
   it('moves to a new key and releases the old one', () => {
     const { shortcut, service, onPress } = setup()
-    service.apply('Control+Shift+Space')
-    service.apply('Alt+F9')
+    service.apply(toggle('Control+Shift+Space'))
+    service.apply(toggle('Alt+F9'))
 
     shortcut.press('Control+Shift+Space')
     shortcut.press('Alt+F9')
@@ -53,11 +82,11 @@ describe('hotkey service', () => {
 
   it('ignores the key while paused and listens again after resume', () => {
     const { shortcut, service, onPress } = setup()
-    service.apply('Control+Shift+Space')
+    service.apply(toggle('Control+Shift+Space'))
 
     service.setPaused(true)
     shortcut.press('Control+Shift+Space')
-    service.apply('Alt+F9')
+    service.apply(toggle('Alt+F9'))
     shortcut.press('Alt+F9')
     expect(onPress).not.toHaveBeenCalled()
 
@@ -78,7 +107,7 @@ describe('hotkey service', () => {
     const { shortcut, service, onConflict } = setup()
     shortcut.register.mockImplementationOnce(register)
 
-    service.apply('Control+Shift+Space')
+    service.apply(toggle('Control+Shift+Space'))
     expect(onConflict).toHaveBeenCalledWith('Control+Shift+Space')
 
     service.setPaused(true)
@@ -91,6 +120,52 @@ describe('hotkey service', () => {
     expect(hotkeyConflictMessage('Control+Shift+Space')).toMatch(
       /^The hotkey Ctrl\+Shift\+Space is already in use.*Resume hotkey/,
     )
+  })
+})
+
+describe('hold and both modes', () => {
+  const config = { accelerator: 'Control+Shift+Space', mode: 'hold' as const }
+
+  it('delivers key down and up, and keeps the key from the active app', () => {
+    const { shortcut, hook, service, onPress, onKeyDown, onKeyUp } = setup()
+    service.apply(config)
+    const listeners = hook.start.mock.calls[0]?.[1] as { down: () => void; up: () => void }
+
+    listeners.down()
+    shortcut.press('Control+Shift+Space')
+    listeners.up()
+
+    expect(onKeyDown).toHaveBeenCalledWith('hold')
+    expect(onKeyUp).toHaveBeenCalledWith('hold')
+    expect(onPress).not.toHaveBeenCalled()
+    expect(shortcut.keys.size).toBe(1)
+  })
+
+  it('falls back to toggle when the hook fails to load', () => {
+    const { shortcut, hook, service, onPress, onHookFailure } = setup()
+    const error = new Error('no native module')
+    hook.start.mockImplementation(() => {
+      throw error
+    })
+
+    service.apply(config)
+    shortcut.press('Control+Shift+Space')
+
+    expect(onHookFailure).toHaveBeenCalledWith(error)
+    expect(onPress).toHaveBeenCalledOnce()
+  })
+
+  it('stops the hook while paused and does not watch keys in toggle mode', () => {
+    const { hook, service } = setup()
+    service.apply(config)
+
+    service.setPaused(true)
+    expect(hook.stop).toHaveBeenCalled()
+
+    hook.start.mockClear()
+    service.apply(toggle('Control+Shift+Space'))
+    service.setPaused(false)
+    expect(hook.start).not.toHaveBeenCalled()
   })
 })
 

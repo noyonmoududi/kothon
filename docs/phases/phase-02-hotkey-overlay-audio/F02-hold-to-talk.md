@@ -2,7 +2,7 @@
 id: P02-F02
 title: Hold-to-talk and combined mode
 phase: "02"
-status: todo
+status: done
 depends: [P02-F01]
 ---
 
@@ -18,10 +18,16 @@ depends: [P02-F01]
 - If the hook fails to load, fall back to toggle mode and show a message.
 
 ## Acceptance criteria
-- [ ] Hold mode records only while the key is down.
-- [ ] In `both`, a quick tap toggles and a long press is push-to-talk.
-- [ ] A hook load failure falls back to toggle.
+- [x] Hold mode records only while the key is down.
+- [x] In `both`, a quick tap toggles and a long press is push-to-talk.
+- [x] A hook load failure falls back to toggle.
 
 ## Tests
 - State machine tests for hold, tap and long press timing.
 - Manual check in three apps.
+
+## Notes
+- The mode is the `recordingMode` setting, default `toggle`. The settings UI is P04-F05.
+- `uiohook-napi` runs only in `hold` and `both`. `globalShortcut` stays registered so the key does not reach the active app.
+- Modifiers are read with `GetAsyncKeyState`: the hook's own flags missed an injected Ctrl.
+- Toggle mode ignores key repeat by waiting for the release.

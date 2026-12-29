@@ -9,13 +9,14 @@ import { applyAutostart } from './autostart'
 import { openDatabase } from './db/client'
 import { createSettingsRepo, type SettingsRepo } from './db/repos/settings'
 import { createDictation } from './dictation'
-import { foregroundWindowHandle } from './foreground'
-import { createHotkeyService, hotkeyConflictMessage } from './hotkey'
+import { createHotkeyService, HOOK_FAILED_MESSAGE, hotkeyConflictMessage } from './hotkey'
+import { createKeyHook } from './key-hook'
 import { registerIpcHandlers } from './ipc-handlers'
 import { createLifecycle } from './lifecycle'
 import { configureLogger } from './logger'
 import { createMainWindow } from './main-window'
 import { createTrayController } from './tray'
+import { foregroundWindowHandle, isKeyDown } from './user32'
 
 const log = configureLogger(electronLog, {
   file: join(app.getPath('userData'), 'logs', 'main.log'),
@@ -47,25 +48,32 @@ const dictation = createDictation({
   cancel: () => {},
 })
 
+const warn = (message: string) =>
+  void dialog.showMessageBox({ type: 'warning', title: APP_NAME, message })
+
 const hotkey = createHotkeyService({
   shortcut: globalShortcut,
+  hook: createKeyHook(),
+  isKeyDown,
   onPress: dictation.press,
+  onKeyDown: dictation.keyDown,
+  onKeyUp: dictation.keyUp,
   onConflict: (accelerator) => {
     log.warn('The global hotkey could not be registered')
-    void dialog.showMessageBox({
-      type: 'warning',
-      title: APP_NAME,
-      message: hotkeyConflictMessage(accelerator),
-    })
+    warn(hotkeyConflictMessage(accelerator))
+  },
+  onHookFailure: (error) => {
+    log.warn('The key hook could not start', error)
+    warn(HOOK_FAILED_MESSAGE)
   },
 })
 
 /** Makes the running app match the stored settings. */
-function applySettings({ theme, autostart, hotkey: accelerator }: Settings): void {
+function applySettings({ theme, autostart, hotkey: accelerator, recordingMode }: Settings): void {
   // Drives prefers-color-scheme in every window, so renderers need no theme state.
   nativeTheme.themeSource = theme
   applyAutostart(app, process.execPath, autostart)
-  hotkey.apply(accelerator)
+  hotkey.apply({ accelerator, mode: recordingMode })
 }
 
 function updateSettings(patch: SettingsPatch): Settings {

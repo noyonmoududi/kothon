@@ -6,10 +6,10 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 ## Summary
 <!-- summary:start -->
-- Features: **12 / 94** done `█░░░░░░░░░`
+- Features: **13 / 94** done `█░░░░░░░░░`
 - Phases: **2 / 13** done (all features done and gate passed)
 - In progress: none
-- Next: `P02-F02` Hold-to-talk and combined mode
+- Next: `P02-F03` Overlay window
 - Open bugs: **4** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
 
@@ -25,7 +25,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 |---|---|---|---|---|---|
 | 00 | [Scaffold and design system](docs/phases/phase-00-scaffold-design-system/README.md) | M1 | 5/5 | passed | done |
 | 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 6/6 | passed | done |
-| 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 1/5 | pending | in progress |
+| 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 2/5 | pending | in progress |
 | 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 0/8 | pending | not started |
 | 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 0/6 | pending | not started |
 | 05 | [Smart writing](docs/phases/phase-05-smart-writing/README.md) | M1 | 0/9 | pending | not started |
@@ -60,7 +60,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 **Phase 02: Hotkey, overlay and audio capture**
 
 - [x] `P02-F01` [Global hotkey (toggle mode)](docs/phases/phase-02-hotkey-overlay-audio/F01-hotkey-toggle.md) · 3/3
-- [ ] `P02-F02` [Hold-to-talk and combined mode](docs/phases/phase-02-hotkey-overlay-audio/F02-hold-to-talk.md) · 0/3
+- [x] `P02-F02` [Hold-to-talk and combined mode](docs/phases/phase-02-hotkey-overlay-audio/F02-hold-to-talk.md) · 3/3
 - [ ] `P02-F03` [Overlay window](docs/phases/phase-02-hotkey-overlay-audio/F03-overlay-window.md) · 0/3
 - [ ] `P02-F04` [Microphone capture and waveform](docs/phases/phase-02-hotkey-overlay-audio/F04-audio-capture.md) · 0/3
 - [ ] `P02-F05` [Audio transport, limits and errors](docs/phases/phase-02-hotkey-overlay-audio/F05-audio-transport-limits.md) · 0/3

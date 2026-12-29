@@ -1,3 +1,6 @@
+import { HOLD_THRESHOLD_MS } from '@shared/constants'
+import type { RecordingMode } from '@shared/schemas'
+
 export type DictationState = 'idle' | 'listening' | 'processing'
 
 export interface DictationEffects {
@@ -6,21 +9,51 @@ export interface DictationEffects {
   cancel: () => void
 }
 
-/** One dictation at a time. Presses that do not fit the state are ignored. */
-export function createDictation(effects: DictationEffects) {
+/** One dictation at a time. Events that do not fit the state are ignored. */
+export function createDictation(effects: DictationEffects, now: () => number = Date.now) {
   let state: DictationState = 'idle'
+  let keyHeld = false
+  /** When the held key started the recording; unset if it did not. */
+  let startedAt: number | undefined
+
+  function start(): void {
+    state = 'listening'
+    effects.start()
+  }
+
+  function stop(): void {
+    state = 'processing'
+    effects.stop()
+  }
+
+  /** Toggle behavior: one press starts, the next one stops. */
+  function press(): void {
+    if (state === 'idle') start()
+    else if (state === 'listening') stop()
+  }
 
   return {
     state: () => state,
+    press,
 
-    press(): void {
-      if (state === 'idle') {
-        state = 'listening'
-        effects.start()
-      } else if (state === 'listening') {
-        state = 'processing'
-        effects.stop()
-      }
+    keyDown(mode: RecordingMode): void {
+      // A held key repeats. Only the first event counts.
+      if (keyHeld) return
+      keyHeld = true
+      startedAt = state === 'idle' && mode !== 'toggle' ? now() : undefined
+      if (mode === 'hold') {
+        if (state === 'idle') start()
+      } else press()
+    },
+
+    keyUp(mode: RecordingMode): void {
+      if (!keyHeld) return
+      keyHeld = false
+      if (state !== 'listening') return
+      if (mode === 'hold') stop()
+      // In `both`, a short tap leaves the recording running until the next tap.
+      else if (mode === 'both' && startedAt !== undefined && now() - startedAt > HOLD_THRESHOLD_MS)
+        stop()
     },
 
     /** The recording has been handled. */
@@ -29,6 +62,7 @@ export function createDictation(effects: DictationEffects) {
     },
 
     cancel(): void {
+      keyHeld = false
       if (state === 'idle') return
       state = 'idle'
       effects.cancel()

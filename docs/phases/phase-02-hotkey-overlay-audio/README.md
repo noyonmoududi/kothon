@@ -15,7 +15,7 @@ Milestone: M1 · Depends on: 01
 
 <!-- features:start -->
 - [x] [P02-F01 Global hotkey (toggle mode)](F01-hotkey-toggle.md) · 3/3
-- [ ] [P02-F02 Hold-to-talk and combined mode](F02-hold-to-talk.md) · 0/3
+- [x] [P02-F02 Hold-to-talk and combined mode](F02-hold-to-talk.md) · 3/3
 - [ ] [P02-F03 Overlay window](F03-overlay-window.md) · 0/3
 - [ ] [P02-F04 Microphone capture and waveform](F04-audio-capture.md) · 0/3
 - [ ] [P02-F05 Audio transport, limits and errors](F05-audio-transport-limits.md) · 0/3
@@ -28,3 +28,4 @@ Milestone: M1 · Depends on: 01
 
 ## Manual checks (run at the phase gate)
 - All three modes in three different apps, deny mic permission, unplug the mic, press the hotkey twice quickly.
+- P02-F02: the mode has no settings screen until P04-F05. Run `npm run dev`, press Ctrl+Shift+I in the main window and run `await window.kothon.updateSettings({ recordingMode: 'hold' })` (then `'both'`, then `'toggle'`). Try each in Notepad, Chrome and VS Code: no space or command may reach the app.

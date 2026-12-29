@@ -1,52 +1,110 @@
+import { parseAccelerator, virtualKey } from '@shared/hotkey'
+import type { RecordingMode } from '@shared/schemas'
 import type { GlobalShortcut } from 'electron'
+import type { KeyHook } from './key-hook'
 
 export const hotkeyConflictMessage = (accelerator: string) =>
   `The hotkey ${accelerator.replace('Control', 'Ctrl')} is already in use by another app. ` +
   'Close that app, then choose Pause hotkey and Resume hotkey from the tray menu.'
 
+export const HOOK_FAILED_MESSAGE =
+  'Hold to talk is not available on this computer. ' +
+  'Press the hotkey once to start listening and again to stop.'
+
 export interface HotkeyDeps {
   shortcut: Pick<GlobalShortcut, 'register' | 'unregister'>
+  hook: KeyHook
+  isKeyDown: (virtualKey: number) => boolean
+  /** Toggle mode: the combination was pressed. */
   onPress: () => void
+  onKeyDown: (mode: RecordingMode) => void
+  onKeyUp: (mode: RecordingMode) => void
   /** The key could not be registered, usually because another app holds it. */
   onConflict: (accelerator: string) => void
+  onHookFailure: (error: unknown) => void
+}
+
+/** How often a held key is checked for release, only while it is held. */
+const RELEASE_POLL_MS = 30
+
+export interface HotkeyConfig {
+  accelerator: string
+  mode: RecordingMode
 }
 
 export function createHotkeyService(deps: HotkeyDeps) {
-  let wanted: string | undefined
+  let wanted: HotkeyConfig | undefined
   let registered: string | undefined
   let paused = false
 
-  function unregister(): void {
+  let releaseWatch: ReturnType<typeof setInterval> | undefined
+
+  function stopWatching(): void {
+    clearInterval(releaseWatch)
+    releaseWatch = undefined
+  }
+
+  /** Windows repeats a held hotkey. Only the first event counts until the key is let go. */
+  function pressOnce(key: number): void {
+    if (releaseWatch !== undefined) return
+    releaseWatch = setInterval(() => {
+      if (!deps.isKeyDown(key)) stopWatching()
+    }, RELEASE_POLL_MS)
+    deps.onPress()
+  }
+
+  function release(): void {
+    stopWatching()
+    deps.hook.stop()
     if (registered) deps.shortcut.unregister(registered)
     registered = undefined
   }
 
-  function register(): void {
-    if (paused || !wanted || registered === wanted) return
-    unregister()
+  /** True when key down and up are being delivered for the hold and both modes. */
+  function startHook({ accelerator, mode }: HotkeyConfig): boolean {
+    const parsed = parseAccelerator(accelerator)
+    if (mode === 'toggle' || !parsed) return false
+    try {
+      deps.hook.start(parsed, { down: () => deps.onKeyDown(mode), up: () => deps.onKeyUp(mode) })
+      return true
+    } catch (error) {
+      deps.onHookFailure(error)
+      return false
+    }
+  }
+
+  function activate(): void {
+    if (paused || !wanted) return
+    const hooked = startHook(wanted)
+    const key = virtualKey(parseAccelerator(wanted.accelerator)?.key ?? '')
     let ok: boolean
     try {
-      ok = deps.shortcut.register(wanted, deps.onPress)
+      // With the hook running, registering only keeps the key away from the active app.
+      ok = deps.shortcut.register(wanted.accelerator, hooked ? () => {} : () => pressOnce(key))
     } catch {
       ok = false
     }
-    if (ok) registered = wanted
-    else deps.onConflict(wanted)
+    if (ok) registered = wanted.accelerator
+    else {
+      deps.hook.stop()
+      deps.onConflict(wanted.accelerator)
+    }
   }
 
   return {
-    apply(accelerator: string): void {
-      if (accelerator === wanted) return
-      unregister()
-      wanted = accelerator
-      register()
+    apply(config: HotkeyConfig): void {
+      if (config.accelerator === wanted?.accelerator && config.mode === wanted.mode) return
+      release()
+      wanted = config
+      activate()
     },
     /** A paused hotkey is released, so the key reaches other apps again. */
     setPaused(next: boolean): void {
+      if (next === paused) return
       paused = next
-      if (paused) unregister()
-      else register()
+      if (paused) release()
+      else activate()
     },
-    destroy: unregister,
+    destroy: release,
   }
 }

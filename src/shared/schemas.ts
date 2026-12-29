@@ -17,6 +17,7 @@ export const settingsSchema = z.strictObject({
   autostart: z.boolean(),
   windowBounds: windowBoundsSchema.nullable(),
   hotkey: z.string().refine((value) => parseAccelerator(value) !== null),
+  recordingMode: z.enum(['toggle', 'hold', 'both']),
 })
 
 export const settingsPatchSchema = settingsSchema.partial()
@@ -24,6 +25,7 @@ export const settingsPatchSchema = settingsSchema.partial()
 export type Settings = z.infer<typeof settingsSchema>
 export type SettingsPatch = z.infer<typeof settingsPatchSchema>
 export type ThemeSetting = Settings['theme']
+export type RecordingMode = Settings['recordingMode']
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
@@ -31,4 +33,5 @@ export const DEFAULT_SETTINGS: Settings = {
   autostart: false,
   windowBounds: null,
   hotkey: 'Control+Shift+Space',
+  recordingMode: 'toggle',
 }

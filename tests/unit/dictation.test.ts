@@ -47,3 +47,66 @@ describe('dictation state machine', () => {
     expect(effects.cancel).toHaveBeenCalledOnce()
   })
 })
+
+describe('hold and tap timing', () => {
+  function timed() {
+    const effects = { start: vi.fn(), stop: vi.fn(), cancel: vi.fn() }
+    let time = 0
+    const dictation = createDictation(effects, () => time)
+    const pressFor = (mode: 'toggle' | 'hold' | 'both', ms: number) => {
+      dictation.keyDown(mode)
+      time += ms
+      dictation.keyUp(mode)
+    }
+    return { effects, dictation, pressFor }
+  }
+
+  it('hold records only while the key is down, ignoring repeats', () => {
+    const { effects, dictation } = timed()
+
+    dictation.keyDown('hold')
+    dictation.keyDown('hold')
+    expect(dictation.state()).toBe('listening')
+    expect(effects.stop).not.toHaveBeenCalled()
+
+    dictation.keyUp('hold')
+    expect(dictation.state()).toBe('processing')
+    expect(effects.start).toHaveBeenCalledOnce()
+    expect(effects.stop).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    [50, 'listening'],
+    [450, 'listening'],
+    [451, 'processing'],
+  ])('both: a press of %i ms leaves it %s', (ms, state) => {
+    const { dictation, pressFor } = timed()
+
+    pressFor('both', ms)
+
+    expect(dictation.state()).toBe(state)
+  })
+
+  it('both: the second tap stops, however long it is held', () => {
+    const { effects, dictation, pressFor } = timed()
+    pressFor('both', 100)
+
+    pressFor('both', 900)
+
+    expect(dictation.state()).toBe('processing')
+    expect(effects.stop).toHaveBeenCalledOnce()
+  })
+
+  it('toggle ignores the release, and cancel forgets a held key', () => {
+    const { effects, dictation, pressFor } = timed()
+    pressFor('toggle', 900)
+    expect(dictation.state()).toBe('listening')
+
+    dictation.keyDown('both')
+    dictation.cancel()
+    dictation.keyDown('both')
+
+    expect(dictation.state()).toBe('listening')
+    expect(effects.start).toHaveBeenCalledTimes(2)
+  })
+})

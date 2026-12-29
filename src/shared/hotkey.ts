@@ -23,3 +23,10 @@ export function parseAccelerator(accelerator: string): Accelerator | null {
     key,
   }
 }
+
+/** The Windows virtual-key code of an accelerator's key. */
+export function virtualKey(key: string): number {
+  if (key === 'Space') return 0x20
+  if (key.length > 1) return 0x6f + Number(key.slice(1)) // F1 is 0x70
+  return key.charCodeAt(0)
+}
