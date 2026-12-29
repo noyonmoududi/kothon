@@ -7,9 +7,9 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 ## Summary
 <!-- summary:start -->
 - Features: **11 / 94** done `█░░░░░░░░░`
-- Phases: **1 / 13** done (all features done and gate passed)
+- Phases: **2 / 13** done (all features done and gate passed)
 - In progress: none
-- Next: nothing is unblocked, check dependencies
+- Next: `P02-F01` Global hotkey (toggle mode)
 - Open bugs: **4** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
 
@@ -24,7 +24,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 | Phase | Title | Milestone | Features | Gate | Status |
 |---|---|---|---|---|---|
 | 00 | [Scaffold and design system](docs/phases/phase-00-scaffold-design-system/README.md) | M1 | 5/5 | passed | done |
-| 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 6/6 | pending | gate pending |
+| 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 6/6 | passed | done |
 | 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 0/5 | pending | not started |
 | 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 0/8 | pending | not started |
 | 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 0/6 | pending | not started |
@@ -200,3 +200,10 @@ Questions Claude Code could not decide alone. Remove a line when answered and mo
 - [x] P00-F03: the logo is clean at 16 and 24 px.
 
 Open bugs at the gate: BUG-006 (S3), BUG-009, BUG-010, BUG-011 (S4).
+
+### Phase 01: 2026-12-29, passed (confirmed by the user; code review and QA skipped)
+- [x] Sign out and in with autostart on, close and reopen from the tray, change theme, restart.
+- [x] P01-F03: with "Start with Windows" on, Kothon starts in the tray with no window and is listed once in Startup apps; with it off, it does not start.
+
+The code review was stopped before it reported and the `qa-tester` run was skipped, both at the user's request, so no phase 01 bugs were looked for at the gate.
+Open bugs at the gate: BUG-006 (S3), BUG-009, BUG-010, BUG-011 (S4), all from phase 00.

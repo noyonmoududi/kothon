@@ -2,7 +2,7 @@
 phase: "01"
 title: App shell
 milestone: M1
-gate: pending
+gate: passed
 ---
 
 # Phase 01: App shell
