@@ -6,10 +6,10 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 ## Summary
 <!-- summary:start -->
-- Features: **13 / 94** done `█░░░░░░░░░`
+- Features: **16 / 94** done `██░░░░░░░░`
 - Phases: **2 / 13** done (all features done and gate passed)
-- In progress: `P02-F03`, `P02-F04`, `P02-F05`
-- Next: `P02-F03` Overlay window
+- In progress: none
+- Next: nothing is unblocked, check dependencies
 - Open bugs: **4** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
 
@@ -25,7 +25,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 |---|---|---|---|---|---|
 | 00 | [Scaffold and design system](docs/phases/phase-00-scaffold-design-system/README.md) | M1 | 5/5 | passed | done |
 | 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 6/6 | passed | done |
-| 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 2/5 | pending | in progress |
+| 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 5/5 | pending | gate pending |
 | 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 0/8 | pending | not started |
 | 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 0/6 | pending | not started |
 | 05 | [Smart writing](docs/phases/phase-05-smart-writing/README.md) | M1 | 0/9 | pending | not started |
@@ -61,9 +61,9 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 - [x] `P02-F01` [Global hotkey (toggle mode)](docs/phases/phase-02-hotkey-overlay-audio/F01-hotkey-toggle.md) · 3/3
 - [x] `P02-F02` [Hold-to-talk and combined mode](docs/phases/phase-02-hotkey-overlay-audio/F02-hold-to-talk.md) · 3/3
-- [ ] `P02-F03` [Overlay window](docs/phases/phase-02-hotkey-overlay-audio/F03-overlay-window.md) · 2/3 · in progress
-- [ ] `P02-F04` [Microphone capture and waveform](docs/phases/phase-02-hotkey-overlay-audio/F04-audio-capture.md) · 2/3 · in progress
-- [ ] `P02-F05` [Audio transport, limits and errors](docs/phases/phase-02-hotkey-overlay-audio/F05-audio-transport-limits.md) · 3/3 · in progress
+- [x] `P02-F03` [Overlay window](docs/phases/phase-02-hotkey-overlay-audio/F03-overlay-window.md) · 3/3
+- [x] `P02-F04` [Microphone capture and waveform](docs/phases/phase-02-hotkey-overlay-audio/F04-audio-capture.md) · 3/3
+- [x] `P02-F05` [Audio transport, limits and errors](docs/phases/phase-02-hotkey-overlay-audio/F05-audio-transport-limits.md) · 3/3
 
 **Phase 03: Dictation core**
 
@@ -184,7 +184,7 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-29 · Built in the order F06, F04, F05, F02, F03 · dependencies and the tray Settings item · P01
 - 2026-12-29 · Recordings are 16 kHz mono 16-bit PCM WAV from an AudioWorklet · every planned provider accepts it, no ffmpeg needed · P02-F04
 - 2026-12-29 · Default recording mode is `toggle` · P02-F01 behavior, changeable in P04-F05 · P02-F02
-- 2026-12-29 · P02-F01 to F05 built in one run at the user's request, with the hardware checks of F03 and F04 still open · P02
+- 2026-12-29 · P02-F01 to F05 built in one run at the user's request; F03 and F04 marked done by the user, their hardware checks are on the gate checklist · P02
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.
