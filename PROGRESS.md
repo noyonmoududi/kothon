@@ -6,10 +6,10 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 ## Summary
 <!-- summary:start -->
-- Features: **0 / 94** done `░░░░░░░░░░`
+- Features: **1 / 94** done `░░░░░░░░░░`
 - Phases: **0 / 13** done (all features done and gate passed)
-- In progress: `P00-F01`
-- Next: `P00-F01` Project scaffold and tooling
+- In progress: none
+- Next: `P00-F02` Secure window and typed IPC
 - Open bugs: **0** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
 
@@ -23,7 +23,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 | Phase | Title | Milestone | Features | Gate | Status |
 |---|---|---|---|---|---|
-| 00 | [Scaffold and design system](docs/phases/phase-00-scaffold-design-system/README.md) | M1 | 0/5 | pending | in progress |
+| 00 | [Scaffold and design system](docs/phases/phase-00-scaffold-design-system/README.md) | M1 | 1/5 | pending | in progress |
 | 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 0/6 | pending | not started |
 | 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 0/5 | pending | not started |
 | 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 0/8 | pending | not started |
@@ -42,7 +42,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 <!-- features:start -->
 **Phase 00: Scaffold and design system**
 
-- [ ] `P00-F01` [Project scaffold and tooling](docs/phases/phase-00-scaffold-design-system/F01-project-scaffold.md) · 2/3 · in progress
+- [x] `P00-F01` [Project scaffold and tooling](docs/phases/phase-00-scaffold-design-system/F01-project-scaffold.md) · 3/3
 - [ ] `P00-F02` [Secure window and typed IPC](docs/phases/phase-00-scaffold-design-system/F02-secure-window-ipc.md) · 0/3
 - [ ] `P00-F03` [shadcn/ui design system and tokens](docs/phases/phase-00-scaffold-design-system/F03-shadcn-design-system.md) · 0/3
 - [ ] `P00-F04` [Brand assets and icon pipeline](docs/phases/phase-00-scaffold-design-system/F04-brand-assets-icons.md) · 0/3
@@ -180,7 +180,6 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.
-- Create `.env.example` (names only: GEMINI_API_KEY, DEEPGRAM_API_KEY, OPENAI_API_KEY, GOOGLE_SPEECH_API_KEY). The `Read(./.env.*)` deny rule blocks Claude from writing it. (P00-F01)
 
 ## Manual test checklists
 `/phase-gate` appends the checklist it asked the user to run, with the date and result.

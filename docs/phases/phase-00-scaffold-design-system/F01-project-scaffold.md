@@ -2,7 +2,7 @@
 id: P00-F01
 title: Project scaffold and tooling
 phase: "00"
-status: in-progress
+status: done
 depends: []
 ---
 
@@ -21,7 +21,7 @@ depends: []
 ## Acceptance criteria
 - [x] `npm run dev` opens an Electron window.
 - [x] `typecheck`, `lint`, `test`, `build` all pass on a clean clone.
-- [ ] `.env` is ignored and `.env.example` contains no values.
+- [x] `.env` is ignored and `.env.example` contains no values.
 
 ## Tests
 - One Vitest smoke test.
@@ -29,6 +29,6 @@ depends: []
 
 ## Notes
 - 2026-12-29 checks: `npm run dev` opened a window titled Kothon. `typecheck`, `lint`, `test`, `build` passed on a fresh clone after `npm ci`. `test:e2e` passed. `dist` built an unsigned installer (not installed or run). `git check-ignore` confirms `.env` is ignored.
-- Open: `.env.example` is not created. The `Read(./.env.*)` deny rule in `.claude/settings.json` blocks Claude from writing it.
+- 2026-12-29 manual check: the user created `.env.example` and confirmed every value is empty (Claude cannot read it: `Read(./.env.*)` deny rule).
 - `icons` and `eval` scripts exit with an error until P00-F04 and P00-F05. There is no preload until P00-F02, so electron-vite warns about it.
 - Packages added (dev): electron, electron-vite, vite, @vitejs/plugin-react, react, react-dom, typescript, vitest, @playwright/test, eslint, @eslint/js, typescript-eslint, eslint-plugin-react-hooks, eslint-config-prettier, globals, prettier, electron-builder, @types/node, @types/react, @types/react-dom.

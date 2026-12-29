@@ -14,7 +14,7 @@ Milestone: M1 · Depends on: nothing
 ## Features
 
 <!-- features:start -->
-- [ ] [P00-F01 Project scaffold and tooling](F01-project-scaffold.md) · 2/3
+- [x] [P00-F01 Project scaffold and tooling](F01-project-scaffold.md) · 3/3
 - [ ] [P00-F02 Secure window and typed IPC](F02-secure-window-ipc.md) · 0/3
 - [ ] [P00-F03 shadcn/ui design system and tokens](F03-shadcn-design-system.md) · 0/3
 - [ ] [P00-F04 Brand assets and icon pipeline](F04-brand-assets-icons.md) · 0/3
@@ -27,5 +27,5 @@ Milestone: M1 · Depends on: nothing
 - The eval harness runs a sample suite.
 
 ## Manual checks (run at the phase gate)
-- P00-F01: create `.env.example` in the project root if missing, open it and confirm every variable has an empty value.
+- P00-F01: create `.env.example` in the project root if missing, open it and confirm every variable has an empty value. (Confirmed by the user 2026-12-29.)
 - Open the gallery, switch the OS theme, confirm fonts load with no network, check the logo at small sizes.
