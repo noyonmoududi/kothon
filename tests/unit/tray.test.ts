@@ -1,0 +1,135 @@
+import { describe, expect, it, vi } from 'vitest'
+import { buildTrayMenu, createTrayController, type TrayDeps } from '../../src/main/tray'
+
+const actions = () => ({
+  open: vi.fn(),
+  openSettings: vi.fn(),
+  togglePause: vi.fn(),
+  quit: vi.fn(),
+})
+const click = (item: unknown) => (item as { click: () => void }).click()
+const labelled = (menu: ReturnType<typeof buildTrayMenu>, label: string) => {
+  const item = menu.find((entry) => entry.label === label)
+  if (!item) throw new Error(`no menu item ${label}`)
+  return item
+}
+
+describe('buildTrayMenu', () => {
+  it('lists exactly the specified items, with no clear or debug entries', () => {
+    const menu = buildTrayMenu({ paused: false }, actions())
+
+    expect(menu.map((item) => item.label ?? item.type)).toEqual([
+      'Open Kothon',
+      'Start listening',
+      'Mode',
+      'Pause hotkey',
+      'Settings',
+      'separator',
+      'Quit',
+    ])
+  })
+
+  it('disables the items that have no feature behind them yet', () => {
+    const menu = buildTrayMenu({ paused: false }, actions())
+
+    expect(labelled(menu, 'Start listening').enabled).toBe(false)
+    expect(labelled(menu, 'Mode')).toMatchObject({ enabled: false, submenu: [] })
+  })
+
+  it.each([
+    ['Open Kothon', 'open'],
+    ['Pause hotkey', 'togglePause'],
+    ['Settings', 'openSettings'],
+    ['Quit', 'quit'],
+  ] as const)('%s runs its action only', (label, action) => {
+    const handlers = actions()
+
+    click(labelled(buildTrayMenu({ paused: false }, handlers), label))
+
+    expect(handlers[action]).toHaveBeenCalledOnce()
+    const calls = Object.values(handlers).flatMap((handler) => handler.mock.calls)
+    expect(calls).toHaveLength(1)
+  })
+
+  it('offers to resume while paused', () => {
+    const menu = buildTrayMenu({ paused: true }, actions())
+
+    expect(labelled(menu, 'Resume hotkey')).toBeTruthy()
+  })
+})
+
+describe('createTrayController', () => {
+  function setup({ dark = false } = {}) {
+    const listeners = new Map<string, () => void>()
+    const tray = {
+      setImage: vi.fn(),
+      setToolTip: vi.fn(),
+      setContextMenu: vi.fn(),
+      on: vi.fn((event: string, listener: () => void) => listeners.set(event, listener)),
+      destroy: vi.fn(),
+    }
+    const theme = {
+      shouldUseDarkColorsForSystemIntegratedUI: dark,
+      on: vi.fn((_event: string, listener: () => void) => listeners.set('theme', listener)),
+      removeListener: vi.fn(),
+    }
+    const createTray = vi.fn(() => tray)
+    const handlers = { open: vi.fn(), openSettings: vi.fn(), quit: vi.fn() }
+    const controller = createTrayController({
+      createTray: createTray as unknown as TrayDeps['createTray'],
+      buildMenu: (template) => template,
+      theme: theme as unknown as TrayDeps['theme'],
+      icons: { onLight: 'light.ico', onDark: 'dark.ico' },
+      ...handlers,
+    })
+    const menu = () =>
+      tray.setContextMenu.mock.calls.at(-1)?.[0] as ReturnType<typeof buildTrayMenu>
+    return { controller, createTray, tray, theme, listeners, handlers, menu }
+  }
+
+  it.each([
+    [false, 'light.ico'],
+    [true, 'dark.ico'],
+  ])('starts with the icon for a dark taskbar: %s', (dark, icon) => {
+    expect(setup({ dark }).createTray).toHaveBeenCalledWith(icon)
+  })
+
+  it('changes the icon when the system theme changes', () => {
+    const { tray, theme, listeners } = setup()
+
+    theme.shouldUseDarkColorsForSystemIntegratedUI = true
+    listeners.get('theme')?.()
+
+    expect(tray.setImage).toHaveBeenLastCalledWith('dark.ico')
+  })
+
+  it('opens the main window on double-click', () => {
+    const { listeners, handlers } = setup()
+
+    listeners.get('double-click')?.()
+
+    expect(handlers.open).toHaveBeenCalledOnce()
+  })
+
+  it('shows Running or Paused in the tooltip and menu', () => {
+    const { controller, tray, menu } = setup()
+    expect(tray.setToolTip).toHaveBeenLastCalledWith('Kothon: Running')
+
+    click(labelled(menu(), 'Pause hotkey'))
+    expect(controller.isPaused()).toBe(true)
+    expect(tray.setToolTip).toHaveBeenLastCalledWith('Kothon: Paused')
+
+    click(labelled(menu(), 'Resume hotkey'))
+    expect(controller.isPaused()).toBe(false)
+    expect(tray.setToolTip).toHaveBeenLastCalledWith('Kothon: Running')
+  })
+
+  it('removes the icon and listener on destroy', () => {
+    const { controller, tray, theme } = setup()
+
+    controller.destroy()
+
+    expect(tray.destroy).toHaveBeenCalled()
+    expect(theme.removeListener).toHaveBeenCalledWith('updated', expect.any(Function))
+  })
+})

@@ -2,7 +2,7 @@
 id: P01-F02
 title: Tray icon and menu
 phase: "01"
-status: todo
+status: done
 depends: [P01-F01, P00-F04]
 ---
 
@@ -18,9 +18,15 @@ depends: [P01-F01, P00-F04]
 - Double-click opens the main window. The menu has no Clear or debug items.
 
 ## Acceptance criteria
-- [ ] The tray shows the correct icon for the current system theme.
-- [ ] Every menu item that is enabled does what it says.
-- [ ] Quit is the only way to exit the app.
+- [x] The tray shows the correct icon for the current system theme.
+- [x] Every menu item that is enabled does what it says.
+- [x] Quit is the only way to exit the app.
 
 ## Tests
 - Unit test for menu construction from app state.
+
+## Notes
+- No packages added. `src/main/tray.ts`. `isPaused()` is there for the hotkey service (P02).
+- Start listening and Mode stay disabled until P03 and P05.
+- The default application menu is removed (except in `npm run dev`), so its Exit item is gone.
+- Manual check by the user, 2026-12-29: icon visible, double-click, menu items and Quit worked.

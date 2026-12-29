@@ -5,19 +5,20 @@ import type { Logger } from './logger'
 type LifecycleApp = Pick<App, 'requestSingleInstanceLock' | 'quit' | 'whenReady' | 'on'>
 type MainWindow = Pick<BrowserWindow, 'isDestroyed' | 'isMinimized' | 'restore' | 'show' | 'focus'>
 
-export function createLifecycle(
+export function createLifecycle<Window extends MainWindow>(
   app: LifecycleApp,
-  createMainWindow: () => MainWindow,
+  createMainWindow: () => Window,
   log: Pick<Logger, 'error'>,
 ) {
-  let mainWindow: MainWindow | undefined
+  let mainWindow: Window | undefined
   let quitHooks: (() => void)[] = []
 
-  function showMainWindow(): void {
+  function showMainWindow(): Window {
     if (!mainWindow || mainWindow.isDestroyed()) mainWindow = createMainWindow()
     if (mainWindow.isMinimized()) mainWindow.restore()
     mainWindow.show()
     mainWindow.focus()
+    return mainWindow
   }
 
   /** `--hidden` (used by autostart) means the launch must not put a window on screen. */
@@ -38,6 +39,8 @@ export function createLifecycle(
   }
 
   return {
+    showMainWindow,
+
     /** Later services register their synchronous cleanup here. */
     onBeforeQuit(hook: () => void): void {
       quitHooks.push(hook)
