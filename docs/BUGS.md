@@ -17,12 +17,12 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 |---|---|---|---|---|
 | BUG-006 | S3 | 00 | The preserve check accepts a number whose sign was flipped or that became part of a fraction | Open |
 | BUG-012 | S3 | 02 | An overlay crash while listening goes unnoticed and the dictation is lost | Open |
-| BUG-013 | S3 | 02 | A missed key release in hold or both mode leaves the microphone recording for up to 5 minutes | Open |
+| BUG-013 | S3 | 02 | A missed key release in hold or both mode leaves the microphone recording for up to 5 minutes | Fixed (needs retest) |
 | BUG-014 | S3 | 02 | Hold and both modes may ignore the hotkey while an elevated window has focus (unconfirmed) | Open |
 | BUG-009 | S4 | 00 | The dialog and sheet backdrop leaves an undimmed strip at the right edge | Open |
 | BUG-010 | S4 | 00 | A dataset schema with $async passes any output and then crashes the runner | Open |
 | BUG-011 | S4 | 00 | Strict schema mode rejects some valid schemas, including Zod output for email and date-time | Open |
-| BUG-015 | S4 | 02 | The microphone stays open if creating the AudioContext throws | Open |
+| BUG-015 | S4 | 02 | The microphone stays open if creating the AudioContext throws | Fixed (needs retest) |
 | BUG-016 | S4 | 02 | A press while the last result still shows keeps the overlay on the old display | Open |
 | BUG-017 | S4 | 02 | In hold and both modes a quick press is dropped if the main process is busy | Open |
 <!-- bugs:end -->
@@ -216,7 +216,7 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Retest:
 
 ### BUG-013: A missed key release in hold or both mode leaves the microphone recording for up to 5 minutes
-- Status: Open
+- Status: Fixed (needs retest)
 - Severity: S3
 - Phase: 02
 - Found by: code-review
@@ -226,7 +226,7 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Expected: Recording stops when the key is no longer down ("Hold mode records only while the key is down").
 - Actual: No key-up arrives and nothing checks `isKeyDown`, unlike toggle mode, so recording runs until the 5 minute limit. The overlay and the Windows microphone indicator stay on, and pressing and releasing the hotkey again stops it. Audio stays in memory only today. Fix before P03 sends audio to a provider, otherwise ambient speech would be transcribed and inserted.
 - Evidence: Confirmed at unit level with a hook whose `up` never fires (both modes, `isKeyDown` never called, still listening at 299999 ms). The real Win+L and UAC trigger was not reproduced (unconfirmed, needs manual check). No automated test yet.
-- Fix:
+- Fix: 001ac64, a held key is also polled for release in hold and both mode; regression test in `tests/unit/hotkey.test.ts`
 - Retest:
 
 ### BUG-014: Hold and both modes may ignore the hotkey while an elevated window has focus (unconfirmed)
@@ -244,7 +244,7 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Retest:
 
 ### BUG-015: The microphone stays open if creating the AudioContext throws
-- Status: Open
+- Status: Fixed (needs retest)
 - Severity: S4
 - Phase: 02
 - Found by: code-review
@@ -254,7 +254,7 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Expected: The error shows and every microphone track is stopped.
 - Actual: The error shows but the track stays `live` until the app quits, because the constructor is outside the `try`. A real throw is very unlikely.
 - Evidence: qa-tester Playwright probe with a stubbed `AudioContext`: state idle, track readyState `live`. No automated test yet.
-- Fix:
+- Fix: 2587bf4, the context is created inside the `try`; regression test in `tests/unit/capture.test.ts`
 - Retest:
 
 ### BUG-016: A press while the last result still shows keeps the overlay on the old display

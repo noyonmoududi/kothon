@@ -5,6 +5,7 @@ import { useOverlayView } from './view-store'
 import { Waveform } from './Waveform'
 
 const TEXT = {
+  starting: 'Starting microphone',
   states: { listening: 'Listening', processing: 'Processing', done: 'Done', error: 'Error' },
   // TODO(P05-F01): show the active mode, language and provider.
   chips: ['Dictation', 'Auto', 'Provider'],
@@ -13,6 +14,8 @@ const TEXT = {
 export function Overlay() {
   const view = useOverlayView()
   const analyser = useAnalyser()
+  // Speech is only heard once the microphone is open, so do not invite it earlier.
+  const starting = view?.state === 'listening' && !analyser
 
   return (
     <div className="flex h-screen items-end justify-center p-2">
@@ -27,7 +30,7 @@ export function Overlay() {
           <div className="flex items-center gap-2">
             {/* Always mounted: a live region only announces changes to existing content. */}
             <p role="status" aria-live="polite" className="font-medium">
-              {view && TEXT.states[view.state]}
+              {view && (starting ? TEXT.starting : TEXT.states[view.state])}
               {view?.message && <span className="sr-only">. {view.message}</span>}
             </p>
             <div className="ml-auto flex gap-1">

@@ -110,7 +110,7 @@ Every item from the product idea, mapped to the feature spec files that deliver 
 
 **Pages:** Home (status, active mode, quick actions, last results, usage), Dictate, Converse, Commands, Library (history, notes, reminders, memory), Meetings, Developer, Settings (General, Providers and keys, Models, Audio, Language, Privacy, Usage).
 
-**Overlay:** compact pill with the mic orb (brand gradient), waveform, mode, language and provider chips, and a text area. States: Listening, Processing, Done, Error.
+**Overlay:** compact pill with the mic orb (brand gradient), waveform, mode, language and provider chips, and a text area. States: Starting microphone, Listening (only once the microphone is open), Processing, Done, Error.
 
 **Confirm window:** card with action title, monospace preview of exact arguments or the file change list, risk badge, Approve and Deny. Deny is the default focus for `destructive`.
 

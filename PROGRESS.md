@@ -185,10 +185,10 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-29 · Recordings are 16 kHz mono 16-bit PCM WAV from an AudioWorklet · every planned provider accepts it, no ffmpeg needed · P02-F04
 - 2026-12-29 · Default recording mode is `toggle` · P02-F01 behavior, changeable in P04-F05 · P02-F02
 - 2026-12-29 · P02-F01 to F05 built in one run at the user's request; F03 and F04 marked done by the user, their hardware checks are on the gate checklist · P02
+- 2026-12-29 · The overlay says "Starting microphone" until the microphone is open, then "Listening" · it takes 170 to 340 ms, and keeping it open all the time would leave the Windows indicator on · P02-F04
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.
-- The microphone opens 170 to 340 ms after "Listening" appears, so the first word can be clipped. Show "Listening" only once it is open, or keep the microphone open all the time (the Windows indicator would stay on)? (P02-F04)
 - The eval harness does not load API keys yet. Proposed: the first feature with a real eval suite adds a development-only `.env` loader. OK?
 - If Kothon is disabled under Task Manager > Startup apps, the next manual start enables it again while "Start with Windows" is on. Keep that, or respect Task Manager? (P01-F03)
 
