@@ -18,6 +18,7 @@ export function stubBrowser() {
   Element.prototype.scrollIntoView = () => {}
   window.kothon = {
     onOverlayState: vi.fn(() => () => {}),
+    onRecorderCommand: vi.fn(() => () => {}),
     ping: vi.fn(),
     getSettings: vi.fn(async () => ({ ok: true as const, data: DEFAULT_SETTINGS })),
     updateSettings: vi.fn(),

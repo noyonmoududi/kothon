@@ -8,7 +8,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 <!-- summary:start -->
 - Features: **13 / 94** done `█░░░░░░░░░`
 - Phases: **2 / 13** done (all features done and gate passed)
-- In progress: `P02-F03`
+- In progress: `P02-F03`, `P02-F04`
 - Next: `P02-F03` Overlay window
 - Open bugs: **4** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
@@ -62,7 +62,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 - [x] `P02-F01` [Global hotkey (toggle mode)](docs/phases/phase-02-hotkey-overlay-audio/F01-hotkey-toggle.md) · 3/3
 - [x] `P02-F02` [Hold-to-talk and combined mode](docs/phases/phase-02-hotkey-overlay-audio/F02-hold-to-talk.md) · 3/3
 - [ ] `P02-F03` [Overlay window](docs/phases/phase-02-hotkey-overlay-audio/F03-overlay-window.md) · 2/3 · in progress
-- [ ] `P02-F04` [Microphone capture and waveform](docs/phases/phase-02-hotkey-overlay-audio/F04-audio-capture.md) · 0/3
+- [ ] `P02-F04` [Microphone capture and waveform](docs/phases/phase-02-hotkey-overlay-audio/F04-audio-capture.md) · 2/3 · in progress
 - [ ] `P02-F05` [Audio transport, limits and errors](docs/phases/phase-02-hotkey-overlay-audio/F05-audio-transport-limits.md) · 0/3
 
 **Phase 03: Dictation core**

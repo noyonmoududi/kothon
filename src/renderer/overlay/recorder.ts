@@ -1,0 +1,76 @@
+import type { RecorderCommand } from '@shared/recorder'
+import { encodeWav } from '@shared/wav'
+import type { Capture } from './capture'
+
+export interface RecorderDeps {
+  open: (onLost: () => void) => Promise<Capture>
+  onRecorded: (id: number, wav: ArrayBuffer) => void
+  onFailed: (id: number, error: unknown) => void
+  /** The source of the waveform, unset when nothing is being recorded. */
+  onAnalyser: (analyser: AnalyserNode | undefined) => void
+}
+
+interface Session {
+  id: number
+  capture: Promise<Capture | undefined>
+}
+
+/** Runs one recording at a time, and copes with a stop that arrives before the microphone opens. */
+export function createRecorder(deps: RecorderDeps) {
+  let current: Session | undefined
+
+  function discard(): void {
+    const session = current
+    current = undefined
+    deps.onAnalyser(undefined)
+    void session?.capture.then((capture) => capture?.close())
+  }
+
+  function fail(session: Session, error: unknown): void {
+    if (current !== session) return
+    discard()
+    deps.onFailed(session.id, error)
+  }
+
+  function start(id: number): void {
+    discard()
+    const session: Session = { id, capture: Promise.resolve(undefined) }
+    current = session
+    session.capture = deps
+      .open(() => fail(session, new DOMException('Microphone removed', 'DeviceLostError')))
+      .then(
+        (capture) => {
+          // Cancelled while opening: `discard` closes it through the same promise.
+          if (current === session) deps.onAnalyser(capture.analyser)
+          return capture
+        },
+        (error: unknown) => {
+          fail(session, error)
+          return undefined
+        },
+      )
+  }
+
+  async function stop(id: number): Promise<void> {
+    const session = current
+    if (session?.id !== id) return
+    const capture = await session.capture
+    if (current !== session || !capture) return
+    try {
+      const chunks = await capture.stop()
+      if (current !== session) return
+      discard()
+      deps.onRecorded(id, encodeWav(chunks))
+    } catch (error) {
+      fail(session, error)
+    }
+  }
+
+  return {
+    handle({ type, id }: RecorderCommand): void {
+      if (type === 'start') start(id)
+      else if (type === 'stop') void stop(id)
+      else if (current?.id === id) discard()
+    },
+  }
+}

@@ -1,6 +1,7 @@
 import { OVERLAY_DONE_MS, OVERLAY_ERROR_MS, OVERLAY_SIZE } from '@shared/constants'
 import { events } from '@shared/ipc'
 import type { OverlayView } from '@shared/overlay'
+import type { RecorderCommand } from '@shared/recorder'
 import type { BrowserWindow, Rectangle, Screen } from 'electron'
 
 const MARGIN_BOTTOM = 24
@@ -65,6 +66,9 @@ export function createOverlay({ createWindow, screen }: OverlayDeps) {
     },
 
     hide,
+    record(command: RecorderCommand): void {
+      ensureWindow().webContents.send(events.recorderCommand.name, command)
+    },
     webContents: () => window?.webContents,
     destroy(): void {
       clearTimeout(hideTimer)

@@ -16,6 +16,7 @@ function subscribe<Payload extends z.ZodType>(
 
 const api: KothonApi = {
   onOverlayState: (listener) => subscribe(events.overlayState, listener),
+  onRecorderCommand: (listener) => subscribe(events.recorderCommand, listener),
   ping: (request) => ipcRenderer.invoke(channels.appPing.name, request),
   getSettings: () => ipcRenderer.invoke(channels.settingsGet.name, {}),
   updateSettings: (patch) => ipcRenderer.invoke(channels.settingsUpdate.name, patch),

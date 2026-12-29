@@ -17,7 +17,7 @@ Milestone: M1 · Depends on: 01
 - [x] [P02-F01 Global hotkey (toggle mode)](F01-hotkey-toggle.md) · 3/3
 - [x] [P02-F02 Hold-to-talk and combined mode](F02-hold-to-talk.md) · 3/3
 - [ ] [P02-F03 Overlay window](F03-overlay-window.md) · 2/3
-- [ ] [P02-F04 Microphone capture and waveform](F04-audio-capture.md) · 0/3
+- [ ] [P02-F04 Microphone capture and waveform](F04-audio-capture.md) · 2/3
 - [ ] [P02-F05 Audio transport, limits and errors](F05-audio-transport-limits.md) · 0/3
 <!-- features:end -->
 
@@ -30,3 +30,4 @@ Milestone: M1 · Depends on: 01
 - All three modes in three different apps, deny mic permission, unplug the mic, press the hotkey twice quickly.
 - P02-F02: the mode has no settings screen until P04-F05. Run `npm run dev`, press Ctrl+Shift+I in the main window and run `await window.kothon.updateSettings({ recordingMode: 'hold' })` (then `'both'`, then `'toggle'`). Try each in Notepad, Chrome and VS Code: no space or command may reach the app.
 - P02-F03: with two displays (ideally at different scaling), put the cursor on each in turn and press the hotkey. The overlay must appear bottom center of that display, at the same size, and typing must stay in the app.
+- P02-F04: run `npm run dev`, press the hotkey and speak. The waveform must be nearly flat in silence and move with your voice, and the Windows microphone indicator must go off after the second press.

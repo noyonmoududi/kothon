@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { overlayViewSchema, type OverlayView } from './overlay'
+import { recorderCommandSchema, type RecorderCommand } from './recorder'
 import { settingsPatchSchema, settingsSchema, type Settings, type SettingsPatch } from './schemas'
 
 export type IpcErrorCode = 'invalid_request' | 'invalid_response' | 'unknown'
@@ -39,12 +40,14 @@ export const channels = {
 /** Messages main pushes to a renderer. */
 export const events = {
   overlayState: { name: 'overlay:state', payload: overlayViewSchema },
+  recorderCommand: { name: 'recorder:command', payload: recorderCommandSchema },
 }
 
 /** The API the preload exposes to renderers as `window.kothon`. */
 export interface KothonApi {
   /** Returns the unsubscribe function. */
   onOverlayState(listener: (view: OverlayView) => void): () => void
+  onRecorderCommand(listener: (command: RecorderCommand) => void): () => void
   getSettings(): Promise<IpcResult<Settings>>
   updateSettings(patch: SettingsPatch): Promise<IpcResult<Settings>>
   ping(

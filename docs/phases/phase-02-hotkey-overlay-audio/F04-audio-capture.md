@@ -2,7 +2,7 @@
 id: P02-F04
 title: Microphone capture and waveform
 phase: "02"
-status: todo
+status: in-progress
 depends: [P02-F03]
 ---
 
@@ -17,11 +17,13 @@ depends: [P02-F03]
 
 ## Acceptance criteria
 - [ ] The waveform reacts to the microphone.
-- [ ] Start and stop from the hotkey control the capture.
-- [ ] The chosen audio format is recorded in Notes.
+- [x] Start and stop from the hotkey control the capture.
+- [x] The chosen audio format is recorded in Notes.
 
 ## Tests
 - Unit test for the PCM or WAV encoder with a known sample.
 
 ## Notes
-Decision to record here: audio format and why.
+- Audio format: WAV, mono 16-bit PCM at 16 kHz, captured through an AudioWorklet. Why: every planned speech provider accepts it, the duration can be read from the size, it needs no ffmpeg, and 16 kHz mono is also what Gemini Live takes (architecture 6.6). Five minutes is about 9.6 MB.
+- Only the overlay may use the microphone. Every other permission request is refused.
+- E2E tests use Chromium's fake microphone. The waveform box waits for the manual check with a real one.

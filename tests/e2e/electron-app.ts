@@ -13,7 +13,8 @@ const electronPath = createRequire(import.meta.url)('electron') as string
  */
 export async function launchApp(...extraArgs: string[]) {
   const profile = await mkdtemp(join(tmpdir(), 'kothon-e2e-'))
-  const args = ['.', `--user-data-dir=${profile}`]
+  // The fake device beeps, so no test ever records the real microphone.
+  const args = ['.', `--user-data-dir=${profile}`, '--use-fake-device-for-media-stream']
   // Playwright forces a light color scheme unless told not to, which would hide the theme.
   const start = () => electron.launch({ args: [...args, ...extraArgs], colorScheme: null })
   let app = await start()

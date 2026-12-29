@@ -1,6 +1,8 @@
 import { Mic } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { useAnalyser } from './recorder-store'
 import { useOverlayView } from './view-store'
+import { Waveform } from './Waveform'
 
 const TEXT = {
   states: { listening: 'Listening', processing: 'Processing', done: 'Done', error: 'Error' },
@@ -10,6 +12,7 @@ const TEXT = {
 
 export function Overlay() {
   const view = useOverlayView()
+  const analyser = useAnalyser()
 
   return (
     <div className="flex h-screen items-end justify-center p-2">
@@ -35,9 +38,13 @@ export function Overlay() {
               ))}
             </div>
           </div>
-          <p aria-hidden className="line-clamp-2 min-h-5 text-muted-foreground">
-            {view?.message}
-          </p>
+          {view?.state === 'listening' && analyser ? (
+            <Waveform analyser={analyser} />
+          ) : (
+            <p aria-hidden className="line-clamp-2 min-h-5 text-muted-foreground">
+              {view?.message}
+            </p>
+          )}
         </div>
       </div>
     </div>

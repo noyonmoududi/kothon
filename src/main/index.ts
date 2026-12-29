@@ -1,7 +1,17 @@
 import { join } from 'node:path'
 import { APP_NAME, DEBUG_LOG_ARG } from '@shared/constants'
 import type { Settings, SettingsPatch } from '@shared/schemas'
-import { app, dialog, globalShortcut, ipcMain, Menu, nativeTheme, screen, Tray } from 'electron'
+import {
+  app,
+  dialog,
+  globalShortcut,
+  ipcMain,
+  Menu,
+  nativeTheme,
+  screen,
+  session,
+  Tray,
+} from 'electron'
 import electronLog from 'electron-log/main'
 import trayOnDark from '../../resources/icons/tray-on-dark.ico?asset'
 import trayOnLight from '../../resources/icons/tray-on-light.ico?asset'
@@ -14,6 +24,7 @@ import { registerIpcHandlers } from './ipc-handlers'
 import { createLifecycle } from './lifecycle'
 import { configureLogger } from './logger'
 import { createMainWindow } from './main-window'
+import { allowOnlyMicrophone } from './media-permissions'
 import { createOverlay } from './overlay'
 import { createOverlayWindow } from './overlay-window'
 import { createRecording } from './recording'
@@ -125,6 +136,10 @@ lifecycle.start(process.argv, () => {
     if (!process.env['ELECTRON_RENDERER_URL']) Menu.setApplicationMenu(null)
     createTray()
     lifecycle.onBeforeQuit(hotkey.destroy)
+    allowOnlyMicrophone(
+      session.defaultSession,
+      (contents) => contents !== null && contents === overlay.webContents(),
+    )
     overlay.prepare()
     lifecycle.onBeforeQuit(overlay.destroy)
     if (import.meta.env.MODE === 'e2e') {

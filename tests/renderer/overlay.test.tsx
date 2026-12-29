@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 let send: (view: OverlayView) => void = () => {}
 vi.stubGlobal('kothon', {
+  onRecorderCommand: () => () => {},
   onOverlayState: (listener: (view: OverlayView) => void) => {
     send = listener
     return () => {}

@@ -81,7 +81,7 @@ describe('overlay', () => {
 
 describe('recording', () => {
   it('remembers the foreground window and shows each step', async () => {
-    const overlay = { show: vi.fn(), hide: vi.fn() }
+    const overlay = { show: vi.fn(), hide: vi.fn(), record: vi.fn() }
     const recording = createRecording({ overlay, foregroundWindow: () => 42n })
 
     recording.dictation.press()
@@ -94,5 +94,20 @@ describe('recording', () => {
       'processing',
       'done',
     ])
+    expect(overlay.record.mock.calls.map(([command]) => command)).toEqual([
+      { type: 'start', id: 1 },
+      { type: 'stop', id: 1 },
+    ])
+  })
+
+  it('cancels the capture and hides when the dictation is cancelled', () => {
+    const overlay = { show: vi.fn(), hide: vi.fn(), record: vi.fn() }
+    const recording = createRecording({ overlay, foregroundWindow: () => 1n })
+
+    recording.dictation.press()
+    recording.dictation.cancel()
+
+    expect(overlay.record).toHaveBeenLastCalledWith({ type: 'cancel', id: 1 })
+    expect(overlay.hide).toHaveBeenCalled()
   })
 })
