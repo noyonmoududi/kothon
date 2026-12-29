@@ -31,6 +31,17 @@ describe('virtual keys', () => {
 })
 
 describe('key hook', () => {
+  it('has a key code for every key an accelerator can name', () => {
+    const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789']
+    const functionKeys = Array.from({ length: 24 }, (_, index) => `F${index + 1}`)
+
+    const unknown = ['Space', ...letters, ...functionKeys].filter(
+      (key) => typeof UiohookKey[key as keyof typeof UiohookKey] !== 'number',
+    )
+
+    expect(unknown).toEqual([])
+  })
+
   it('reports only the exact combination going down', () => {
     const { uIOhook, hook, listeners, accelerator, event, held } = setup()
     hook.start(accelerator, listeners)

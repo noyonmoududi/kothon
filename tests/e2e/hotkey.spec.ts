@@ -75,3 +75,29 @@ test('hold records while the key is down, and both takes taps and long presses',
     await kothon.close()
   }
 })
+
+test('a hotkey that is already taken shows a message that names it', async () => {
+  const kothon = await launchApp()
+  try {
+    const page = await mainPage(kothon.app)
+    await waitForHotkey(kothon.app)
+    // Holds a second key, so that moving the hotkey to it conflicts, and records the dialog.
+    await kothon.app.evaluate(({ dialog, globalShortcut }) => {
+      const messages: string[] = []
+      Object.assign(globalThis, { messages })
+      dialog.showMessageBox = (async (options: Electron.MessageBoxOptions) => {
+        messages.push(options.message)
+        return { response: 0, checkboxChecked: false }
+      }) as typeof dialog.showMessageBox
+      globalShortcut.register('Control+Shift+F9', () => {})
+    })
+
+    await page.evaluate(() => window.kothon.updateSettings({ hotkey: 'Control+Shift+F9' }))
+
+    await expect
+      .poll(() => kothon.app.evaluate(() => (globalThis as { messages?: string[] }).messages))
+      .toEqual([expect.stringContaining('The hotkey Ctrl+Shift+F9 is already in use')])
+  } finally {
+    await kothon.close()
+  }
+})

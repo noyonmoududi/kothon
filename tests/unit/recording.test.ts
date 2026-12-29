@@ -124,6 +124,22 @@ describe('recording', () => {
     expect(views().at(-1)).toMatchObject({ state: 'error' })
   })
 
+  it('drops the audio of a recording cancelled while processing', () => {
+    const { recording, dictation, views, commands, overlay } = setup()
+    dictation.press()
+    vi.advanceTimersByTime(1000)
+    dictation.press()
+
+    dictation.cancel()
+    recording.complete(1, wav(1000))
+    vi.advanceTimersByTime(RECORDING_TIMEOUT_MS)
+
+    expect(commands()).toEqual(['start', 'stop', 'cancel'])
+    expect(overlay.hide).toHaveBeenCalledOnce()
+    expect(recording.lastRecording()).toBeUndefined()
+    expect(views().map((view) => view.state)).toEqual(['listening', 'processing'])
+  })
+
   it('ignores audio and errors from an earlier or cancelled recording', () => {
     const { recording, dictation, views } = setup()
     dictation.press()
@@ -178,6 +194,17 @@ describe('audio payload validation', () => {
 })
 
 describe('debug recording', () => {
+  it('writes into a folder with spaces, Bangla and emoji in its name', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'kothon test বাংলা 🎤 '))
+    try {
+      const path = await saveDebugRecording(wav(10), directory)
+
+      expect((await readFile(path as string)).byteLength).toBe(44 + 320)
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
   it('writes the audio only when asked and only if there is some', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'kothon-test-'))
     try {
