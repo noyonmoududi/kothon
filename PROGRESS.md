@@ -6,10 +6,10 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 ## Summary
 <!-- summary:start -->
-- Features: **5 / 94** done `█░░░░░░░░░`
+- Features: **6 / 94** done `█░░░░░░░░░`
 - Phases: **1 / 13** done (all features done and gate passed)
 - In progress: none
-- Next: `P01-F01` Single instance and app lifecycle
+- Next: `P01-F02` Tray icon and menu
 - Open bugs: **4** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
 
@@ -24,7 +24,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 | Phase | Title | Milestone | Features | Gate | Status |
 |---|---|---|---|---|---|
 | 00 | [Scaffold and design system](docs/phases/phase-00-scaffold-design-system/README.md) | M1 | 5/5 | passed | done |
-| 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 0/6 | pending | not started |
+| 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 1/6 | pending | in progress |
 | 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 0/5 | pending | not started |
 | 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 0/8 | pending | not started |
 | 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 0/6 | pending | not started |
@@ -50,7 +50,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 **Phase 01: App shell**
 
-- [ ] `P01-F01` [Single instance and app lifecycle](docs/phases/phase-01-app-shell/F01-single-instance-lifecycle.md) · 0/3
+- [x] `P01-F01` [Single instance and app lifecycle](docs/phases/phase-01-app-shell/F01-single-instance-lifecycle.md) · 3/3
 - [ ] `P01-F02` [Tray icon and menu](docs/phases/phase-01-app-shell/F02-tray-menu.md) · 0/3
 - [ ] `P01-F03` [Close to tray and autostart](docs/phases/phase-01-app-shell/F03-close-to-tray-autostart.md) · 0/3
 - [ ] `P01-F04` [SQLite, migrations and settings repo](docs/phases/phase-01-app-shell/F04-sqlite-settings.md) · 0/3
@@ -180,6 +180,7 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-29 · CSP stays strict (no `unsafe-inline` styles); needed library styles are copied into `globals.css` · security over a clean console · P00-F03
 - 2026-12-29 · Icons are rendered with `sharp`; tray icons are the bare glyph in a light and a dark taskbar variant · maintained package, readable at 16 px · P00-F04
 - 2026-12-29 · Evals run through `tsx`; exit code 2 marks a harness error, apart from 1 for a failed hard gate · plain Node cannot resolve the app imports · P00-F05
+- 2026-12-29 · A second launch with `--hidden` does not show the window · autostart must stay quiet · P01-F01
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.

@@ -2,7 +2,7 @@
 id: P01-F01
 title: Single instance and app lifecycle
 phase: "01"
-status: todo
+status: done
 depends: []
 ---
 
@@ -18,9 +18,14 @@ depends: []
 - Lifecycle: ready, window-all-closed (stay alive), before-quit cleanup hooks for later services.
 
 ## Acceptance criteria
-- [ ] A second launch focuses the first instance and exits.
-- [ ] Starting with `--hidden` does not show a window.
-- [ ] Closing all windows does not quit the app.
+- [x] A second launch focuses the first instance and exits.
+- [x] Starting with `--hidden` does not show a window.
+- [x] Closing all windows does not quit the app.
 
 ## Tests
 - E2E test for the second-launch behavior.
+
+## Notes
+- No packages added. Logic is in `src/main/lifecycle.ts`. Register cleanup with `onBeforeQuit`.
+- A second launch with `--hidden` shows nothing, so autostart never brings the window up.
+- There is no way to quit from the UI until the tray (P01-F02). Stop a dev run with Ctrl+C.

@@ -1,0 +1,58 @@
+import { HIDDEN_ARG } from '@shared/constants'
+import type { App, BrowserWindow } from 'electron'
+
+type LifecycleApp = Pick<App, 'requestSingleInstanceLock' | 'quit' | 'whenReady' | 'on'>
+type MainWindow = Pick<BrowserWindow, 'isDestroyed' | 'isMinimized' | 'restore' | 'show' | 'focus'>
+
+export function createLifecycle(app: LifecycleApp, createMainWindow: () => MainWindow) {
+  let mainWindow: MainWindow | undefined
+  let quitHooks: (() => void)[] = []
+
+  function showMainWindow(): void {
+    if (!mainWindow || mainWindow.isDestroyed()) mainWindow = createMainWindow()
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.show()
+    mainWindow.focus()
+  }
+
+  /** `--hidden` (used by autostart) means the launch must not put a window on screen. */
+  function showUnlessHidden(argv: string[]): void {
+    if (!argv.includes(HIDDEN_ARG)) showMainWindow()
+  }
+
+  function runQuitHooks(): void {
+    const hooks = quitHooks
+    quitHooks = []
+    for (const hook of hooks) {
+      try {
+        hook()
+      } catch (error) {
+        // TODO(P01-F06): send this to the redacting logger.
+        console.error('A before-quit cleanup hook failed', error)
+      }
+    }
+  }
+
+  return {
+    /** Later services register their synchronous cleanup here. */
+    onBeforeQuit(hook: () => void): void {
+      quitHooks.push(hook)
+    },
+
+    /** Takes the single-instance lock. A second instance quits and `onReady` never runs. */
+    start(argv: string[], onReady: () => void): void {
+      if (!app.requestSingleInstanceLock()) {
+        app.quit()
+        return
+      }
+      app.on('second-instance', (_event, secondArgv) => showUnlessHidden(secondArgv))
+      // Listening at all stops Electron from quitting when the last window closes.
+      app.on('window-all-closed', () => {})
+      app.on('before-quit', runQuitHooks)
+      void app.whenReady().then(() => {
+        onReady()
+        showUnlessHidden(argv)
+      })
+    },
+  }
+}

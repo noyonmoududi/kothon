@@ -1,7 +1,9 @@
-import { _electron as electron, expect, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { launchApp } from './electron-app'
 
 test('the renderer is locked down and talks to main only through the preload API', async () => {
-  const app = await electron.launch({ args: ['.'] })
+  const kothon = await launchApp()
+  const { app } = kothon
   try {
     const page = await app.firstWindow()
     await expect(page.getByRole('heading', { name: 'Kothon' })).toBeVisible()
@@ -40,6 +42,6 @@ test('the renderer is locked down and talks to main only through the preload API
     expect(page.url()).toBe(url)
     expect(app.windows()).toHaveLength(1)
   } finally {
-    await app.close()
+    await kothon.close()
   }
 })
