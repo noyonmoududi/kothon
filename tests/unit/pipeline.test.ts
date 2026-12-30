@@ -1,10 +1,11 @@
+import type { NewDictation } from '@shared/history'
 import { OVERLAY_RETRY_MS } from '@shared/constants'
 import type { OverlayView } from '@shared/overlay'
 import { DEFAULT_SETTINGS, type Settings } from '@shared/schemas'
 import { encodeWav } from '@shared/wav'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Inserter } from '../../src/main/insert/insert'
-import { createPipeline, type DictationRecord } from '../../src/main/pipeline'
+import { createPipeline } from '../../src/main/pipeline'
 import { createMockProvider, type MockBehavior } from '../../src/main/providers/mock'
 import { createRegistry } from '../../src/main/providers/registry'
 import { lightPunctuation } from '../../src/main/punctuation'
@@ -25,8 +26,8 @@ function setup(behaviors: MockBehavior[] = [{ text: 'hello from kothon' }]) {
     inserted.push(text)
     return { ok: true, method: 'pasted' }
   })
-  const saved: DictationRecord[] = []
-  const save = vi.fn((record: DictationRecord) => void saved.push(record))
+  const saved: NewDictation[] = []
+  const save = vi.fn((record: NewDictation) => void saved.push(record))
   const pipeline = createPipeline({
     chain: () => registry.chain(providers.map(({ id }) => ({ id, enabled: true, hasKey: true }))),
     getSettings: () => settings,

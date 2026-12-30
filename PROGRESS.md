@@ -8,7 +8,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 <!-- summary:start -->
 - Features: **21 / 94** done `██░░░░░░░░`
 - Phases: **3 / 13** done (all features done and gate passed)
-- In progress: `P03-F06`
+- In progress: `P03-F06`, `P03-F07`
 - Next: `P03-F06` Dictation pipeline
 - Open bugs: **10** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
@@ -73,7 +73,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 - [x] `P03-F04` [Language detection (English and Bangla)](docs/phases/phase-03-dictation-core/F04-language-detection.md) · 3/3
 - [x] `P03-F05` [Insert service (paste, type, clipboard)](docs/phases/phase-03-dictation-core/F05-insert-service.md) · 3/3
 - [ ] `P03-F06` [Dictation pipeline](docs/phases/phase-03-dictation-core/F06-dictation-pipeline.md) · 2/3 · in progress
-- [ ] `P03-F07` [Dictation history and page](docs/phases/phase-03-dictation-core/F07-dictation-history.md) · 0/3
+- [ ] `P03-F07` [Dictation history and page](docs/phases/phase-03-dictation-core/F07-dictation-history.md) · 3/3 · in progress
 - [ ] `P03-F08` [Usage recording](docs/phases/phase-03-dictation-core/F08-usage-recording.md) · 0/2
 
 **Phase 04: Settings, keys and providers**

@@ -18,6 +18,12 @@ const answer = (app: ElectronApplication, behavior: MockBehavior) =>
 test('the hotkey puts the transcript at the cursor, with Retry and Cancel', async () => {
   const kothon = await launchApp()
   const before = await kothon.app.evaluate(({ clipboard }) => clipboard.readText())
+  let restored = false
+  const restoreClipboard = async () => {
+    if (restored) return
+    await kothon.app.evaluate(({ clipboard }, value) => clipboard.writeText(value), before)
+    restored = true
+  }
   try {
     const page = await mainPage(kothon.app)
     const overlay = await overlayPage(kothon.app)
@@ -66,6 +72,14 @@ test('the hotkey puts the transcript at the cursor, with Retry and Cancel', asyn
     await retry.click()
     await expect(field).toHaveValue('Second time lucky.')
 
+    const history = () =>
+      page.evaluate(async () => {
+        const result = await window.kothon.listHistory({ query: '', limit: 10 })
+        return result.ok ? result.data.items.map((item) => item.text) : []
+      })
+    // Saved once the paste has finished.
+    await expect.poll(history).toEqual(['Second time lucky.', 'Hello from the mock provider.'])
+
     await field.fill('')
     await answer(kothon.app, 'hang')
     await record()
@@ -73,8 +87,20 @@ test('the hotkey puts the transcript at the cursor, with Retry and Cancel', asyn
     await expect.poll(() => dictationState(kothon.app)).toBe('idle')
     await page.waitForTimeout(500)
     await expect(field).toHaveValue('')
+
+    // Before the restart, as `kothon.app` is the app that is about to close.
+    await restoreClipboard()
+    const restarted = await mainPage(await kothon.restart())
+    await expect(restarted.getByText('Second time lucky.')).toBeVisible()
+    await restarted.evaluate(() => {
+      location.hash = '#/library'
+    })
+    await expect(restarted.getByText('Hello from the mock provider.')).toBeVisible()
+    await restarted.getByRole('button', { name: 'Clear all' }).click()
+    await restarted.getByRole('button', { name: 'Delete all' }).click()
+    await expect(restarted.getByText('Your library is empty')).toBeVisible()
   } finally {
-    await kothon.app.evaluate(({ clipboard }, value) => clipboard.writeText(value), before)
+    await restoreClipboard()
     await kothon.close()
   }
 })

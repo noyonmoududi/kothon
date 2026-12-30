@@ -1,0 +1,62 @@
+import {
+  dictationSchema,
+  newDictationSchema,
+  type Dictation,
+  type HistoryPage,
+  type HistoryRequest,
+  type NewDictation,
+} from '@shared/history'
+import type Database from 'better-sqlite3'
+
+const COLUMNS = `id, text, raw_text AS rawText, lang, mode, provider_id AS providerId, source,
+  file_name AS fileName, created_at AS createdAt`
+const MATCHES = `text LIKE ? ESCAPE '\\'`
+
+/** `%` and `_` in a search are ordinary characters. */
+const pattern = (query: string) => `%${query.replace(/[\\%_]/g, '\\$&')}%`
+
+/** A stored row, with empty columns left out. */
+const toDictation = (row: Record<string, unknown>): Dictation =>
+  dictationSchema.parse(Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null)))
+
+export function createDictationsRepo(db: Database.Database) {
+  const insert = db.prepare(
+    `INSERT INTO dictations (text, raw_text, lang, mode, provider_id, source, file_name)
+     VALUES (@text, @rawText, @lang, @mode, @providerId, @source, @fileName)`,
+  )
+  const select = db.prepare<[string, number], Record<string, unknown>>(
+    `SELECT ${COLUMNS} FROM dictations WHERE ${MATCHES} ORDER BY id DESC LIMIT ?`,
+  )
+  const count = db.prepare<[string], number>(`SELECT COUNT(*) FROM dictations WHERE ${MATCHES}`)
+  const byId = db.prepare<[number], Record<string, unknown>>(
+    `SELECT ${COLUMNS} FROM dictations WHERE id = ?`,
+  )
+  const remove = db.prepare<[number]>('DELETE FROM dictations WHERE id = ?')
+  const clear = db.prepare('DELETE FROM dictations')
+
+  return {
+    add(record: NewDictation): void {
+      const { lang = null, fileName = null, ...rest } = newDictationSchema.parse(record)
+      insert.run({ ...rest, lang, fileName })
+    },
+
+    /** Newest first. */
+    list({ query, limit }: HistoryRequest): HistoryPage {
+      const like = pattern(query)
+      return {
+        items: select.all(like, limit).map(toDictation),
+        total: count.pluck().get(like) ?? 0,
+      }
+    },
+
+    get(id: number): Dictation | undefined {
+      const row = byId.get(id)
+      return row && toDictation(row)
+    },
+
+    remove: (id: number): void => void remove.run(id),
+    clear: (): void => void clear.run(),
+  }
+}
+
+export type DictationsRepo = ReturnType<typeof createDictationsRepo>

@@ -53,6 +53,11 @@ export const DICTATION_MESSAGES = {
   },
 }
 
+/** How many dictations the history shows at first, and per "Show more". */
+export const HISTORY_PAGE_SIZE = 50
+export const HISTORY_MAX_LIMIT = 100_000
+export const HISTORY_QUERY_MAX_LENGTH = 200
+
 export const RECORDING_MESSAGES = {
   'permission-denied':
     'Microphone access is blocked. Allow it in Windows Settings, Privacy & security, Microphone.',

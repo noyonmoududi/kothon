@@ -1,3 +1,4 @@
+import type { HistoryPage, HistoryRequest } from '@shared/history'
 import { channels, createHandler, type Channel } from '@shared/ipc'
 import type { OverlayAction } from '@shared/overlay'
 import type { RecordingFailure } from '@shared/recorder'
@@ -12,6 +13,12 @@ interface Services {
   completeRecording: (id: number, audio: ArrayBuffer) => void
   failRecording: (id: number, reason: RecordingFailure) => void
   overlayAction: (action: OverlayAction) => void
+  history: {
+    list: (request: HistoryRequest) => HistoryPage
+    copy: (id: number) => void
+    remove: (id: number) => void
+    clear: () => void
+  }
 }
 
 export function registerIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>, services: Services): void {
@@ -33,6 +40,19 @@ export function registerIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>, services: 
   handle(channels.appPing, ({ message }) => ({ message }))
   handle(channels.settingsGet, () => services.getSettings())
   handle(channels.settingsUpdate, (patch) => services.updateSettings(patch))
+  handle(channels.historyList, (request) => services.history.list(request))
+  handle(channels.historyCopy, ({ id }) => {
+    services.history.copy(id)
+    return {}
+  })
+  handle(channels.historyDelete, ({ id }) => {
+    services.history.remove(id)
+    return {}
+  })
+  handle(channels.historyClear, () => {
+    services.history.clear()
+    return {}
+  })
   handle(
     channels.recordingComplete,
     ({ id, audio }) => {

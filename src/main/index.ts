@@ -1,8 +1,10 @@
 import { join } from 'node:path'
 import { APP_NAME, DEBUG_LOG_ARG } from '@shared/constants'
+import { events } from '@shared/ipc'
 import type { OutputMode, Settings, SettingsPatch } from '@shared/schemas'
 import {
   app,
+  BrowserWindow,
   clipboard,
   ClipboardItem,
   dialog,
@@ -19,6 +21,7 @@ import trayOnDark from '../../resources/icons/tray-on-dark.ico?asset'
 import trayOnLight from '../../resources/icons/tray-on-light.ico?asset'
 import { applyAutostart } from './autostart'
 import { openDatabase } from './db/client'
+import { createDictationsRepo, type DictationsRepo } from './db/repos/dictations'
 import { createSettingsRepo, type SettingsRepo } from './db/repos/settings'
 import { saveDebugRecording } from './debug-recording'
 import { createHotkeyService, HOOK_FAILED_MESSAGE, hotkeyConflictMessage } from './hotkey'
@@ -47,6 +50,7 @@ const log = configureLogger(electronLog, {
 })
 
 let settings: SettingsRepo
+let dictations: DictationsRepo
 
 type Lifecycle = ReturnType<typeof createLifecycle<Electron.BrowserWindow>>
 
@@ -86,6 +90,15 @@ const inserter = createInserter({
 /** E2E builds never reach a real provider. They hear nothing until a test says otherwise. */
 let mockAnswer: MockBehavior = { text: '' }
 
+/** Tells the main window that its history is out of date. */
+function historyChanged(): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (window.webContents !== overlay.webContents()) {
+      window.webContents.send(events.historyChanged.name, {})
+    }
+  }
+}
+
 function createChain() {
   if (import.meta.env.MODE !== 'e2e') return createSpeechChain(app, () => settings.get())
   const mock = createMockProvider({ behavior: () => mockAnswer })
@@ -97,8 +110,10 @@ const pipeline = createPipeline({
   chain: createChain(),
   getSettings: () => settings.get(),
   inserter,
-  // TODO(P03-F07): keep the history.
-  save: () => {},
+  save: (record) => {
+    dictations.add(record)
+    historyChanged()
+  },
   log,
 })
 const recording = createRecording({ overlay, foregroundWindow: foregroundWindowHandle, pipeline })
@@ -138,11 +153,12 @@ function updateSettings(patch: SettingsPatch): Settings {
   return next
 }
 
-function openSettings() {
+function openData(): void {
   const db = openDatabase(join(app.getPath('userData'), 'kothon.db'))
   // Closed on will-quit, not before-quit: windows still save state while they close.
   app.once('will-quit', () => db.close())
-  return createSettingsRepo(db, log)
+  settings = createSettingsRepo(db, log)
+  dictations = createDictationsRepo(db)
 }
 
 function openSettingsPage(): void {
@@ -188,7 +204,7 @@ function createTray(): void {
 
 lifecycle.start(process.argv, () => {
   try {
-    settings = openSettings()
+    openData()
     applySettings(settings.get())
     // The default menu has its own Exit item. Kept only for reload and dev tools in `npm run dev`.
     if (!process.env['ELECTRON_RENDERER_URL']) Menu.setApplicationMenu(null)
@@ -225,6 +241,22 @@ lifecycle.start(process.argv, () => {
       getSettings: settings.get,
       updateSettings,
       overlayContents: overlay.webContents,
+      history: {
+        list: (request) => dictations.list(request),
+        copy: (id) => {
+          const dictation = dictations.get(id)
+          if (!dictation) throw new Error('No such dictation')
+          clipboard.writeText(dictation.text)
+        },
+        remove: (id) => {
+          dictations.remove(id)
+          historyChanged()
+        },
+        clear: () => {
+          dictations.clear()
+          historyChanged()
+        },
+      },
       completeRecording: recording.complete,
       failRecording: recording.failed,
       overlayAction: (action) => (action === 'retry' ? recording.retry() : recording.cancel()),

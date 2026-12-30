@@ -1,5 +1,6 @@
+import type { NewDictation } from '@shared/history'
 import { DICTATION_MESSAGES as TEXT, INSERT_MESSAGES, PROVIDER_NAMES } from '@shared/constants'
-import { detectedLabel, languageHint, spokenLanguage, type Language } from '@shared/language'
+import { detectedLabel, languageHint, spokenLanguage } from '@shared/language'
 import type { OverlayView } from '@shared/overlay'
 import type { Settings } from '@shared/schemas'
 import type { Inserter } from './insert/insert'
@@ -7,21 +8,11 @@ import { transcribeWithFallback, type TranscribeResult } from './providers/fallb
 import type { ChainEntry } from './providers/registry'
 import { lightPunctuation } from './punctuation'
 
-/** One finished dictation, as history keeps it. */
-export interface DictationRecord {
-  text: string
-  rawText: string
-  lang?: Language
-  mode: 'dictation'
-  providerId: string
-  source: 'hotkey'
-}
-
 export interface PipelineDeps {
   chain: () => ChainEntry[]
   getSettings: () => Pick<Settings, 'language' | 'outputMode'>
   inserter: Pick<Inserter, 'insert'>
-  save: (record: DictationRecord) => void
+  save: (record: NewDictation) => void
   log: { warn: (message: string, error?: unknown) => void }
 }
 

@@ -23,6 +23,11 @@ export function stubBrowser() {
     failRecording: vi.fn(),
     overlayAction: vi.fn(),
     ping: vi.fn(),
+    listHistory: vi.fn(async () => ({ ok: true as const, data: { items: [], total: 0 } })),
+    copyDictation: vi.fn(),
+    deleteDictation: vi.fn(),
+    clearHistory: vi.fn(),
+    onHistoryChanged: vi.fn(() => () => {}),
     getSettings: vi.fn(async () => ({ ok: true as const, data: DEFAULT_SETTINGS })),
     updateSettings: vi.fn(),
   }

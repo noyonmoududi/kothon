@@ -1,5 +1,12 @@
 import { z } from 'zod'
 import {
+  dictationIdSchema,
+  historyPageSchema,
+  historyRequestSchema,
+  type HistoryPage,
+  type HistoryRequest,
+} from './history'
+import {
   overlayActionSchema,
   overlayViewSchema,
   type OverlayAction,
@@ -45,6 +52,10 @@ export const channels = {
   ),
   settingsGet: defineChannel('settings:get', z.strictObject({}), settingsSchema),
   settingsUpdate: defineChannel('settings:update', settingsPatchSchema, settingsSchema),
+  historyList: defineChannel('history:list', historyRequestSchema, historyPageSchema),
+  historyCopy: defineChannel('history:copy', dictationIdSchema, z.strictObject({})),
+  historyDelete: defineChannel('history:delete', dictationIdSchema, z.strictObject({})),
+  historyClear: defineChannel('history:clear', z.strictObject({}), z.strictObject({})),
   // Accepted from the overlay only.
   recordingComplete: defineChannel(
     'recording:complete',
@@ -59,6 +70,7 @@ export const channels = {
 export const events = {
   overlayState: { name: 'overlay:state', payload: overlayViewSchema },
   recorderCommand: { name: 'recorder:command', payload: recorderCommandSchema },
+  historyChanged: { name: 'history:changed', payload: z.strictObject({}) },
 }
 
 /** The API the preload exposes to renderers as `window.kothon`. */
@@ -73,6 +85,11 @@ export interface KothonApi {
   /** Returns the unsubscribe function. */
   onOverlayState(listener: (view: OverlayView) => void): () => void
   onRecorderCommand(listener: (command: RecorderCommand) => void): () => void
+  listHistory(request: HistoryRequest): Promise<IpcResult<HistoryPage>>
+  copyDictation(id: number): Promise<IpcResult<Record<string, never>>>
+  deleteDictation(id: number): Promise<IpcResult<Record<string, never>>>
+  clearHistory(): Promise<IpcResult<Record<string, never>>>
+  onHistoryChanged(listener: () => void): () => void
   getSettings(): Promise<IpcResult<Settings>>
   updateSettings(patch: SettingsPatch): Promise<IpcResult<Settings>>
   ping(

@@ -17,6 +17,7 @@ function setup() {
       completeRecording: vi.fn(),
       failRecording: vi.fn(),
       overlayAction: vi.fn(),
+      history: { list: vi.fn(), copy: vi.fn(), remove: vi.fn(), clear: vi.fn() },
     },
   )
   return (name: string, payload: unknown) =>

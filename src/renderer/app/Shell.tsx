@@ -10,6 +10,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { pageFromHash } from '@/lib/route'
 import { EmptyPage } from '@/pages/empty-pages'
 import { HomePage } from '@/pages/home/HomePage'
+import { LibraryPage } from '@/pages/library/LibraryPage'
 import { SettingsPage } from '@/pages/settings/SettingsPage'
 
 const TEXT = { mode: 'No mode', hotkey: 'Hotkey not set' }
@@ -38,6 +39,8 @@ export function Shell({ hash, showGalleryLink }: { hash: string; showGalleryLink
             <ErrorBoundary key={page.id}>
               {page.id === 'home' ? (
                 <HomePage showGalleryLink={showGalleryLink} />
+              ) : page.id === 'library' ? (
+                <LibraryPage />
               ) : page.id === 'settings' ? (
                 <SettingsPage />
               ) : (
