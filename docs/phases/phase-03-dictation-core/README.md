@@ -19,8 +19,8 @@ Milestone: M1 · Depends on: 02
 - [x] [P03-F03 Deepgram and OpenAI providers](F03-deepgram-openai-providers.md) · 2/2
 - [x] [P03-F04 Language detection (English and Bangla)](F04-language-detection.md) · 3/3
 - [x] [P03-F05 Insert service (paste, type, clipboard)](F05-insert-service.md) · 3/3
-- [ ] [P03-F06 Dictation pipeline](F06-dictation-pipeline.md) · 2/3
-- [ ] [P03-F07 Dictation history and page](F07-dictation-history.md) · 3/3
+- [x] [P03-F06 Dictation pipeline](F06-dictation-pipeline.md) · 3/3
+- [x] [P03-F07 Dictation history and page](F07-dictation-history.md) · 3/3
 - [x] [P03-F08 Usage recording](F08-usage-recording.md) · 2/2
 <!-- features:end -->
 
@@ -32,7 +32,7 @@ Milestone: M1 · Depends on: 02
 
 ## Manual checks (run at the phase gate)
 - Run the real flow in five apps, an elevated Command Prompt, a long dictation, no internet.
-- P03-F06, real speech (needs a key in `.env`, run `npm run dev`):
+- P03-F06, real speech (confirmed by the user on 2026-12-30; needs a key in `.env`, run `npm run dev`):
   1. Put the cursor in Notepad, press Ctrl+Shift+Space, say a sentence, press it again. The text appears within a few seconds and the overlay names the provider and language.
   2. Choose Start listening in the tray, click into Notepad, speak, press Ctrl+Shift+Space. The text appears in Notepad.
   3. Turn the internet off and dictate. Click Retry after turning it on again: the text appears in Notepad and Notepad keeps the keyboard. Dictate again and click Cancel while it says Processing: nothing is typed.

@@ -2,7 +2,7 @@
 id: P03-F06
 title: Dictation pipeline
 phase: "03"
-status: in-progress
+status: done
 depends: [P03-F01, P03-F02, P03-F04, P03-F05]
 ---
 
@@ -21,7 +21,7 @@ depends: [P03-F01, P03-F02, P03-F04, P03-F05]
 - Apply `src/shared/language.ts`: pass `languageHint` to the providers and show `detectedLabel` in the overlay (from P03-F04).
 
 ## Acceptance criteria
-- [ ] Speaking in any app inserts text within a few seconds on a normal connection.
+- [x] Speaking in any app inserts text within a few seconds on a normal connection.
 - [x] Retry works after a forced failure.
 - [x] Cancel stops processing and inserts nothing.
 
@@ -35,4 +35,4 @@ depends: [P03-F01, P03-F02, P03-F04, P03-F05]
 - Keys come from `.env` when run from source (`providers/speech.ts`), in the order Gemini, Deepgram, OpenAI. An installed app has no key until P04.
 - `outputMode` is a setting (default `paste`), with no control yet.
 - E2E builds use a mock provider and paste only into Kothon's own windows.
-- The first box needs a real key and microphone: see the phase README.
+- The first box was checked by hand with real speech, confirmed by the user on 2026-12-30.
