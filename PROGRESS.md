@@ -7,9 +7,9 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 ## Summary
 <!-- summary:start -->
 - Features: **24 / 94** done `███░░░░░░░`
-- Phases: **3 / 13** done (all features done and gate passed)
+- Phases: **4 / 13** done (all features done and gate passed)
 - In progress: none
-- Next: nothing is unblocked, check dependencies
+- Next: `P04-F01` Secrets service
 - Open bugs: **9** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
 
@@ -26,7 +26,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 | 00 | [Scaffold and design system](docs/phases/phase-00-scaffold-design-system/README.md) | M1 | 5/5 | passed | done |
 | 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 6/6 | passed | done |
 | 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 5/5 | passed | done |
-| 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 8/8 | pending | gate pending |
+| 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 8/8 | passed | done |
 | 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 0/6 | pending | not started |
 | 05 | [Smart writing](docs/phases/phase-05-smart-writing/README.md) | M1 | 0/9 | pending | not started |
 | 06 | [Launcher and confirmation system](docs/phases/phase-06-launcher-confirmation/README.md) | M1 | 0/7 | pending | not started |
@@ -201,6 +201,7 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-30 · Light punctuation is local: spacing, the first capital, and a closing mark for text of three words or more · no second model call, and short entries such as search terms stay bare · P03-F06
 - 2026-12-30 · Each speech provider gets 15 s plus 15 s per minute of audio · a 5 minute recording cannot be uploaded in 15 s on a slow connection · BUG-020
 - 2026-12-30 · With language on Auto, Bangla audio may still reach the English-only OpenAI provider when the others fail · accepted by the user as a known limitation · BUG-027
+- 2026-12-30 · Phase 03 gate passed without EV-01 · the user deferred it; speech accuracy has no baseline until the 80 sentences are recorded · P03-F02, P03-F03
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.
@@ -239,3 +240,17 @@ Open bugs at the gate: BUG-006 (S3), BUG-009, BUG-010, BUG-011 (S4), all from ph
 - [x] Hold mode with Win+L (BUG-013) and over an elevated Notepad (BUG-014): reported as passed. Both bugs stay open until fixed or retested.
 
 Open bugs from this phase: BUG-012, BUG-013, BUG-014 (S3), BUG-015, BUG-016, BUG-017 (S4).
+
+### Phase 03: 2026-12-30, passed (confirmed by the user, EV-01 deferred)
+- [ ] EV-01 with recorded sentences for Gemini, Deepgram and OpenAI: **not run**, deferred by the user. Speech accuracy is unmeasured.
+- [x] Bangla dictated into Notepad, Word, Chrome, VS Code and Teams or Slack.
+- [x] A copied picture is still on the clipboard after a dictation.
+- [x] Administrator Command Prompt: nothing typed, the text is copied, Ctrl+V pastes it.
+- [x] A 4 to 5 minute dictation arrives.
+- [x] Silence shows "No speech was heard."
+- [x] No internet, then Retry after reconnecting.
+- [x] With a wrong Gemini key the next provider answers and the overlay names it.
+- [x] History survives a restart.
+
+Automated: 416 unit tests, 16 E2E tests, EV-02 97%. Bugs opened: BUG-018 to BUG-034; 15 verified, BUG-027 won't fix.
+Open bugs at the gate from this phase: BUG-034 (S4). Earlier phases: BUG-006, BUG-012, BUG-014 (S3), BUG-009, BUG-010, BUG-011, BUG-016, BUG-017 (S4).

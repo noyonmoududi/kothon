@@ -2,7 +2,7 @@
 phase: "03"
 title: Dictation core
 milestone: M1
-gate: pending
+gate: passed
 ---
 
 # Phase 03: Dictation core
@@ -36,15 +36,15 @@ Milestone: M1 · Depends on: 02
   1. Put the cursor in Notepad, press Ctrl+Shift+Space, say a sentence, press it again. The text appears within a few seconds and the overlay names the provider and language.
   2. Choose Start listening in the tray, click into Notepad, speak, press Ctrl+Shift+Space. The text appears in Notepad.
   3. Turn the internet off and dictate. Click Retry after turning it on again: the text appears in Notepad and Notepad keeps the keyboard. Dictate again and click Cancel while it says Processing: nothing is typed.
-- P03-F02, recorded sentences and EV-01 (still to do, the feature was marked done without it):
+- P03-F02, recorded sentences and EV-01 (deferred by the user at the gate on 2026-12-30, still to do, the feature was marked done without it):
   1. Put `GEMINI_API_KEY=<your key>` in `.env` at the repo root.
   2. Create the folder `evals/audio`, open `evals/record.html` in Chrome or Edge, choose `evals/datasets/ev-01.jsonl` and that folder, and record all 80 sentences.
   3. Run `/ai-eval EV-01`. Read the failed cases: one English and one Bangla sentence, at least, must come back correct.
-- P03-F03, live clip and EV-01 (needs the recordings above):
+- P03-F03, live clip and EV-01 (deferred by the user at the gate on 2026-12-30, needs the recordings above):
   1. Add `DEEPGRAM_API_KEY=<your key>` and `OPENAI_API_KEY=<your key>` to `.env`.
   2. Run `/ai-eval EV-01` once with `EV01_PROVIDER=deepgram` and once with `EV01_PROVIDER=openai` set.
   3. Both return correct English text for a clean clip, and Deepgram also returns correct Bangla. This is the check behind the first box in F03.
-- P03-F05, five apps and an elevated window (needs P03-F06; still to do, the feature was marked done without it):
+- P03-F05, five apps and an elevated window (confirmed by the user on 2026-12-30):
   1. Dictate a Bangla sentence into Notepad, Word, Chrome, VS Code and Teams or Slack. The text must be complete, with correct conjuncts. For emoji, dictate or use a text that contains one.
   2. Copy a picture first, dictate, then press Ctrl+V in Paint: the picture must still be there.
   3. Open Command Prompt with "Run as administrator" and dictate into it. Nothing is typed, the overlay says the text is copied, and Ctrl+V pastes it.
