@@ -5,7 +5,7 @@ import { openDatabase } from '../../src/main/db/client'
 import { createSettingsRepo } from '../../src/main/db/repos/settings'
 import { registerIpcHandlers } from '../../src/main/ipc-handlers'
 
-function setup() {
+function setup(copy: () => Promise<void> = async () => {}) {
   const handlers = new Map<string, (event: unknown, payload: unknown) => unknown>()
   const repo = createSettingsRepo(openDatabase(':memory:'), { warn: vi.fn() })
   registerIpcHandlers(
@@ -17,12 +17,26 @@ function setup() {
       completeRecording: vi.fn(),
       failRecording: vi.fn(),
       overlayAction: vi.fn(),
-      history: { list: vi.fn(), copy: vi.fn(), remove: vi.fn(), clear: vi.fn() },
+      history: { list: vi.fn(), copy, remove: vi.fn(), clear: vi.fn() },
     },
   )
   return (name: string, payload: unknown) =>
     handlers.get(name)?.({}, payload) as Promise<IpcResult<Settings>>
 }
+
+describe('history over IPC', () => {
+  it('BUG-022 reports a copy that failed', async () => {
+    const invoke = setup(async () => {
+      throw new Error('clipboard is held by another program')
+    })
+
+    await expect(invoke(channels.historyCopy.name, { id: 1 })).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'unknown' },
+    })
+    await expect(setup()(channels.historyCopy.name, { id: 1 })).resolves.toMatchObject({ ok: true })
+  })
+})
 
 describe('settings over IPC', () => {
   it('round trips a change', async () => {

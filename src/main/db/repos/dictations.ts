@@ -10,16 +10,18 @@ import type Database from 'better-sqlite3'
 
 const COLUMNS = `id, text, raw_text AS rawText, lang, mode, provider_id AS providerId, source,
   file_name AS fileName, created_at AS createdAt`
-const MATCHES = `text LIKE ? ESCAPE '\\'`
+const MATCHES = `nfc(text) LIKE ? ESCAPE '\\'`
 
 /** `%` and `_` in a search are ordinary characters. */
-const pattern = (query: string) => `%${query.replace(/[\\%_]/g, '\\$&')}%`
+const pattern = (query: string) => `%${query.normalize('NFC').replace(/[\\%_]/g, '\\$&')}%`
 
 /** A stored row, with empty columns left out. */
 const toDictation = (row: Record<string, unknown>): Dictation =>
   dictationSchema.parse(Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null)))
 
 export function createDictationsRepo(db: Database.Database) {
+  // Some Bangla letters can be written as one or two code points that look the same.
+  db.function('nfc', { deterministic: true }, (text) => String(text).normalize('NFC'))
   const insert = db.prepare(
     `INSERT INTO dictations (text, raw_text, lang, mode, provider_id, source, file_name)
      VALUES (@text, @rawText, @lang, @mode, @providerId, @source, @fileName)`,

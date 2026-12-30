@@ -15,7 +15,7 @@ interface Services {
   overlayAction: (action: OverlayAction) => void
   history: {
     list: (request: HistoryRequest) => HistoryPage
-    copy: (id: number) => void
+    copy: (id: number) => Promise<void>
     remove: (id: number) => void
     clear: () => void
   }
@@ -24,7 +24,7 @@ interface Services {
 export function registerIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>, services: Services): void {
   function handle<Req extends z.ZodType, Res extends z.ZodType>(
     channel: Channel<Req, Res>,
-    run: (request: z.output<Req>) => z.input<Res>,
+    run: (request: z.output<Req>) => z.input<Res> | Promise<z.input<Res>>,
     allowed: (sender: WebContents) => boolean = () => true,
   ): void {
     const handler = createHandler(channel, run)
@@ -41,8 +41,8 @@ export function registerIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>, services: 
   handle(channels.settingsGet, () => services.getSettings())
   handle(channels.settingsUpdate, (patch) => services.updateSettings(patch))
   handle(channels.historyList, (request) => services.history.list(request))
-  handle(channels.historyCopy, ({ id }) => {
-    services.history.copy(id)
+  handle(channels.historyCopy, async ({ id }) => {
+    await services.history.copy(id)
     return {}
   })
   handle(channels.historyDelete, ({ id }) => {

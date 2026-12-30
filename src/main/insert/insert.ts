@@ -61,8 +61,7 @@ export function createInserter({ clipboard, target, log, delay = sleep }: Insert
   }
 
   /** Brings the target to the front with a free keyboard, or says why it cannot. */
-  async function prepare(window: bigint): Promise<FallbackReason | undefined> {
-    const goal = window || target.foregroundWindow()
+  async function prepare(goal: bigint): Promise<FallbackReason | undefined> {
     if (goal === 0n) return 'focus'
     if (target.isElevated(goal)) return 'elevated'
     if (target.foregroundWindow() !== goal) target.focusWindow(goal)
@@ -78,7 +77,12 @@ export function createInserter({ clipboard, target, log, delay = sleep }: Insert
     return { ok: true, method: 'copied', ...(reason && { reason }) }
   }
 
-  async function paste(text: string, keep: boolean): Promise<InsertResult> {
+  async function paste(
+    text: string,
+    keep: boolean,
+    goal: bigint,
+    signal?: AbortSignal,
+  ): Promise<InsertResult> {
     let restore: (() => Promise<void>) | undefined
     if (!keep) {
       try {
@@ -86,8 +90,22 @@ export function createInserter({ clipboard, target, log, delay = sleep }: Insert
       } catch (error) {
         log.warn('The clipboard could not be saved, so it will not be restored', error)
       }
+      if (signal?.aborted) return { ok: false, error: 'cancelled' }
     }
     await clipboard.writeText(text)
+    // A large clipboard takes a while to save, so everything is checked again. From the last
+    // check to the paste nothing is awaited.
+    await waitFor(() => !target.modifierHeld(), KEY_RELEASE_TIMEOUT_MS)
+    if (signal?.aborted) {
+      try {
+        await restore?.()
+      } catch (error) {
+        log.warn('The clipboard could not be restored', error)
+      }
+      return { ok: false, error: 'cancelled' }
+    }
+    if (target.modifierHeld()) return { ok: true, method: 'copied', reason: 'keys' }
+    if (target.foregroundWindow() !== goal) return { ok: true, method: 'copied', reason: 'focus' }
     // The text stays on the clipboard, so the user can paste it by hand.
     if (!target.sendPaste()) return { ok: true, method: 'copied', reason: 'blocked' }
     if (restore) {
@@ -107,16 +125,18 @@ export function createInserter({ clipboard, target, log, delay = sleep }: Insert
       try {
         if (signal?.aborted) return { ok: false, error: 'cancelled' }
         if (mode === 'clipboard') return await copy(text)
+        let goal = targetWindow
         let reason: FallbackReason | undefined
         try {
-          reason = await prepare(targetWindow)
+          goal ||= target.foregroundWindow()
+          reason = await prepare(goal)
         } catch (error) {
           log.warn('The target window could not be checked', error)
           reason = 'focus'
         }
-        // Cancel may have arrived while waiting. After this point the paste runs to the end.
+        // Cancel may have arrived while waiting.
         if (signal?.aborted) return { ok: false, error: 'cancelled' }
-        return reason ? await copy(text, reason) : await paste(text, mode === 'both')
+        return reason ? await copy(text, reason) : await paste(text, mode === 'both', goal, signal)
       } catch (error) {
         log.warn('The clipboard could not be written', error)
         return { ok: false, error: 'clipboard' }

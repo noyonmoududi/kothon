@@ -60,7 +60,8 @@ export function createOpenAIProvider({ getApiKey, getModel }: OpenAIOptions): ST
       )
       const parsed = responseSchema.safeParse(body)
       const text = parsed.data?.text.trim()
-      if (!text) throw new ProviderError('unknown', 'OpenAI returned no text')
+      // Empty text means that nothing was said. Only a missing transcript is a failure.
+      if (text === undefined) throw new ProviderError('unknown', 'OpenAI returned no text')
       const [first, ...others] = parsed.data?.languages ?? []
       const detected = others.length === 0 && first?.code === 'en' ? 'en' : undefined
       return { text, ...(detected && { lang: detected }) }

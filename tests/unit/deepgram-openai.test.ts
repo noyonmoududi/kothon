@@ -163,9 +163,9 @@ describe.each([
     expect(aborted).toBe(true)
   })
 
-  it('treats an empty or unreadable answer as a failure', async () => {
+  it('returns empty text for silence, but fails on an unreadable answer', async () => {
     mockHttp(emptyAnswer)
-    await expect(transcribe(create())).rejects.toMatchObject({ kind: 'unknown' })
+    await expect(transcribe(create())).resolves.toMatchObject({ text: '' })
     mockHttp(() => new Response('<html>'))
     await expect(transcribe(create())).rejects.toMatchObject({ kind: 'unknown' })
   })

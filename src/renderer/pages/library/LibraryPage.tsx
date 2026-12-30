@@ -37,7 +37,8 @@ export function LibraryPage() {
 
   if (failed) return <p role="alert">{TEXT.loadFailed}</p>
   if (!page) return null
-  if (page.total === 0 && !query) {
+  // Right after a search is cleared, the page still answers that search.
+  if (page.total === 0 && !query && !page.query) {
     return (
       <EmptyState
         icon={PAGE_ICONS.library}

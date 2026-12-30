@@ -6,6 +6,7 @@ import {
   RECORDING_TIMEOUT_MS,
   RECORDING_MESSAGES as TEXT,
 } from '@shared/constants'
+import type { OverlayView } from '@shared/overlay'
 import type { RecordingFailure } from '@shared/recorder'
 import { wavDurationMs } from '@shared/wav'
 import { createDictation } from './dictation'
@@ -31,15 +32,23 @@ export function createRecording({ overlay, foregroundWindow, pipeline }: Recordi
   let lastRecording: ArrayBuffer | undefined
   /** Aborts the transcription and insert that are running. */
   let processing: AbortController | undefined
-  /** The audio of a failed dictation, for one Retry. Memory only. */
-  let retryAudio: Buffer | undefined
+  /** A failed dictation, for one Retry. Memory only. */
+  let failed: { audio: Buffer; targetWindow: bigint; view: NonNullable<OverlayView> } | undefined
   let retryTimer: ReturnType<typeof setTimeout> | undefined
 
   const showError = (message: string) => overlay.show({ state: 'error', message })
 
   function dropRetry(): void {
     clearTimeout(retryTimer)
-    retryAudio = undefined
+    failed = undefined
+  }
+
+  /** Shows the failure with its Retry button, for as long as the audio is kept. */
+  function offerRetry(next: NonNullable<typeof failed>): void {
+    clearTimeout(retryTimer)
+    failed = next
+    retryTimer = setTimeout(dropRetry, OVERLAY_RETRY_MS)
+    overlay.show({ ...next.view, retry: true })
   }
 
   /** Runs the pipeline and shows how it ended, unless it was cancelled meanwhile. */
@@ -57,17 +66,12 @@ export function createRecording({ overlay, foregroundWindow, pipeline }: Recordi
     processing = undefined
     dictation.finish()
     if (!view) return overlay.hide()
-    const retry = canRetry && mayRetry
-    if (retry) {
-      retryAudio = audio
-      retryTimer = setTimeout(dropRetry, OVERLAY_RETRY_MS)
-    }
-    overlay.show({ ...view, ...(retry && { retry }) })
+    if (canRetry && mayRetry) offerRetry({ audio, targetWindow, view })
+    else overlay.show(view)
   }
 
   const dictation = createDictation({
     start: () => {
-      dropRetry()
       targetWindow = foregroundWindow()
       id += 1
       limitReached = false
@@ -117,19 +121,23 @@ export function createRecording({ overlay, foregroundWindow, pipeline }: Recordi
       // the user was listening, as the microphone takes a moment to open.
       if (duration === null || listenedMs < MIN_RECORDING_MS || duration === 0) {
         dictation.finish()
-        return duration === null ? showError(TEXT.noAudio) : overlay.hide()
+        if (duration === null) return showError(TEXT.noAudio)
+        // The tap covered the failure on screen, which can still be retried.
+        return failed ? offerRetry(failed) : overlay.hide()
       }
+      dropRetry()
       lastRecording = audio
       void process(Buffer.from(audio), true, limitReached ? TEXT.limit : undefined)
     },
 
     /** Sends the audio of the failed dictation once more. */
     retry(): void {
-      const audio = retryAudio
-      if (!audio || !dictation.resume()) return
+      const retried = failed
+      if (!retried || !dictation.resume()) return
       dropRetry()
       overlay.show({ state: 'processing' })
-      void process(audio, false)
+      targetWindow = retried.targetWindow
+      void process(retried.audio, false)
     },
 
     /** Starts listening from outside the hotkey, here the tray. */

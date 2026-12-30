@@ -32,12 +32,15 @@ export function createClipboard({ clipboard, Item }: ClipboardDeps) {
 
     /** Resolves with the action that restores the current content. */
     async save(): Promise<() => Promise<void>> {
+      const found = await clipboard.read()
+      const wasEmpty = found.every((item) => item.types.length === 0)
       const saved: ItemData[] = []
-      for (const item of await clipboard.read()) saved.push(await copy(item))
+      for (const item of found) saved.push(await copy(item))
       const items = saved.filter((data) => Object.keys(data).length > 0)
       return async () => {
-        if (items.length === 0) clipboard.clear()
-        else await clipboard.write(items.map((data) => new Item(data)))
+        if (wasEmpty) clipboard.clear()
+        // With nothing readable there is nothing to put back, so the clipboard is left alone.
+        else if (items.length > 0) await clipboard.write(items.map((data) => new Item(data)))
       }
     },
   }

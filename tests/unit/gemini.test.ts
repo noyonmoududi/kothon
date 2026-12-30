@@ -92,8 +92,12 @@ describe('Gemini speech provider', () => {
     await expect(transcribe()).rejects.toMatchObject({ kind: 'auth' })
   })
 
-  it('treats an answer with no text as a failure', async () => {
+  it('returns empty text for silence, but fails on an unfinished answer', async () => {
     mockHttp(() => answer('  '))
+    await expect(transcribe()).resolves.toEqual({ text: '' })
+    mockHttp(() => json({ id: 'i1', status: 'completed', steps: [] }))
+    await expect(transcribe()).resolves.toEqual({ text: '' })
+    mockHttp(() => json({ id: 'i1', status: 'incomplete', steps: [] }))
     await expect(transcribe()).rejects.toMatchObject({ kind: 'unknown' })
   })
 

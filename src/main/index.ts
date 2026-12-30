@@ -260,10 +260,10 @@ lifecycle.start(process.argv, () => {
       overlayContents: overlay.webContents,
       history: {
         list: (request) => dictations.list(request),
-        copy: (id) => {
+        copy: async (id) => {
           const dictation = dictations.get(id)
           if (!dictation) throw new Error('No such dictation')
-          clipboard.writeText(dictation.text)
+          await clipboard.writeText(dictation.text)
         },
         remove: (id) => {
           dictations.remove(id)

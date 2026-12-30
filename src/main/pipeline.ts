@@ -27,7 +27,7 @@ export interface PipelineRequest {
 export interface PipelineOutcome {
   /** What the overlay shows next. `null` after a cancel. */
   view: OverlayView
-  /** Every provider that was tried failed, so the same audio is worth sending again. */
+  /** The text was not obtained or was lost, so the same audio is worth sending again. */
   canRetry: boolean
 }
 
@@ -37,6 +37,8 @@ const PREVIEW_LENGTH = 200
 
 function failureMessage({ kind, failures, skipped }: Failed): string {
   if (failures.length > 0) return TEXT.failed[kind]
+  // Language is only checked for a provider with a key, so that is the more exact reason.
+  if (skipped.some(({ reason }) => reason === 'unsupported_language')) return TEXT.noProvider
   return skipped.some(({ reason }) => reason === 'no_key') ? TEXT.noKey : TEXT.noProvider
 }
 
@@ -79,6 +81,7 @@ export function createPipeline({ chain, getSettings, inserter, save, log }: Pipe
         })
         // Cancelled before anything reached the screen or the clipboard.
         if (!inserted.ok && inserted.error === 'cancelled') return cancelled
+        let saved = true
         try {
           save({
             text,
@@ -89,11 +92,15 @@ export function createPipeline({ chain, getSettings, inserter, save, log }: Pipe
             source: 'hotkey',
           })
         } catch (error) {
+          saved = false
           log.warn('The dictation could not be saved to history', error)
         }
         if (signal.aborted) return cancelled
         if (!inserted.ok) {
-          return outcome({ state: 'error', message: TEXT.clipboard, ...labels })
+          return outcome(
+            { state: 'error', message: saved ? TEXT.clipboard : TEXT.lost, ...labels },
+            !saved,
+          )
         }
 
         const warning =

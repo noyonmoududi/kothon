@@ -72,7 +72,8 @@ export function createDeepgramProvider({ getApiKey, getModel }: DeepgramOptions)
       const channel = parsed.data?.results.channels[0]
       const best = channel?.alternatives[0]
       const text = best?.transcript.trim()
-      if (!text) throw new ProviderError('unknown', 'Deepgram returned no text')
+      // Empty text means that nothing was said. Only a missing transcript is a failure.
+      if (text === undefined) throw new ProviderError('unknown', 'Deepgram returned no text')
       const detected = singleLanguage(best?.languages ?? [channel?.detected_language])
       return { text, ...(detected && { lang: detected }) }
     },

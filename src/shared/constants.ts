@@ -41,6 +41,7 @@ export const DICTATION_MESSAGES = {
   noSpeech: 'No speech was heard.',
   copied: 'Copied to the clipboard.',
   clipboard: 'The clipboard could not be written. The text is in your history.',
+  lost: 'The text could not be copied or saved. Try again.',
   noKey: 'No speech provider has an API key.',
   noProvider: 'No speech provider supports the chosen language.',
   failed: {
@@ -72,6 +73,7 @@ export const RECORDING_MESSAGES = {
 export const DEFAULT_GEMINI_STT_MODEL = 'gemini-transcribe-1'
 /** The SDK defaults to `v1`, which does not have the speech models. */
 export const GEMINI_API_VERSION = 'v1beta'
+export const GEMINI_API_URL = 'https://generativelanguage.googleapis.com'
 /** Larger audio is uploaded first. A request is limited to 20 MB and base64 adds a third. */
 export const GEMINI_INLINE_MAX_BYTES = 14 * 1024 * 1024
 export const GEMINI_LANGUAGE_CODES = { en: 'en-US', bn: 'bn-BD' }

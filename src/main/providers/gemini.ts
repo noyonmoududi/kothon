@@ -1,5 +1,6 @@
 import { GoogleGenAI, type Interactions } from '@google/genai'
 import {
+  GEMINI_API_URL,
   GEMINI_API_VERSION,
   GEMINI_INLINE_MAX_BYTES,
   GEMINI_LANGUAGE_CODES,
@@ -58,11 +59,11 @@ export function createGeminiProvider({ getApiKey, getModel }: GeminiOptions): ST
   function client(): GoogleGenAI {
     const apiKey = getApiKey()
     if (!apiKey) throw new ProviderError('auth', 'No Gemini API key')
-    // Set, so that environment variables cannot send the audio to another service.
+    // Both set, so that environment variables cannot send the audio and key anywhere else.
     return new GoogleGenAI({
       apiKey,
       vertexai: false,
-      httpOptions: { apiVersion: GEMINI_API_VERSION },
+      httpOptions: { baseUrl: GEMINI_API_URL, apiVersion: GEMINI_API_VERSION },
     })
   }
 
@@ -96,8 +97,10 @@ export function createGeminiProvider({ getApiKey, getModel }: GeminiOptions): ST
           // No retries: the fallback runner moves to the next provider instead.
           { maxRetries: 0, signal },
         )
-        const text = interaction.output_text?.trim()
-        if (!text) throw new ProviderError('unknown', 'Gemini returned no text')
+        const text = interaction.output_text?.trim() ?? ''
+        // A completed answer without text means that nothing was said.
+        if (!text && interaction.status !== 'completed')
+          throw new ProviderError('unknown', 'Gemini returned no text')
         const detected = detectedLanguage(interaction.steps)
         return { text, ...(detected && { lang: detected }) }
       }
