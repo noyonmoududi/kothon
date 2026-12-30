@@ -18,6 +18,8 @@ depends: [P03-F01, P03-F02, P03-F04, P03-F05]
 - Cancel while processing. One dictation at a time (a second hotkey press during processing is ignored with a hint).
 - Enable "Start listening" in the tray.
 
+- Apply `src/shared/language.ts`: pass `languageHint` to the providers and show `detectedLabel` in the overlay (from P03-F04).
+
 ## Acceptance criteria
 - [ ] Speaking in any app inserts text within a few seconds on a normal connection.
 - [ ] Retry works after a forced failure.

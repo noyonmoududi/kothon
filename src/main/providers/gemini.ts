@@ -4,12 +4,44 @@ import {
   GEMINI_INLINE_MAX_BYTES,
   GEMINI_LANGUAGE_CODES,
 } from '@shared/constants'
-import { errorFromStatus, ProviderError, type STTProvider } from './types'
+import { z } from 'zod'
+import {
+  errorFromStatus,
+  ProviderError,
+  type Language,
+  type STTProvider,
+  type Transcript,
+} from './types'
 
 export interface GeminiOptions {
   /** Read at call time, so a key or model changed in settings applies at once. */
   getApiKey: () => string | undefined
   getModel: () => string
+}
+
+/** The parts of an answer that name a language. Anything else in it is ignored. */
+const stepsSchema = z.array(
+  z.object({
+    content: z
+      .array(
+        z.object({
+          annotations: z.array(z.object({ language_code: z.string().optional() })).optional(),
+        }),
+      )
+      .optional(),
+  }),
+)
+
+/** Set only when every segment is in the same supported language. */
+function detectedLanguage(steps: unknown): Language | undefined {
+  const codes = new Set(
+    (stepsSchema.safeParse(steps).data ?? [])
+      .flatMap((step) => step.content ?? [])
+      .flatMap((content) => content.annotations ?? [])
+      .flatMap(({ language_code }) => language_code?.split('-')[0]?.toLowerCase() ?? []),
+  )
+  const [code, ...others] = codes
+  return others.length === 0 && (code === 'en' || code === 'bn') ? code : undefined
 }
 
 /** Keeps the kind of failure only: an SDK message can echo parts of the request or the key. */
@@ -41,7 +73,7 @@ export function createGeminiProvider({ getApiKey, getModel }: GeminiOptions): ST
     async transcribe(audio, mime, { lang, signal }) {
       const ai = client()
 
-      async function request(source: { data: string } | { uri: string }): Promise<string> {
+      async function request(source: { data: string } | { uri: string }): Promise<Transcript> {
         const interaction = await ai.interactions.create(
           {
             model: getModel(),
@@ -66,12 +98,13 @@ export function createGeminiProvider({ getApiKey, getModel }: GeminiOptions): ST
         )
         const text = interaction.output_text?.trim()
         if (!text) throw new ProviderError('unknown', 'Gemini returned no text')
-        return text
+        const detected = detectedLanguage(interaction.steps)
+        return { text, ...(detected && { lang: detected }) }
       }
 
       try {
         if (audio.byteLength <= GEMINI_INLINE_MAX_BYTES) {
-          return { text: await request({ data: audio.toString('base64') }) }
+          return await request({ data: audio.toString('base64') })
         }
         const file = await ai.files.upload({
           file: new Blob([new Uint8Array(audio)], { type: mime }),
@@ -79,7 +112,7 @@ export function createGeminiProvider({ getApiKey, getModel }: GeminiOptions): ST
         })
         try {
           if (!file.uri) throw new ProviderError('unknown', 'Gemini upload failed')
-          return { text: await request({ uri: file.uri }) }
+          return await request({ uri: file.uri })
         } finally {
           // Not awaited, and without the signal: a cancelled dictation is removed too.
           // If this fails, Google deletes the file after 48 hours.

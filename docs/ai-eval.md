@@ -66,6 +66,7 @@ Every run appends one row here (newest at the bottom). The `/ai-eval` skill does
 
 | Date | Suite | Provider and model | Prompt version | Score | Gate | Notes |
 |---|---|---|---|---|---|---|
+| 2026-12-30 | EV-02 | local script detection | none | 97% | PASS | en 40/40, bn 40/40, mixed 17/20. Failed: mixed-017, 018, 020 (English written in Bangla letters). Text input, not audio |
 
 ## 7. Baselines
 
@@ -73,3 +74,4 @@ Filled in after the first run of each suite. Targets above are replaced by basel
 
 | Suite | Baseline | Target set on | Target |
 |---|---|---|---|
+| EV-02 | 97% (en 100%, bn 100%, mixed 85%) | 2026-12-30 | 95% over all 100 cases |

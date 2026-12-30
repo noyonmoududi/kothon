@@ -1,4 +1,6 @@
-export type Language = 'en' | 'bn'
+import type { Language } from '@shared/language'
+
+export type { Language }
 
 export type ProviderErrorKind =
   'timeout' | 'auth' | 'rate_limit' | 'unsupported' | 'cancelled' | 'unknown'

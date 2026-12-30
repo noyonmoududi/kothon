@@ -17,7 +17,7 @@ Milestone: M1 · Depends on: 02
 - [x] [P03-F01 STT provider interface and fallback runner](F01-stt-fallback-runner.md) · 3/3
 - [x] [P03-F02 Gemini speech provider](F02-gemini-provider.md) · 3/3
 - [x] [P03-F03 Deepgram and OpenAI providers](F03-deepgram-openai-providers.md) · 2/2
-- [ ] [P03-F04 Language detection (English and Bangla)](F04-language-detection.md) · 0/3
+- [x] [P03-F04 Language detection (English and Bangla)](F04-language-detection.md) · 3/3
 - [ ] [P03-F05 Insert service (paste, type, clipboard)](F05-insert-service.md) · 0/3
 - [ ] [P03-F06 Dictation pipeline](F06-dictation-pipeline.md) · 0/3
 - [ ] [P03-F07 Dictation history and page](F07-dictation-history.md) · 0/3

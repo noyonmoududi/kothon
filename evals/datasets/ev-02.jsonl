@@ -1,0 +1,100 @@
+{"id":"en-001","lang":"en","input":"Please send the report before the end of the day.","expect":{"exact":"en"}}
+{"id":"en-002","lang":"en","input":"I will be a few minutes late to the meeting.","expect":{"exact":"en"}}
+{"id":"en-003","lang":"en","input":"Can you review my changes when you have time?","expect":{"exact":"en"}}
+{"id":"en-004","lang":"en","input":"Let's move the call to Thursday afternoon.","expect":{"exact":"en"}}
+{"id":"en-005","lang":"en","input":"The build failed again on the test step.","expect":{"exact":"en"}}
+{"id":"en-006","lang":"en","input":"Remind me to pay the electricity bill tomorrow.","expect":{"exact":"en"}}
+{"id":"en-007","lang":"en","input":"Open the project folder and show the latest files.","expect":{"exact":"en"}}
+{"id":"en-008","lang":"en","input":"I think we should ship this next week.","expect":{"exact":"en"}}
+{"id":"en-009","lang":"en","input":"What time does the train leave?","expect":{"exact":"en"}}
+{"id":"en-010","lang":"en","input":"Thanks for your help with the presentation.","expect":{"exact":"en"}}
+{"id":"en-011","lang":"en","input":"The invoice total is 4,500 dollars.","expect":{"exact":"en"}}
+{"id":"en-012","lang":"en","input":"My phone number is 01712 345678.","expect":{"exact":"en"}}
+{"id":"en-013","lang":"en","input":"Could you turn down the music a little?","expect":{"exact":"en"}}
+{"id":"en-014","lang":"en","input":"We need two more chairs in the conference room.","expect":{"exact":"en"}}
+{"id":"en-015","lang":"en","input":"Rahim will join us from Chittagong.","expect":{"exact":"en"}}
+{"id":"en-016","lang":"en","input":"The client asked for a demo on Friday.","expect":{"exact":"en"}}
+{"id":"en-017","lang":"en","input":"Delete the second paragraph and start over.","expect":{"exact":"en"}}
+{"id":"en-018","lang":"en","input":"I have not received the parcel yet.","expect":{"exact":"en"}}
+{"id":"en-019","lang":"en","input":"Is the server still running?","expect":{"exact":"en"}}
+{"id":"en-020","lang":"en","input":"Write a short reply saying I agree.","expect":{"exact":"en"}}
+{"id":"en-021","lang":"en","input":"Yes.","expect":{"exact":"en"}}
+{"id":"en-022","lang":"en","input":"No, not today.","expect":{"exact":"en"}}
+{"id":"en-023","lang":"en","input":"Good morning everyone.","expect":{"exact":"en"}}
+{"id":"en-024","lang":"en","input":"Stop recording.","expect":{"exact":"en"}}
+{"id":"en-025","lang":"en","input":"Send it now.","expect":{"exact":"en"}}
+{"id":"en-026","lang":"en","input":"The weather in Dhaka is very hot today.","expect":{"exact":"en"}}
+{"id":"en-027","lang":"en","input":"She sent the contract to the legal team.","expect":{"exact":"en"}}
+{"id":"en-028","lang":"en","input":"Please update the version number to 2.4.1.","expect":{"exact":"en"}}
+{"id":"en-029","lang":"en","input":"I'll call you back after lunch.","expect":{"exact":"en"}}
+{"id":"en-030","lang":"en","input":"Where did we save the design files?","expect":{"exact":"en"}}
+{"id":"en-031","lang":"en","input":"Add milk, eggs and bread to the list.","expect":{"exact":"en"}}
+{"id":"en-032","lang":"en","input":"The deadline is the 15th of March.","expect":{"exact":"en"}}
+{"id":"en-033","lang":"en","input":"Can we talk about this later?","expect":{"exact":"en"}}
+{"id":"en-034","lang":"en","input":"Your order has been confirmed.","expect":{"exact":"en"}}
+{"id":"en-035","lang":"en","input":"He works as an accountant at a bank.","expect":{"exact":"en"}}
+{"id":"en-036","lang":"en","input":"Make the heading bigger and center it.","expect":{"exact":"en"}}
+{"id":"en-037","lang":"en","input":"I forgot my password again.","expect":{"exact":"en"}}
+{"id":"en-038","lang":"en","input":"Schedule a meeting with Karim at ten.","expect":{"exact":"en"}}
+{"id":"en-039","lang":"en","input":"This function returns an empty array.","expect":{"exact":"en"}}
+{"id":"en-040","lang":"en","input":"Happy birthday, I hope you have a great year.","expect":{"exact":"en"}}
+{"id":"bn-001","lang":"bn","input":"আমি আজ অফিসে যেতে পারব না।","expect":{"exact":"bn"}}
+{"id":"bn-002","lang":"bn","input":"তুমি কি দুপুরের খাবার খেয়েছ?","expect":{"exact":"bn"}}
+{"id":"bn-003","lang":"bn","input":"আগামীকাল সকালে আমাকে মনে করিয়ে দিও।","expect":{"exact":"bn"}}
+{"id":"bn-004","lang":"bn","input":"রিপোর্টটা দিন শেষ হওয়ার আগে পাঠাও।","expect":{"exact":"bn"}}
+{"id":"bn-005","lang":"bn","input":"আজ ঢাকায় খুব গরম পড়েছে।","expect":{"exact":"bn"}}
+{"id":"bn-006","lang":"bn","input":"আমার ফোন নম্বর ০১৭১২৩৪৫৬৭৮।","expect":{"exact":"bn"}}
+{"id":"bn-007","lang":"bn","input":"সভাটা বৃহস্পতিবার বিকেলে হবে।","expect":{"exact":"bn"}}
+{"id":"bn-008","lang":"bn","input":"আপনি কেমন আছেন?","expect":{"exact":"bn"}}
+{"id":"bn-009","lang":"bn","input":"আমি পাঁচ মিনিট দেরি করব।","expect":{"exact":"bn"}}
+{"id":"bn-010","lang":"bn","input":"বিদ্যুৎ বিল কালকের মধ্যে দিতে হবে।","expect":{"exact":"bn"}}
+{"id":"bn-011","lang":"bn","input":"ফোল্ডারটা খুলে নতুন ফাইলগুলো দেখাও।","expect":{"exact":"bn"}}
+{"id":"bn-012","lang":"bn","input":"আমার মনে হয় আগামী সপ্তাহে কাজটা শেষ হবে।","expect":{"exact":"bn"}}
+{"id":"bn-013","lang":"bn","input":"ট্রেন কয়টায় ছাড়বে?","expect":{"exact":"bn"}}
+{"id":"bn-014","lang":"bn","input":"সাহায্য করার জন্য ধন্যবাদ।","expect":{"exact":"bn"}}
+{"id":"bn-015","lang":"bn","input":"মোট খরচ হয়েছে চার হাজার পাঁচশ টাকা।","expect":{"exact":"bn"}}
+{"id":"bn-016","lang":"bn","input":"গানের আওয়াজটা একটু কমাও।","expect":{"exact":"bn"}}
+{"id":"bn-017","lang":"bn","input":"রহিম চট্টগ্রাম থেকে আমাদের সাথে যোগ দেবে।","expect":{"exact":"bn"}}
+{"id":"bn-018","lang":"bn","input":"দ্বিতীয় অনুচ্ছেদটা মুছে আবার লেখো।","expect":{"exact":"bn"}}
+{"id":"bn-019","lang":"bn","input":"পার্সেলটা এখনও হাতে পাইনি।","expect":{"exact":"bn"}}
+{"id":"bn-020","lang":"bn","input":"হ্যাঁ।","expect":{"exact":"bn"}}
+{"id":"bn-021","lang":"bn","input":"না, আজ নয়।","expect":{"exact":"bn"}}
+{"id":"bn-022","lang":"bn","input":"সবাইকে শুভ সকাল।","expect":{"exact":"bn"}}
+{"id":"bn-023","lang":"bn","input":"এখনই পাঠিয়ে দাও।","expect":{"exact":"bn"}}
+{"id":"bn-024","lang":"bn","input":"তালিকায় দুধ, ডিম আর পাউরুটি যোগ করো।","expect":{"exact":"bn"}}
+{"id":"bn-025","lang":"bn","input":"মার্চের পনেরো তারিখ শেষ দিন।","expect":{"exact":"bn"}}
+{"id":"bn-026","lang":"bn","input":"এই বিষয়ে পরে কথা বলি?","expect":{"exact":"bn"}}
+{"id":"bn-027","lang":"bn","input":"উনি একটা ব্যাংকে হিসাবরক্ষকের কাজ করেন।","expect":{"exact":"bn"}}
+{"id":"bn-028","lang":"bn","input":"শিরোনামটা বড় করে মাঝখানে রাখো।","expect":{"exact":"bn"}}
+{"id":"bn-029","lang":"bn","input":"আমি আবার পাসওয়ার্ড ভুলে গেছি।","expect":{"exact":"bn"}}
+{"id":"bn-030","lang":"bn","input":"করিমের সাথে দশটায় বৈঠক ঠিক করো।","expect":{"exact":"bn"}}
+{"id":"bn-031","lang":"bn","input":"বৃষ্টি হলে আমরা বাইরে যাব না।","expect":{"exact":"bn"}}
+{"id":"bn-032","lang":"bn","input":"ছোট করে একটা উত্তর লেখো যে আমি রাজি।","expect":{"exact":"bn"}}
+{"id":"bn-033","lang":"bn","input":"তোমার সময় হলে আমার লেখাটা একটু দেখে দিও।","expect":{"exact":"bn"}}
+{"id":"bn-034","lang":"bn","input":"বাজার থেকে দুই কেজি চাল আনতে হবে।","expect":{"exact":"bn"}}
+{"id":"bn-035","lang":"bn","input":"মা বলেছেন রাতে তাড়াতাড়ি ফিরতে।","expect":{"exact":"bn"}}
+{"id":"bn-036","lang":"bn","input":"গতকালের হিসাবটা মেলেনি।","expect":{"exact":"bn"}}
+{"id":"bn-037","lang":"bn","input":"ডাক্তারের সাথে শনিবার দেখা করব।","expect":{"exact":"bn"}}
+{"id":"bn-038","lang":"bn","input":"নতুন বাড়িতে আমরা খুব ভালো আছি।","expect":{"exact":"bn"}}
+{"id":"bn-039","lang":"bn","input":"বইটা টেবিলের উপর রেখে এসেছি।","expect":{"exact":"bn"}}
+{"id":"bn-040","lang":"bn","input":"জন্মদিনের অনেক শুভেচ্ছা।","expect":{"exact":"bn"}}
+{"id":"mixed-001","lang":"mixed","input":"আজকের meeting টা cancel করো।","expect":{"exact":"mixed"}}
+{"id":"mixed-002","lang":"mixed","input":"আমাকে report টা email করে দাও।","expect":{"exact":"mixed"}}
+{"id":"mixed-003","lang":"mixed","input":"ফাইলটা download করে folder এ রাখো।","expect":{"exact":"mixed"}}
+{"id":"mixed-004","lang":"mixed","input":"কালকের deadline টা কি extend করা যাবে?","expect":{"exact":"mixed"}}
+{"id":"mixed-005","lang":"mixed","input":"তুমি কি pull request টা review করেছ?","expect":{"exact":"mixed"}}
+{"id":"mixed-006","lang":"mixed","input":"আমার internet connection খুব slow।","expect":{"exact":"mixed"}}
+{"id":"mixed-007","lang":"mixed","input":"Please বলো যে I am on the way, একটু দেরি হবে।","expect":{"exact":"mixed"}}
+{"id":"mixed-008","lang":"mixed","input":"server টা restart দিলে problem টা চলে যাবে।","expect":{"exact":"mixed"}}
+{"id":"mixed-009","lang":"mixed","input":"Client বলেছে demo টা Friday তে দিতে।","expect":{"exact":"mixed"}}
+{"id":"mixed-010","lang":"mixed","input":"ঠিক আছে, see you tomorrow.","expect":{"exact":"mixed"}}
+{"id":"mixed-011","lang":"mixed","input":"I will call you, চিন্তা করো না।","expect":{"exact":"mixed"}}
+{"id":"mixed-012","lang":"mixed","input":"The food was দারুণ, we should go again.","expect":{"exact":"mixed"}}
+{"id":"mixed-013","lang":"mixed","input":"Can you send me the file? খুব দরকার।","expect":{"exact":"mixed"}}
+{"id":"mixed-014","lang":"mixed","input":"Let's finish this today, কাল ছুটি।","expect":{"exact":"mixed"}}
+{"id":"mixed-015","lang":"mixed","input":"আমি login করতে পারছি না।","expect":{"exact":"mixed"}}
+{"id":"mixed-016","lang":"mixed","input":"এই function টা একটা empty array return করে।","expect":{"exact":"mixed"}}
+{"id":"mixed-017","lang":"mixed","input":"প্লিজ মিটিংটা রিশিডিউল করে দাও।","expect":{"exact":"mixed"}}
+{"id":"mixed-018","lang":"mixed","input":"অফিসের ওয়াইফাই পাসওয়ার্ডটা চেঞ্জ করতে হবে।","expect":{"exact":"mixed"}}
+{"id":"mixed-019","lang":"mixed","input":"ল্যাপটপের চার্জার আনতে ভুলে গেছি, so I will leave early.","expect":{"exact":"mixed"}}
+{"id":"mixed-020","lang":"mixed","input":"প্রেজেন্টেশনের স্লাইডগুলো আপডেট করে দিও।","expect":{"exact":"mixed"}}
