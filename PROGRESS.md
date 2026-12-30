@@ -6,10 +6,10 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 ## Summary
 <!-- summary:start -->
-- Features: **20 / 94** done `██░░░░░░░░`
+- Features: **21 / 94** done `██░░░░░░░░`
 - Phases: **3 / 13** done (all features done and gate passed)
-- In progress: `P03-F05`
-- Next: `P03-F05` Insert service (paste, type, clipboard)
+- In progress: none
+- Next: `P03-F06` Dictation pipeline
 - Open bugs: **10** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
 
@@ -26,7 +26,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 | 00 | [Scaffold and design system](docs/phases/phase-00-scaffold-design-system/README.md) | M1 | 5/5 | passed | done |
 | 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 6/6 | passed | done |
 | 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 5/5 | passed | done |
-| 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 4/8 | pending | in progress |
+| 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 5/8 | pending | in progress |
 | 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 0/6 | pending | not started |
 | 05 | [Smart writing](docs/phases/phase-05-smart-writing/README.md) | M1 | 0/9 | pending | not started |
 | 06 | [Launcher and confirmation system](docs/phases/phase-06-launcher-confirmation/README.md) | M1 | 0/7 | pending | not started |
@@ -71,7 +71,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 - [x] `P03-F02` [Gemini speech provider](docs/phases/phase-03-dictation-core/F02-gemini-provider.md) · 3/3
 - [x] `P03-F03` [Deepgram and OpenAI providers](docs/phases/phase-03-dictation-core/F03-deepgram-openai-providers.md) · 2/2
 - [x] `P03-F04` [Language detection (English and Bangla)](docs/phases/phase-03-dictation-core/F04-language-detection.md) · 3/3
-- [ ] `P03-F05` [Insert service (paste, type, clipboard)](docs/phases/phase-03-dictation-core/F05-insert-service.md) · 1/3 · in progress
+- [x] `P03-F05` [Insert service (paste, type, clipboard)](docs/phases/phase-03-dictation-core/F05-insert-service.md) · 3/3
 - [ ] `P03-F06` [Dictation pipeline](docs/phases/phase-03-dictation-core/F06-dictation-pipeline.md) · 0/3
 - [ ] `P03-F07` [Dictation history and page](docs/phases/phase-03-dictation-core/F07-dictation-history.md) · 0/3
 - [ ] `P03-F08` [Usage recording](docs/phases/phase-03-dictation-core/F08-usage-recording.md) · 0/2
@@ -196,6 +196,7 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-30 · P03-F03 marked done by the user before its live test clip and EV-01; both are on the phase 03 gate checklist · the user records the clips later · P03-F03
 - 2026-12-30 · Language is read from the transcript's script when the provider names none, not asked of a text model · instant, offline, free · P03-F04
 - 2026-12-30 · Before returning focus Kothon sends a mouse move of zero, and if Windows still refuses the text is only copied · Windows limits which process may change the front window · P03-F05
+- 2026-12-30 · P03-F05 marked done by the user before its five-app and elevated-window checks; both are on the phase 03 gate checklist · they need the P03-F06 pipeline · P03-F05
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.
