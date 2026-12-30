@@ -2,7 +2,7 @@
 id: P03-F05
 title: Insert service (paste, type, clipboard)
 phase: "03"
-status: todo
+status: in-progress
 depends: [P02-F01]
 ---
 
@@ -19,9 +19,16 @@ depends: [P02-F01]
 
 ## Acceptance criteria
 - [ ] Bangla and emoji text pastes correctly in Notepad, Word, Chrome, VS Code and Teams or Slack.
-- [ ] The old clipboard is restored in paste mode.
+- [x] The old clipboard is restored in paste mode.
 - [ ] An elevated window gets the clipboard fallback and a message.
 
 ## Tests
 - Insert service tests with a fake clipboard and fake `SendInput`.
 - Bangla and emoji round trip.
+
+## Notes
+- Code is in `src/main/insert/`. `insert()` takes the text, the mode (`paste`, `clipboard`, `both`) and the remembered window, and returns whether it pasted or only copied, with a reason. No package was added.
+- Restore covers every format Electron can read, checked on the real clipboard with text, HTML, an image and a copied file. If the user copies something during the paste, that is kept.
+- The text is only copied when the target is elevated, focus cannot return, a modifier key stays down, or `SendInput` is refused. The messages are `INSERT_MESSAGES`. P03-F06 connects the service to the pipeline, shows the message in the overlay and adds the output mode setting.
+- `tests/e2e/insert.spec.ts` pastes for real into Kothon's window while a second process has the focus. It failed once in 14 runs with the final test code and the cause was not captured.
+- Elevation detection was checked on Kothon's own process (no) and the System process (yes), not yet on an elevated window.

@@ -1,8 +1,10 @@
 import { join } from 'node:path'
 import { APP_NAME, DEBUG_LOG_ARG } from '@shared/constants'
-import type { Settings, SettingsPatch } from '@shared/schemas'
+import type { OutputMode, Settings, SettingsPatch } from '@shared/schemas'
 import {
   app,
+  clipboard,
+  ClipboardItem,
   dialog,
   globalShortcut,
   ipcMain,
@@ -20,6 +22,9 @@ import { openDatabase } from './db/client'
 import { createSettingsRepo, type SettingsRepo } from './db/repos/settings'
 import { saveDebugRecording } from './debug-recording'
 import { createHotkeyService, HOOK_FAILED_MESSAGE, hotkeyConflictMessage } from './hotkey'
+import { createClipboard } from './insert/clipboard'
+import { createInserter } from './insert/insert'
+import { inputTarget } from './insert/target'
 import { createKeyHook } from './key-hook'
 import { registerIpcHandlers } from './ipc-handlers'
 import { createLifecycle } from './lifecycle'
@@ -62,6 +67,11 @@ const overlay = createOverlay({
 
 const recording = createRecording({ overlay, foregroundWindow: foregroundWindowHandle })
 const { dictation } = recording
+const inserter = createInserter({
+  clipboard: createClipboard({ clipboard, Item: ClipboardItem }),
+  target: inputTarget,
+  log,
+})
 
 const warn = (message: string) =>
   void dialog.showMessageBox({ type: 'warning', title: APP_NAME, message })
@@ -166,6 +176,8 @@ lifecycle.start(process.argv, () => {
           targetWindow: recording.targetWindow,
           recordedBytes: () => recording.lastRecording()?.byteLength ?? 0,
           saveRecording,
+          insert: (text: string, mode: OutputMode, window: string) =>
+            inserter.insert({ text, mode, targetWindow: BigInt(window) }),
         },
       })
     }

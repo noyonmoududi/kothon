@@ -49,3 +49,7 @@ export const DEFAULT_SETTINGS: Settings = {
   deepgramSttModel: DEFAULT_DEEPGRAM_STT_MODEL,
   openaiSttModel: DEFAULT_OPENAI_STT_MODEL,
 }
+
+/** Paste at the cursor, only copy, or paste and leave the text on the clipboard. */
+export const outputModeSchema = z.enum(['paste', 'clipboard', 'both'])
+export type OutputMode = z.infer<typeof outputModeSchema>

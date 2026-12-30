@@ -18,7 +18,7 @@ Milestone: M1 · Depends on: 02
 - [x] [P03-F02 Gemini speech provider](F02-gemini-provider.md) · 3/3
 - [x] [P03-F03 Deepgram and OpenAI providers](F03-deepgram-openai-providers.md) · 2/2
 - [x] [P03-F04 Language detection (English and Bangla)](F04-language-detection.md) · 3/3
-- [ ] [P03-F05 Insert service (paste, type, clipboard)](F05-insert-service.md) · 0/3
+- [ ] [P03-F05 Insert service (paste, type, clipboard)](F05-insert-service.md) · 1/3
 - [ ] [P03-F06 Dictation pipeline](F06-dictation-pipeline.md) · 0/3
 - [ ] [P03-F07 Dictation history and page](F07-dictation-history.md) · 0/3
 - [ ] [P03-F08 Usage recording](F08-usage-recording.md) · 0/2
@@ -40,3 +40,7 @@ Milestone: M1 · Depends on: 02
   1. Add `DEEPGRAM_API_KEY=<your key>` and `OPENAI_API_KEY=<your key>` to `.env`.
   2. Run `/ai-eval EV-01` once with `EV01_PROVIDER=deepgram` and once with `EV01_PROVIDER=openai` set.
   3. Both return correct English text for a clean clip, and Deepgram also returns correct Bangla. This is the check behind the first box in F03.
+- P03-F05, five apps and an elevated window (needs P03-F06):
+  1. Dictate a Bangla sentence into Notepad, Word, Chrome, VS Code and Teams or Slack. The text must be complete, with correct conjuncts. For emoji, dictate or use a text that contains one.
+  2. Copy a picture first, dictate, then press Ctrl+V in Paint: the picture must still be there.
+  3. Open Command Prompt with "Run as administrator" and dictate into it. Nothing is typed, the overlay says the text is copied, and Ctrl+V pastes it.

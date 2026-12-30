@@ -51,3 +51,18 @@ export const DEFAULT_OPENAI_STT_MODEL = 'gpt-transcribe'
 export const OPENAI_API_URL = 'https://api.openai.com/v1'
 /** The transcription endpoint refuses larger files. */
 export const OPENAI_MAX_BYTES = 25 * 1024 * 1024
+
+/** How long a window gets to come back to the front before the text is only copied. */
+export const FOCUS_TIMEOUT_MS = 500
+/** How long to wait for the hotkey's modifiers to be let go, or Ctrl+V becomes another shortcut. */
+export const KEY_RELEASE_TIMEOUT_MS = 1000
+/** The target reads the clipboard after Ctrl+V arrives, so the old content waits this long. */
+export const CLIPBOARD_RESTORE_DELAY_MS = 500
+
+/** Why the text was left on the clipboard instead of being pasted. */
+export const INSERT_MESSAGES = {
+  elevated: 'That window runs as administrator. The text is copied: press Ctrl+V.',
+  focus: 'Could not return to your window. The text is copied: press Ctrl+V.',
+  keys: 'A modifier key is still down. The text is copied: press Ctrl+V.',
+  blocked: 'Windows blocked the paste. The text is copied: press Ctrl+V.',
+} as const
