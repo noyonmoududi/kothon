@@ -16,6 +16,7 @@ function setup() {
       overlayContents: () => undefined,
       completeRecording: vi.fn(),
       failRecording: vi.fn(),
+      overlayAction: vi.fn(),
     },
   )
   return (name: string, payload: unknown) =>

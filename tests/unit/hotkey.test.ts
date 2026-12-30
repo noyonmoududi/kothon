@@ -58,7 +58,12 @@ describe('hotkey service', () => {
   })
 
   it('drives the state machine from key presses', () => {
-    const dictation = createDictation({ start: vi.fn(), stop: vi.fn(), cancel: vi.fn() })
+    const dictation = createDictation({
+      start: vi.fn(),
+      stop: vi.fn(),
+      cancel: vi.fn(),
+      busy: vi.fn(),
+    })
     const { shortcut, service } = build({ onPress: dictation.press })
     service.apply(toggle('Control+Shift+Space'))
 

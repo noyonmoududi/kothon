@@ -26,6 +26,33 @@ export const STT_TIMEOUT_MS = 15_000
 /** How long to wait for the audio after asking the overlay to stop. */
 export const RECORDING_TIMEOUT_MS = 10_000
 
+/** How long the failed audio is kept, with the Retry button on screen. */
+export const OVERLAY_RETRY_MS = 30_000
+
+/** Provider ids as the user reads them. */
+export const PROVIDER_NAMES: Record<string, string> = {
+  gemini: 'Gemini',
+  deepgram: 'Deepgram',
+  openai: 'OpenAI',
+}
+
+export const DICTATION_MESSAGES = {
+  busy: 'Still working on the last one.',
+  noSpeech: 'No speech was heard.',
+  copied: 'Copied to the clipboard.',
+  clipboard: 'The clipboard could not be written. The text is in your history.',
+  noKey: 'No speech provider has an API key.',
+  noProvider: 'No speech provider supports the chosen language.',
+  failed: {
+    timeout: 'The speech service took too long. Check your internet connection.',
+    auth: 'The speech service refused the API key.',
+    rate_limit: 'The speech service limit is reached. Try again later.',
+    unsupported: 'The speech service could not handle this recording.',
+    cancelled: 'Cancelled.',
+    unknown: 'Speech to text failed. Check your internet connection and try again.',
+  },
+}
+
 export const RECORDING_MESSAGES = {
   'permission-denied':
     'Microphone access is blocked. Allow it in Windows Settings, Privacy & security, Microphone.',

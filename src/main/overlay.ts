@@ -1,4 +1,9 @@
-import { OVERLAY_DONE_MS, OVERLAY_ERROR_MS, OVERLAY_SIZE } from '@shared/constants'
+import {
+  OVERLAY_DONE_MS,
+  OVERLAY_ERROR_MS,
+  OVERLAY_RETRY_MS,
+  OVERLAY_SIZE,
+} from '@shared/constants'
 import { events } from '@shared/ipc'
 import type { OverlayView } from '@shared/overlay'
 import type { RecorderCommand } from '@shared/recorder'
@@ -75,7 +80,9 @@ export function createOverlay({ createWindow, screen }: OverlayDeps) {
       }
       send(view)
       if (view.state === 'done' || view.state === 'error') {
-        hideTimer = setTimeout(hide, view.state === 'done' ? OVERLAY_DONE_MS : OVERLAY_ERROR_MS)
+        const short = view.state === 'done' && !view.notice
+        const duration = view.retry ? OVERLAY_RETRY_MS : short ? OVERLAY_DONE_MS : OVERLAY_ERROR_MS
+        hideTimer = setTimeout(hide, duration)
       }
     },
 

@@ -16,6 +16,10 @@ export const windowBoundsSchema = z.strictObject({
 
 export type WindowBounds = z.infer<typeof windowBoundsSchema>
 
+/** Paste at the cursor, only copy, or paste and leave the text on the clipboard. */
+export const outputModeSchema = z.enum(['paste', 'clipboard', 'both'])
+export type OutputMode = z.infer<typeof outputModeSchema>
+
 /** Every stored setting. Defaults live apart so a partial update never fills them in. */
 export const settingsSchema = z.strictObject({
   theme: z.enum(['system', 'light', 'dark']),
@@ -28,6 +32,7 @@ export const settingsSchema = z.strictObject({
   geminiSttModel: z.string().min(1),
   deepgramSttModel: z.string().min(1),
   openaiSttModel: z.string().min(1),
+  outputMode: outputModeSchema,
 })
 
 export const settingsPatchSchema = settingsSchema.partial()
@@ -48,8 +53,5 @@ export const DEFAULT_SETTINGS: Settings = {
   geminiSttModel: DEFAULT_GEMINI_STT_MODEL,
   deepgramSttModel: DEFAULT_DEEPGRAM_STT_MODEL,
   openaiSttModel: DEFAULT_OPENAI_STT_MODEL,
+  outputMode: 'paste',
 }
-
-/** Paste at the cursor, only copy, or paste and leave the text on the clipboard. */
-export const outputModeSchema = z.enum(['paste', 'clipboard', 'both'])
-export type OutputMode = z.infer<typeof outputModeSchema>

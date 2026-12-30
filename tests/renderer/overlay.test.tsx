@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { OverlayView } from '@shared/overlay'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -52,5 +52,24 @@ describe('overlay status', () => {
     analyser = {} as AnalyserNode
     rerender(<Overlay />)
     expect(screen.getByRole('status').textContent).toBe('Listening')
+  })
+})
+
+describe('overlay buttons', () => {
+  it('offers Cancel while processing and Retry after a failure', () => {
+    const overlayAction = vi.fn()
+    Object.assign(window.kothon, { overlayAction })
+    render(<Overlay />)
+
+    act(() => send({ state: 'processing' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    act(() => send({ state: 'error', message: 'Failed.', retry: true, provider: 'Gemini' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+
+    expect(overlayAction.mock.calls).toEqual([['cancel'], ['retry'], ['cancel']])
+    expect(screen.getByText('Gemini')).toBeTruthy()
+    act(() => send({ state: 'done' }))
+    expect(screen.queryByRole('button')).toBeNull()
   })
 })

@@ -2,7 +2,7 @@
 id: P03-F06
 title: Dictation pipeline
 phase: "03"
-status: todo
+status: in-progress
 depends: [P03-F01, P03-F02, P03-F04, P03-F05]
 ---
 
@@ -22,9 +22,17 @@ depends: [P03-F01, P03-F02, P03-F04, P03-F05]
 
 ## Acceptance criteria
 - [ ] Speaking in any app inserts text within a few seconds on a normal connection.
-- [ ] Retry works after a forced failure.
-- [ ] Cancel stops processing and inserts nothing.
+- [x] Retry works after a forced failure.
+- [x] Cancel stops processing and inserts nothing.
 
 ## Tests
 - Pipeline tests with mock providers and a fake insert service.
 - E2E smoke test of the full flow with the mock provider.
+
+## Notes
+- `src/main/pipeline.ts` runs one dictation and never throws. `recording.ts` owns cancel, the single Retry and the start from the tray. No new packages.
+- The overlay has Cancel while processing, and Retry and Dismiss after every provider failed. The audio is kept for 30 s.
+- Keys come from `.env` when run from source (`providers/speech.ts`), in the order Gemini, Deepgram, OpenAI. An installed app has no key until P04.
+- `outputMode` is a setting (default `paste`), with no control yet.
+- E2E builds use a mock provider and paste only into Kothon's own windows.
+- The first box needs a real key and microphone: see the phase README.

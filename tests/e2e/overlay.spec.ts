@@ -70,7 +70,8 @@ test('the overlay shows bottom center, quickly, without taking focus', async () 
     // Long enough not to count as an accidental tap.
     await new Promise((resolve) => setTimeout(resolve, 500))
     pressHotkey()
-    await expect(overlay.getByRole('status')).toHaveText('Done')
+    // The mock provider hears nothing here, so nothing is pasted anywhere.
+    await expect(overlay.getByRole('status')).toHaveText('Error. No speech was heard.')
   } finally {
     await kothon.close()
   }

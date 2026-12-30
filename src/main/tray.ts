@@ -18,6 +18,7 @@ interface TrayActions {
   open: () => void
   openSettings: () => void
   togglePause: () => void
+  startListening: () => void
   quit: () => void
   /** Development builds only. */
   saveRecording?: () => void
@@ -29,8 +30,8 @@ export function buildTrayMenu(
 ): MenuItemConstructorOptions[] {
   return [
     { label: TEXT.open, click: actions.open },
-    // TODO(P03-F03): enable once there is something to listen with.
-    { label: TEXT.listen, enabled: false },
+    // Off while paused, as no key would be there to stop it.
+    { label: TEXT.listen, enabled: !paused, click: actions.startListening },
     // TODO(P05-F01): fill with the modes.
     { label: TEXT.mode, enabled: false, submenu: [] },
     { label: paused ? TEXT.resume : TEXT.pause, click: actions.togglePause },
@@ -51,6 +52,7 @@ export interface TrayDeps {
   open: () => void
   openSettings: () => void
   onPauseChange: (paused: boolean) => void
+  startListening: () => void
   quit: () => void
   saveRecording?: () => void
 }
@@ -69,6 +71,7 @@ export function createTrayController(deps: TrayDeps) {
       {
         open: deps.open,
         openSettings: deps.openSettings,
+        startListening: deps.startListening,
         togglePause: () => {
           paused = !paused
           deps.onPauseChange(paused)

@@ -33,9 +33,13 @@ import { createMainWindow } from './main-window'
 import { allowOnlyMicrophone } from './media-permissions'
 import { createOverlay } from './overlay'
 import { createOverlayWindow } from './overlay-window'
+import { createPipeline } from './pipeline'
+import { createMockProvider, type MockBehavior } from './providers/mock'
+import { createRegistry } from './providers/registry'
+import { createSpeechChain } from './providers/speech'
 import { createRecording } from './recording'
 import { createTrayController } from './tray'
-import { foregroundWindowHandle, isKeyDown } from './user32'
+import { foregroundWindowHandle, isKeyDown, windowProcessId } from './user32'
 
 const log = configureLogger(electronLog, {
   file: join(app.getPath('userData'), 'logs', 'main.log'),
@@ -65,13 +69,40 @@ const overlay = createOverlay({
   },
 })
 
-const recording = createRecording({ overlay, foregroundWindow: foregroundWindowHandle })
-const { dictation } = recording
 const inserter = createInserter({
   clipboard: createClipboard({ clipboard, Item: ClipboardItem }),
-  target: inputTarget,
+  // E2E builds only paste into Kothon itself, never into the developer's other programs.
+  target:
+    import.meta.env.MODE === 'e2e'
+      ? {
+          ...inputTarget,
+          sendPaste: () =>
+            windowProcessId(foregroundWindowHandle()) === process.pid && inputTarget.sendPaste(),
+        }
+      : inputTarget,
   log,
 })
+
+/** E2E builds never reach a real provider. They hear nothing until a test says otherwise. */
+let mockAnswer: MockBehavior = { text: '' }
+
+function createChain() {
+  if (import.meta.env.MODE !== 'e2e') return createSpeechChain(app, () => settings.get())
+  const mock = createMockProvider({ behavior: () => mockAnswer })
+  const registry = createRegistry([mock])
+  return () => registry.chain([{ id: mock.id, enabled: true, hasKey: true }])
+}
+
+const pipeline = createPipeline({
+  chain: createChain(),
+  getSettings: () => settings.get(),
+  inserter,
+  // TODO(P03-F07): keep the history.
+  save: () => {},
+  log,
+})
+const recording = createRecording({ overlay, foregroundWindow: foregroundWindowHandle, pipeline })
+const { dictation } = recording
 
 const warn = (message: string) =>
   void dialog.showMessageBox({ type: 'warning', title: APP_NAME, message })
@@ -148,6 +179,7 @@ function createTray(): void {
       hotkey.setPaused(paused)
       if (paused) dictation.cancel()
     },
+    startListening: recording.startListening,
     quit: () => app.quit(),
     ...(!app.isPackaged && { saveRecording: () => void saveRecordingFromTray() }),
   })
@@ -176,6 +208,14 @@ lifecycle.start(process.argv, () => {
           targetWindow: recording.targetWindow,
           recordedBytes: () => recording.lastRecording()?.byteLength ?? 0,
           saveRecording,
+          /** Takes the keyboard for a Kothon window and says whether Windows allowed it. */
+          focus: (window: string) => {
+            inputTarget.focusWindow(BigInt(window))
+            return foregroundWindowHandle() === BigInt(window)
+          },
+          answer: (behavior: MockBehavior) => {
+            mockAnswer = behavior
+          },
           insert: (text: string, mode: OutputMode, window: string) =>
             inserter.insert({ text, mode, targetWindow: BigInt(window) }),
         },
@@ -187,6 +227,7 @@ lifecycle.start(process.argv, () => {
       overlayContents: overlay.webContents,
       completeRecording: recording.complete,
       failRecording: recording.failed,
+      overlayAction: (action) => (action === 'retry' ? recording.retry() : recording.cancel()),
     })
     return true
   } catch (error) {

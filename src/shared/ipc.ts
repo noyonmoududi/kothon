@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { overlayViewSchema, type OverlayView } from './overlay'
+import {
+  overlayActionSchema,
+  overlayViewSchema,
+  type OverlayAction,
+  type OverlayView,
+} from './overlay'
 import {
   recorderCommandSchema,
   recordingCompleteSchema,
@@ -47,6 +52,7 @@ export const channels = {
     z.strictObject({}),
   ),
   recordingFailed: defineChannel('recording:failed', recordingFailedSchema, z.strictObject({})),
+  overlayAction: defineChannel('overlay:action', overlayActionSchema, z.strictObject({})),
 }
 
 /** Messages main pushes to a renderer. */
@@ -63,6 +69,7 @@ export interface KothonApi {
   failRecording(
     request: z.input<typeof channels.recordingFailed.request>,
   ): Promise<IpcResult<Record<string, never>>>
+  overlayAction(action: OverlayAction): Promise<IpcResult<Record<string, never>>>
   /** Returns the unsubscribe function. */
   onOverlayState(listener: (view: OverlayView) => void): () => void
   onRecorderCommand(listener: (command: RecorderCommand) => void): () => void

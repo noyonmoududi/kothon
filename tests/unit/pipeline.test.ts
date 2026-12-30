@@ -1,0 +1,271 @@
+import { OVERLAY_RETRY_MS } from '@shared/constants'
+import type { OverlayView } from '@shared/overlay'
+import { DEFAULT_SETTINGS, type Settings } from '@shared/schemas'
+import { encodeWav } from '@shared/wav'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Inserter } from '../../src/main/insert/insert'
+import { createPipeline, type DictationRecord } from '../../src/main/pipeline'
+import { createMockProvider, type MockBehavior } from '../../src/main/providers/mock'
+import { createRegistry } from '../../src/main/providers/registry'
+import { lightPunctuation } from '../../src/main/punctuation'
+import { createRecording } from '../../src/main/recording'
+
+const wav = () => encodeWav([new Float32Array(16_000)])
+const flush = () => vi.advanceTimersByTimeAsync(0)
+
+function setup(behaviors: MockBehavior[] = [{ text: 'hello from kothon' }]) {
+  const answers = [...behaviors]
+  const providers = answers.map((_, index) =>
+    createMockProvider({ id: `p${index}`, behavior: () => answers[index]! }),
+  )
+  const registry = createRegistry(providers)
+  const settings: Settings = { ...DEFAULT_SETTINGS }
+  const inserted: string[] = []
+  const insert = vi.fn<Inserter['insert']>(async ({ text }) => {
+    inserted.push(text)
+    return { ok: true, method: 'pasted' }
+  })
+  const saved: DictationRecord[] = []
+  const save = vi.fn((record: DictationRecord) => void saved.push(record))
+  const pipeline = createPipeline({
+    chain: () => registry.chain(providers.map(({ id }) => ({ id, enabled: true, hasKey: true }))),
+    getSettings: () => settings,
+    inserter: { insert },
+    save,
+    log: { warn: vi.fn() },
+  })
+  const overlay = { show: vi.fn(), hide: vi.fn(), record: vi.fn() }
+  const recording = createRecording({ overlay, foregroundWindow: () => 7n, pipeline })
+  let id = 0
+
+  return {
+    answers,
+    providers,
+    settings,
+    insert,
+    inserted,
+    saved,
+    save,
+    overlay,
+    recording,
+    view: () => overlay.show.mock.calls.at(-1)?.[0] as NonNullable<OverlayView>,
+    async dictate() {
+      recording.dictation.press()
+      vi.advanceTimersByTime(1000)
+      recording.dictation.press()
+      recording.complete(++id, wav())
+      await flush()
+    },
+  }
+}
+
+beforeEach(() => vi.useFakeTimers())
+afterEach(() => vi.useRealTimers())
+
+describe('dictation pipeline', () => {
+  it('inserts the punctuated text into the target window and saves it', async () => {
+    const { dictate, insert, saved, view, recording } = setup()
+
+    await dictate()
+
+    expect(insert).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'Hello from kothon.', mode: 'paste', targetWindow: 7n }),
+    )
+    expect(saved).toEqual([
+      {
+        text: 'Hello from kothon.',
+        rawText: 'hello from kothon',
+        lang: 'en',
+        mode: 'dictation',
+        providerId: 'p0',
+        source: 'hotkey',
+      },
+    ])
+    expect(view()).toEqual({
+      state: 'done',
+      message: 'Hello from kothon.',
+      provider: 'p0',
+      language: 'Detected: English',
+    })
+    expect(recording.dictation.state()).toBe('idle')
+  })
+
+  it('names the next provider when the first one fails', async () => {
+    const { dictate, view, inserted } = setup([{ status: 500 }, { text: 'আমি বাংলায় লিখি' }])
+
+    await dictate()
+
+    expect(inserted).toEqual(['আমি বাংলায় লিখি।'])
+    expect(view()).toMatchObject({ provider: 'p1', language: 'Detected: Bangla' })
+  })
+
+  it('passes a fixed language to the providers and claims no detection', async () => {
+    const { dictate, settings, providers, view } = setup()
+    settings.language = 'bn'
+
+    await dictate()
+
+    expect(providers[0]!.calls[0]!.lang).toBe('bn')
+    expect(view().language).toBeUndefined()
+  })
+
+  it('shows why the text was only copied', async () => {
+    const { dictate, insert, view } = setup()
+    insert.mockResolvedValueOnce({ ok: true, method: 'copied', reason: 'elevated' })
+
+    await dictate()
+
+    expect(view()).toMatchObject({ state: 'done', notice: true })
+    expect(view().message).toContain('administrator')
+  })
+
+  it('keeps the text in history when the clipboard fails', async () => {
+    const { dictate, insert, saved, view } = setup()
+    insert.mockResolvedValueOnce({ ok: false, error: 'clipboard' })
+
+    await dictate()
+
+    expect(saved).toHaveLength(1)
+    expect(view().state).toBe('error')
+  })
+
+  it('still inserts when history cannot be written', async () => {
+    const { dictate, save, inserted, view } = setup()
+    save.mockImplementationOnce(() => {
+      throw new Error('disk full')
+    })
+
+    await dictate()
+
+    expect(inserted).toHaveLength(1)
+    expect(view().state).toBe('done')
+  })
+
+  it('inserts and saves nothing when no speech was heard', async () => {
+    const { dictate, insert, save, view } = setup([{ text: '  ' }])
+
+    await dictate()
+
+    expect(insert).not.toHaveBeenCalled()
+    expect(save).not.toHaveBeenCalled()
+    expect(view().message).toBe('No speech was heard.')
+  })
+})
+
+describe('retry', () => {
+  it('sends the same audio again after every provider failed', async () => {
+    const { dictate, answers, providers, inserted, view, recording } = setup([{ status: 500 }])
+
+    await dictate()
+    expect(view()).toMatchObject({ state: 'error', retry: true })
+    expect(inserted).toEqual([])
+
+    answers[0] = { text: 'second time' }
+    recording.retry()
+    await flush()
+
+    expect(providers[0]!.calls[1]!.audio).toEqual(providers[0]!.calls[0]!.audio)
+    expect(inserted).toEqual(['Second time'])
+    expect(view().state).toBe('done')
+  })
+
+  it('is offered only once', async () => {
+    const { dictate, providers, view, recording } = setup([{ status: 500 }])
+    await dictate()
+
+    recording.retry()
+    await flush()
+
+    expect(view().retry).toBeUndefined()
+    recording.retry()
+    expect(providers[0]!.calls).toHaveLength(2)
+  })
+
+  it.each([
+    ['the button has gone', () => vi.advanceTimersByTime(OVERLAY_RETRY_MS)],
+    ['it was dismissed', (recording: { cancel: () => void }) => recording.cancel()],
+  ])('drops the audio once %s', async (_name, drop) => {
+    const { dictate, providers, recording } = setup([{ status: 500 }])
+    await dictate()
+
+    drop(recording)
+    recording.retry()
+
+    expect(providers[0]!.calls).toHaveLength(1)
+  })
+})
+
+describe('cancel while processing', () => {
+  it('stops the provider call and inserts nothing', async () => {
+    const { dictate, providers, insert, save, overlay, recording } = setup(['hang'])
+    await dictate()
+
+    recording.cancel()
+    await flush()
+
+    expect(providers[0]!.calls[0]!.signal.aborted).toBe(true)
+    expect(insert).not.toHaveBeenCalled()
+    expect(save).not.toHaveBeenCalled()
+    expect(overlay.hide).toHaveBeenCalled()
+    expect(recording.dictation.state()).toBe('idle')
+  })
+
+  it('saves nothing when the insert was stopped by the cancel', async () => {
+    const { dictate, insert, save, recording } = setup()
+    insert.mockImplementationOnce(async () => {
+      recording.cancel()
+      return { ok: false, error: 'cancelled' }
+    })
+
+    await dictate()
+
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('answers a second press with a hint', async () => {
+    const { dictate, view, recording } = setup(['hang'])
+    await dictate()
+
+    recording.dictation.press()
+
+    expect(view()).toEqual({ state: 'processing', message: 'Still working on the last one.' })
+  })
+})
+
+describe('start from the tray', () => {
+  it('reads the target window when the user stops', async () => {
+    let front = 0n
+    const run = vi.fn(async () => ({ view: null, canRetry: false }))
+    const recording = createRecording({
+      overlay: { show: vi.fn(), hide: vi.fn(), record: vi.fn() },
+      foregroundWindow: () => front,
+      pipeline: { run },
+    })
+
+    front = 1n
+    recording.startListening()
+    recording.startListening()
+    expect(recording.dictation.state()).toBe('listening')
+    front = 2n
+    vi.advanceTimersByTime(1000)
+    recording.dictation.press()
+
+    expect(recording.targetWindow()).toBe(2n)
+  })
+})
+
+describe('light punctuation', () => {
+  it.each([
+    ['hello world how are you', 'Hello world how are you.'],
+    ['  too   many spaces , here ', 'Too many spaces, here.'],
+    ['already done?', 'Already done?'],
+    ['weather today', 'Weather today'],
+    ['iPhone is in the bag', 'iPhone is in the bag.'],
+    ['আমি বাংলায় লিখি', 'আমি বাংলায় লিখি।'],
+    ['first line\nsecond line', 'First line\nsecond line.'],
+    ['send it to the team 👍', 'Send it to the team 👍'],
+    ['', ''],
+  ])('turns %j into %j', (input, output) => {
+    expect(lightPunctuation(input)).toBe(output)
+  })
+})

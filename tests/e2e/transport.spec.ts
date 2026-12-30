@@ -58,7 +58,7 @@ test('audio reaches main in memory, short taps are dropped and microphone errors
     await expect(overlay.locator('canvas')).toBeVisible()
     await wait(1000)
     pressHotkey()
-    await expect(status).toHaveText('Done')
+    await expect(status).toHaveText('Error. No speech was heard.')
     // At least half a second of 16 kHz 16-bit audio.
     expect(await recordedBytes()).toBeGreaterThan(16_000)
     expect(await wavFiles(kothon.profile)).toEqual([])

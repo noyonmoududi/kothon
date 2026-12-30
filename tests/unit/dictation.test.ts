@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createDictation } from '../../src/main/dictation'
 
 function setup() {
-  const effects = { start: vi.fn(), stop: vi.fn(), cancel: vi.fn() }
+  const effects = { start: vi.fn(), stop: vi.fn(), cancel: vi.fn(), busy: vi.fn() }
   return { effects, dictation: createDictation(effects) }
 }
 
@@ -50,7 +50,7 @@ describe('dictation state machine', () => {
 
 describe('hold and tap timing', () => {
   function timed() {
-    const effects = { start: vi.fn(), stop: vi.fn(), cancel: vi.fn() }
+    const effects = { start: vi.fn(), stop: vi.fn(), cancel: vi.fn(), busy: vi.fn() }
     let time = 0
     const dictation = createDictation(effects, () => time)
     const pressFor = (mode: 'toggle' | 'hold' | 'both', ms: number) => {
@@ -108,5 +108,29 @@ describe('hold and tap timing', () => {
 
     expect(dictation.state()).toBe('listening')
     expect(effects.start).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('a press while processing', () => {
+  it.each(['toggle', 'hold', 'both'] as const)('gives a hint in %s mode', (mode) => {
+    const effects = { start: vi.fn(), stop: vi.fn(), cancel: vi.fn(), busy: vi.fn() }
+    const dictation = createDictation(effects)
+    dictation.press()
+    dictation.press()
+
+    dictation.keyDown(mode)
+
+    expect(effects.busy).toHaveBeenCalledOnce()
+    expect(effects.start).toHaveBeenCalledOnce()
+    expect(dictation.state()).toBe('processing')
+  })
+
+  it('resumes processing only when idle', () => {
+    const effects = { start: vi.fn(), stop: vi.fn(), cancel: vi.fn(), busy: vi.fn() }
+    const dictation = createDictation(effects)
+
+    expect(dictation.resume()).toBe(true)
+    expect(dictation.state()).toBe('processing')
+    expect(dictation.resume()).toBe(false)
   })
 })

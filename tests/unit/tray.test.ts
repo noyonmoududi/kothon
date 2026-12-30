@@ -5,6 +5,7 @@ const actions = () => ({
   open: vi.fn(),
   openSettings: vi.fn(),
   togglePause: vi.fn(),
+  startListening: vi.fn(),
   quit: vi.fn(),
 })
 const click = (item: unknown) => (item as { click: () => void }).click()
@@ -32,12 +33,21 @@ describe('buildTrayMenu', () => {
   it('disables the items that have no feature behind them yet', () => {
     const menu = buildTrayMenu({ paused: false }, actions())
 
-    expect(labelled(menu, 'Start listening').enabled).toBe(false)
     expect(labelled(menu, 'Mode')).toMatchObject({ enabled: false, submenu: [] })
+  })
+
+  it('starts listening, except while the hotkey is paused', () => {
+    expect(labelled(buildTrayMenu({ paused: false }, actions()), 'Start listening').enabled).toBe(
+      true,
+    )
+    expect(labelled(buildTrayMenu({ paused: true }, actions()), 'Start listening').enabled).toBe(
+      false,
+    )
   })
 
   it.each([
     ['Open Kothon', 'open'],
+    ['Start listening', 'startListening'],
     ['Pause hotkey', 'togglePause'],
     ['Settings', 'openSettings'],
     ['Quit', 'quit'],
@@ -78,6 +88,7 @@ describe('createTrayController', () => {
       open: vi.fn(),
       openSettings: vi.fn(),
       onPauseChange: vi.fn(),
+      startListening: vi.fn(),
       quit: vi.fn(),
     }
     const controller = createTrayController({

@@ -10,7 +10,8 @@ export type MockBehavior =
 export interface MockOptions {
   id?: string
   languages?: readonly Language[]
-  behavior?: MockBehavior
+  /** A function is asked on every call. */
+  behavior?: MockBehavior | (() => MockBehavior)
 }
 
 /** A stand-in provider for tests and development. It never touches the network. */
@@ -26,10 +27,11 @@ export function createMockProvider({
     languages,
     async transcribe(audio, mime, { lang, signal }) {
       calls.push({ audio, mime, lang, signal })
-      if (behavior === 'hang') return new Promise<never>(() => {})
-      if ('status' in behavior) throw errorFromStatus(behavior.status)
-      if ('error' in behavior) throw behavior.error
-      return behavior
+      const answer = typeof behavior === 'function' ? behavior() : behavior
+      if (answer === 'hang') return new Promise<never>(() => {})
+      if ('status' in answer) throw errorFromStatus(answer.status)
+      if ('error' in answer) throw answer.error
+      return answer
     },
     async test() {},
   }

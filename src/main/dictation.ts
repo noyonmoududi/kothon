@@ -7,6 +7,8 @@ export interface DictationEffects {
   start: () => void
   stop: () => void
   cancel: () => void
+  /** A new dictation was asked for while the last one is still processing. */
+  busy: () => void
 }
 
 /** One dictation at a time. Events that do not fit the state are ignored. */
@@ -30,6 +32,7 @@ export function createDictation(effects: DictationEffects, now: () => number = D
   function press(): void {
     if (state === 'idle') start()
     else if (state === 'listening') stop()
+    else effects.busy()
   }
 
   function end(): void {
@@ -49,6 +52,7 @@ export function createDictation(effects: DictationEffects, now: () => number = D
       startedAt = state === 'idle' && mode !== 'toggle' ? now() : undefined
       if (mode === 'hold') {
         if (state === 'idle') start()
+        else if (state === 'processing') effects.busy()
       } else press()
     },
 
@@ -60,6 +64,13 @@ export function createDictation(effects: DictationEffects, now: () => number = D
       // In `both`, a short tap leaves the recording running until the next tap.
       else if (mode === 'both' && startedAt !== undefined && now() - startedAt > HOLD_THRESHOLD_MS)
         stop()
+    },
+
+    /** Processing again without a recording, for Retry. False if something else is running. */
+    resume(): boolean {
+      if (state !== 'idle') return false
+      state = 'processing'
+      return true
     },
 
     /** The recording has been handled. */

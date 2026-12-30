@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { saveDebugRecording } from '../../src/main/debug-recording'
+import type { Pipeline } from '../../src/main/pipeline'
 import { createRecording } from '../../src/main/recording'
 import { failureReason } from '../../src/renderer/overlay/recorder'
 
@@ -17,7 +18,13 @@ const wav = (ms: number) => encodeWav([new Float32Array(ms * 16)])
 
 function setup() {
   const overlay = { show: vi.fn(), hide: vi.fn(), record: vi.fn() }
-  const recording = createRecording({ overlay, foregroundWindow: () => 42n })
+  const pipeline = {
+    run: vi.fn<Pipeline['run']>(async ({ note }) => ({
+      view: { state: 'done', ...(note && { message: note }) },
+      canRetry: false,
+    })),
+  }
+  const recording = createRecording({ overlay, foregroundWindow: () => 42n, pipeline })
   const { dictation } = recording
   return {
     overlay,
@@ -25,11 +32,12 @@ function setup() {
     dictation,
     views: () => overlay.show.mock.calls.map(([view]) => view),
     commands: () => overlay.record.mock.calls.map(([command]) => command.type),
-    record(ms: number, heard = ms) {
+    async record(ms: number, heard = ms) {
       dictation.press()
       vi.advanceTimersByTime(ms)
       dictation.press()
       recording.complete(1, wav(heard))
+      await vi.advanceTimersByTimeAsync(0)
     },
   }
 }
@@ -38,10 +46,10 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 describe('recording', () => {
-  it('remembers the foreground window and keeps the audio in memory', () => {
+  it('remembers the foreground window and keeps the audio in memory', async () => {
     const { recording, record, views, dictation, commands } = setup()
 
-    record(1000)
+    await record(1000)
 
     expect(recording.targetWindow()).toBe(42n)
     expect(recording.lastRecording()?.byteLength).toBe(44 + 32_000)
@@ -53,27 +61,27 @@ describe('recording', () => {
   it.each([
     [299, false],
     [300, true],
-  ])('a press of %i ms is used: %s', (ms, used) => {
+  ])('a press of %i ms is used: %s', async (ms, used) => {
     const { recording, record, overlay, dictation } = setup()
 
-    record(ms)
+    await record(ms)
 
     expect(recording.lastRecording() !== undefined).toBe(used)
     expect(overlay.hide).toHaveBeenCalledTimes(used ? 0 : 1)
     expect(dictation.state()).toBe('idle')
   })
 
-  it('keeps a real press even when the microphone opened late, but not silence', () => {
+  it('keeps a real press even when the microphone opened late, but not silence', async () => {
     const late = setup()
-    late.record(400, 150)
+    await late.record(400, 150)
     expect(late.recording.lastRecording()).toBeDefined()
 
     const nothing = setup()
-    nothing.record(400, 0)
+    await nothing.record(400, 0)
     expect(nothing.recording.lastRecording()).toBeUndefined()
   })
 
-  it('stops at 5 minutes and says so', () => {
+  it('stops at 5 minutes and says so', async () => {
     const { recording, dictation, views, commands } = setup()
     dictation.press()
 
@@ -84,6 +92,7 @@ describe('recording', () => {
     expect(commands()).toEqual(['start', 'stop'])
 
     recording.complete(1, wav(1000))
+    await vi.advanceTimersByTimeAsync(0)
     expect(views().at(-1)).toEqual({ state: 'done', message: 'Recording stopped at 5 minutes.' })
   })
 

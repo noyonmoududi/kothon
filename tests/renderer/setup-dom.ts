@@ -21,6 +21,7 @@ export function stubBrowser() {
     onRecorderCommand: vi.fn(() => () => {}),
     completeRecording: vi.fn(),
     failRecording: vi.fn(),
+    overlayAction: vi.fn(),
     ping: vi.fn(),
     getSettings: vi.fn(async () => ({ ok: true as const, data: DEFAULT_SETTINGS })),
     updateSettings: vi.fn(),

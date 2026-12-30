@@ -49,7 +49,7 @@ Renderers run with `contextIsolation: true`, `nodeIntegration: false`, sandbox, 
 src/
   main/
     index.ts  tray.ts  windows.ts  hotkey.ts  scheduler.ts
-    dictation.ts (state machine)  recording.ts  key-hook.ts  overlay.ts  user32.ts
+    dictation.ts (state machine)  recording.ts  pipeline.ts  punctuation.ts  key-hook.ts  overlay.ts  user32.ts
     db/          migrations/*.sql, client.ts, repos/*.ts
     secrets.ts   settings.ts   logger.ts
     audio/       pipeline.ts, wav.ts, ffmpeg.ts

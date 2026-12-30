@@ -19,6 +19,7 @@ test('the renderer is locked down and talks to main only through the preload API
     expect(await page.evaluate(() => Object.keys(window.kothon))).toEqual([
       'completeRecording',
       'failRecording',
+      'overlayAction',
       'onOverlayState',
       'onRecorderCommand',
       'ping',

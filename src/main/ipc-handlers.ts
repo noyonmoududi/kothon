@@ -1,4 +1,5 @@
 import { channels, createHandler, type Channel } from '@shared/ipc'
+import type { OverlayAction } from '@shared/overlay'
 import type { RecordingFailure } from '@shared/recorder'
 import type { Settings, SettingsPatch } from '@shared/schemas'
 import type { IpcMain, WebContents } from 'electron'
@@ -10,6 +11,7 @@ interface Services {
   overlayContents: () => WebContents | undefined
   completeRecording: (id: number, audio: ArrayBuffer) => void
   failRecording: (id: number, reason: RecordingFailure) => void
+  overlayAction: (action: OverlayAction) => void
 }
 
 export function registerIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>, services: Services): void {
@@ -35,6 +37,14 @@ export function registerIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>, services: 
     channels.recordingComplete,
     ({ id, audio }) => {
       services.completeRecording(id, audio)
+      return {}
+    },
+    fromOverlay,
+  )
+  handle(
+    channels.overlayAction,
+    ({ action }) => {
+      services.overlayAction(action)
       return {}
     },
     fromOverlay,

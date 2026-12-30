@@ -1,5 +1,6 @@
 import { Mic } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { useAnalyser } from './recorder-store'
 import { useOverlayView } from './view-store'
 import { Waveform } from './Waveform'
@@ -7,8 +8,12 @@ import { Waveform } from './Waveform'
 const TEXT = {
   starting: 'Starting microphone',
   states: { listening: 'Listening', processing: 'Processing', done: 'Done', error: 'Error' },
-  // TODO(P05-F01): show the active mode, language and provider.
-  chips: ['Dictation', 'Auto', 'Provider'],
+  // TODO(P05-F01): show the active mode.
+  mode: 'Dictation',
+  auto: 'Auto',
+  cancel: 'Cancel',
+  retry: 'Retry',
+  dismiss: 'Dismiss',
 }
 
 export function Overlay() {
@@ -16,6 +21,12 @@ export function Overlay() {
   const analyser = useAnalyser()
   // Speech is only heard once the microphone is open, so do not invite it earlier.
   const starting = view?.state === 'listening' && !analyser
+  const chips = [TEXT.mode, view?.language ?? TEXT.auto, view?.provider]
+  const action = (name: 'retry' | 'cancel', label: string) => (
+    <Button size="sm" variant="outline" onClick={() => void window.kothon.overlayAction(name)}>
+      {label}
+    </Button>
+  )
 
   return (
     <div className="flex h-screen items-end justify-center p-2">
@@ -34,11 +45,14 @@ export function Overlay() {
               {view?.message && <span className="sr-only">. {view.message}</span>}
             </p>
             <div className="ml-auto flex gap-1">
-              {TEXT.chips.map((chip) => (
-                <Badge key={chip} variant="secondary">
-                  {chip}
-                </Badge>
-              ))}
+              {chips.map(
+                (chip) =>
+                  chip && (
+                    <Badge key={chip} variant="secondary">
+                      {chip}
+                    </Badge>
+                  ),
+              )}
             </div>
           </div>
           {view?.state === 'listening' && analyser ? (
@@ -49,6 +63,13 @@ export function Overlay() {
             </p>
           )}
         </div>
+        {view?.state === 'processing' && action('cancel', TEXT.cancel)}
+        {view?.retry && (
+          <>
+            {action('retry', TEXT.retry)}
+            {action('cancel', TEXT.dismiss)}
+          </>
+        )}
       </div>
     </div>
   )

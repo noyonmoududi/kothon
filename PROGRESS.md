@@ -8,7 +8,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 <!-- summary:start -->
 - Features: **21 / 94** done `██░░░░░░░░`
 - Phases: **3 / 13** done (all features done and gate passed)
-- In progress: none
+- In progress: `P03-F06`
 - Next: `P03-F06` Dictation pipeline
 - Open bugs: **10** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
@@ -72,7 +72,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 - [x] `P03-F03` [Deepgram and OpenAI providers](docs/phases/phase-03-dictation-core/F03-deepgram-openai-providers.md) · 2/2
 - [x] `P03-F04` [Language detection (English and Bangla)](docs/phases/phase-03-dictation-core/F04-language-detection.md) · 3/3
 - [x] `P03-F05` [Insert service (paste, type, clipboard)](docs/phases/phase-03-dictation-core/F05-insert-service.md) · 3/3
-- [ ] `P03-F06` [Dictation pipeline](docs/phases/phase-03-dictation-core/F06-dictation-pipeline.md) · 0/3
+- [ ] `P03-F06` [Dictation pipeline](docs/phases/phase-03-dictation-core/F06-dictation-pipeline.md) · 2/3 · in progress
 - [ ] `P03-F07` [Dictation history and page](docs/phases/phase-03-dictation-core/F07-dictation-history.md) · 0/3
 - [ ] `P03-F08` [Usage recording](docs/phases/phase-03-dictation-core/F08-usage-recording.md) · 0/2
 
@@ -197,6 +197,8 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-30 · Language is read from the transcript's script when the provider names none, not asked of a text model · instant, offline, free · P03-F04
 - 2026-12-30 · Before returning focus Kothon sends a mouse move of zero, and if Windows still refuses the text is only copied · Windows limits which process may change the front window · P03-F05
 - 2026-12-30 · P03-F05 marked done by the user before its five-app and elevated-window checks; both are on the phase 03 gate checklist · they need the P03-F06 pipeline · P03-F05
+- 2026-12-30 · P03-F06, F07 and F08 were built in one run at the user's request, so F07 was built while F06 still waits for its live check · the user asked for all three · P03-F06
+- 2026-12-30 · Light punctuation is local: spacing, the first capital, and a closing mark for text of three words or more · no second model call, and short entries such as search terms stay bare · P03-F06
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.
