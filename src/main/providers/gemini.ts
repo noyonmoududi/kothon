@@ -20,9 +20,10 @@ export interface GeminiOptions {
   getModel: () => string
 }
 
-/** The parts of an answer that name a language. Anything else in it is ignored. */
+/** The parts of an answer that name a language or an error. Anything else in it is ignored. */
 const stepsSchema = z.array(
   z.object({
+    error: z.unknown().optional(),
     content: z
       .array(
         z.object({
@@ -32,6 +33,12 @@ const stepsSchema = z.array(
       .optional(),
   }),
 )
+
+/** A finished answer without text means that nothing was said, unless a step failed. */
+function isSilence({ status, steps }: { status: string; steps?: unknown }): boolean {
+  const parsed = stepsSchema.safeParse(steps)
+  return status === 'completed' && parsed.success && !parsed.data.some((step) => step.error)
+}
 
 /** Set only when every segment is in the same supported language. */
 function detectedLanguage(steps: unknown): Language | undefined {
@@ -98,8 +105,7 @@ export function createGeminiProvider({ getApiKey, getModel }: GeminiOptions): ST
           { maxRetries: 0, signal },
         )
         const text = interaction.output_text?.trim() ?? ''
-        // A completed answer without text means that nothing was said.
-        if (!text && interaction.status !== 'completed')
+        if (!text && !isSilence(interaction))
           throw new ProviderError('unknown', 'Gemini returned no text')
         const detected = detectedLanguage(interaction.steps)
         return { text, ...(detected && { lang: detected }) }

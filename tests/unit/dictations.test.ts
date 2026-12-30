@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { openDatabase } from '../../src/main/db/client'
+import { migrations, openDatabase } from '../../src/main/db/client'
 import { createDictationsRepo } from '../../src/main/db/repos/dictations'
 import type { NewDictation } from '../../src/shared/history'
 
@@ -59,6 +59,15 @@ describe('dictation history', () => {
     expect(found('\\')).toEqual(['back\\slash'])
     expect(found('লেখা')).toEqual(['বাংলা লেখা'])
     expect(found('missing')).toEqual([])
+  })
+
+  it('BUG-029 normalizes the text of rows saved by an older version', () => {
+    const { db, repo } = open()
+    repo.add(record('x'))
+    db.prepare('UPDATE dictations SET text = ?').run('\u09DC \u09DD \u09DF')
+    db.exec(migrations[3]!)
+
+    expect(repo.get(1)?.text).toBe('\u09DC \u09DD \u09DF'.normalize('NFC'))
   })
 
   it('survives a restart', () => {

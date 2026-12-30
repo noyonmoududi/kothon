@@ -1,4 +1,4 @@
-/** Regression tests for the phase 03 bugs in docs/BUGS.md. */
+/** Regression tests for the phase 03 bugs in docs/BUGS.md. `it.fails` marks one still open. */
 import { DICTATION_MESSAGES } from '@shared/constants'
 import type { OverlayView } from '@shared/overlay'
 import { DEFAULT_SETTINGS, type Settings } from '@shared/schemas'
@@ -246,4 +246,152 @@ describe('history search', () => {
       db.close()
     }
   })
+})
+
+/** An inserter on a one-value clipboard. `onWrite` runs once the dictated text is on it. */
+function afterWrite(onWrite: (world: { cancel: () => void; holdKey: () => void }) => void) {
+  const controller = new AbortController()
+  let content = 'old'
+  let held = false
+  const pasted: string[] = []
+  const inserter = createInserter({
+    clipboard: {
+      readText: async () => content,
+      writeText: async (value) => {
+        content = value
+        onWrite({ cancel: () => controller.abort(), holdKey: () => void (held = true) })
+      },
+      save: async () => {
+        const old = content
+        return async () => void (content = old)
+      },
+    },
+    target: {
+      foregroundWindow: () => APP,
+      focusWindow: () => {},
+      isElevated: () => false,
+      modifierHeld: () => held,
+      sendPaste: () => {
+        pasted.push(content)
+        return true
+      },
+    },
+    log: { warn: vi.fn() },
+    // While the key is down the user copies something, then lets go.
+    delay: async () => {
+      if (!held) return
+      content = 'copied by the user'
+      held = false
+    },
+  })
+  const insert = (mode: 'paste' | 'both') =>
+    inserter.insert({ text: 'dictated', mode, targetWindow: APP, signal: controller.signal })
+  return { insert, pasted, content: () => content }
+}
+
+describe('paste after the clipboard was written', () => {
+  it('BUG-019 puts the old clipboard back after a late cancel', async () => {
+    const world = afterWrite(({ cancel }) => cancel())
+
+    expect(await world.insert('paste')).toEqual({ ok: false, error: 'cancelled' })
+    expect(world.pasted).toEqual([])
+    expect(world.content()).toBe('old')
+  })
+
+  it('BUG-031 never pastes something the user copied in the meantime', async () => {
+    const world = afterWrite(({ holdKey }) => holdKey())
+
+    await world.insert('paste')
+
+    expect(world.pasted).not.toContain('copied by the user')
+  })
+
+  it('BUG-032 leaves the clipboard alone after a late cancel in both mode', async () => {
+    const world = afterWrite(({ cancel }) => cancel())
+
+    await world.insert('both')
+
+    expect(world.content()).toBe('old')
+  })
+})
+
+describe('Retry target', () => {
+  it('BUG-024 retries into the window of the failed dictation, not of the tap', async () => {
+    vi.useFakeTimers()
+    let front = APP
+    const targets: bigint[] = []
+    const run = async ({ targetWindow }: { targetWindow: bigint }) => {
+      targets.push(targetWindow)
+      return { view: { state: 'error' as const, message: 'failed' }, canRetry: true }
+    }
+    const recording = createRecording({
+      overlay: { show: vi.fn(), hide: vi.fn(), record: vi.fn() },
+      foregroundWindow: () => front,
+      pipeline: { run },
+    })
+    const record = async (id: number, ms: number) => {
+      recording.dictation.press()
+      vi.advanceTimersByTime(ms)
+      recording.dictation.press()
+      recording.complete(id, encodeWav([new Float32Array(16_000)]))
+      await vi.advanceTimersByTimeAsync(0)
+    }
+    await record(1, 1000)
+    front = OTHER
+    await record(2, 100)
+
+    recording.retry()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(targets).toEqual([APP, APP])
+  })
+})
+
+describe('side effects of the fixes', () => {
+  it('BUG-030 does not take an answer with a failed step for silence', async () => {
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(
+          JSON.stringify({
+            status: 'completed',
+            steps: [{ type: 'model_output', error: { code: 13, message: 'internal' } }],
+          }),
+          { headers: { 'content-type': 'application/json' } },
+        ),
+    )
+    const gemini = createGeminiProvider({ getApiKey: () => 'fake-key', getModel: () => 'model' })
+
+    await expect(
+      gemini.transcribe(Buffer.from('audio'), 'audio/wav', {
+        signal: new AbortController().signal,
+      }),
+    ).rejects.toMatchObject({ kind: 'unknown' })
+  })
+
+  it('BUG-033 stays quick with 5,000 long Bangla dictations', () => {
+    const db = openDatabase(':memory:')
+    try {
+      const repo = createDictationsRepo(db)
+      const text = 'আমি বাংলায় লিখি। '.repeat(60)
+      db.transaction(() => {
+        for (let index = 0; index < 5000; index++) {
+          repo.add({
+            text,
+            rawText: text,
+            mode: 'dictation',
+            providerId: 'gemini',
+            source: 'hotkey',
+          })
+        }
+      })()
+
+      const started = performance.now()
+      repo.list({ query: 'nowhere', limit: 50 })
+
+      expect(performance.now() - started).toBeLessThan(100)
+    } finally {
+      db.close()
+    }
+  }, 30_000)
 })

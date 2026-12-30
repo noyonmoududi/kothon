@@ -84,18 +84,15 @@ export function createInserter({ clipboard, target, log, delay = sleep }: Insert
     signal?: AbortSignal,
   ): Promise<InsertResult> {
     let restore: (() => Promise<void>) | undefined
-    if (!keep) {
-      try {
-        restore = await clipboard.save()
-      } catch (error) {
-        log.warn('The clipboard could not be saved, so it will not be restored', error)
-      }
-      if (signal?.aborted) return { ok: false, error: 'cancelled' }
+    try {
+      restore = await clipboard.save()
+    } catch (error) {
+      log.warn('The clipboard could not be saved, so it will not be restored', error)
     }
+    if (signal?.aborted) return { ok: false, error: 'cancelled' }
     await clipboard.writeText(text)
-    // A large clipboard takes a while to save, so everything is checked again. From the last
-    // check to the paste nothing is awaited.
-    await waitFor(() => !target.modifierHeld(), KEY_RELEASE_TIMEOUT_MS)
+    // A large clipboard takes a while to save, so everything is checked again. Nothing is
+    // awaited before the paste: a wait would let the user copy something else over the text.
     if (signal?.aborted) {
       try {
         await restore?.()
@@ -108,7 +105,7 @@ export function createInserter({ clipboard, target, log, delay = sleep }: Insert
     if (target.foregroundWindow() !== goal) return { ok: true, method: 'copied', reason: 'focus' }
     // The text stays on the clipboard, so the user can paste it by hand.
     if (!target.sendPaste()) return { ok: true, method: 'copied', reason: 'blocked' }
-    if (restore) {
+    if (restore && !keep) {
       await delay(CLIPBOARD_RESTORE_DELAY_MS)
       try {
         // Something the user copied in the meantime is newer than what we saved.
