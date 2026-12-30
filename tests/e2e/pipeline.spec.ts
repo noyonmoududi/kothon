@@ -80,7 +80,22 @@ test('the hotkey puts the transcript at the cursor, with Retry and Cancel', asyn
     // Saved once the paste has finished.
     await expect.poll(history).toEqual(['Second time lucky.', 'Hello from the mock provider.'])
 
+    // P04-F05: the output chosen in Settings counts from the next dictation.
+    await page.evaluate(() => {
+      location.hash = '#/settings'
+    })
+    await page.getByRole('tab', { name: 'Dictation' }).click()
+    await page.getByRole('combobox', { name: 'Where the text goes' }).click()
+    await page.getByRole('option', { name: 'Copy to the clipboard' }).click()
     await field.fill('')
+    await answer(kothon.app, { text: 'only on the clipboard' })
+    await record()
+    await expect
+      .poll(() => kothon.app.evaluate(({ clipboard }) => clipboard.readText()))
+      .toBe('Only on the clipboard.')
+    await expect(field).toHaveValue('')
+    await page.evaluate(() => window.kothon.updateSettings({ outputMode: 'paste' }))
+
     await answer(kothon.app, 'hang')
     await record()
     await overlay.getByRole('button', { name: 'Cancel' }).click()
@@ -91,7 +106,7 @@ test('the hotkey puts the transcript at the cursor, with Retry and Cancel', asyn
     // Before the restart, as `kothon.app` is the app that is about to close.
     await restoreClipboard()
     const restarted = await mainPage(await kothon.restart())
-    await expect(restarted.getByText('Second time lucky.')).toBeVisible()
+    await expect(restarted.getByText('Only on the clipboard.')).toBeVisible()
     await restarted.evaluate(() => {
       location.hash = '#/library'
     })

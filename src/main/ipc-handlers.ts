@@ -2,13 +2,14 @@ import type { HistoryPage, HistoryRequest } from '@shared/history'
 import { channels, createHandler, type Channel } from '@shared/ipc'
 import type { OverlayAction } from '@shared/overlay'
 import type { RecordingFailure } from '@shared/recorder'
-import type { Settings, SettingsPatch } from '@shared/schemas'
+import type { SetHotkeyResult, Settings, SettingsPatch } from '@shared/schemas'
 import type { IpcMain, WebContents } from 'electron'
 import type { z } from 'zod'
 
 interface Services {
   getSettings: () => Settings
   updateSettings: (patch: SettingsPatch) => Settings
+  setHotkey: (accelerator: string) => SetHotkeyResult
   overlayContents: () => WebContents | undefined
   completeRecording: (id: number, audio: ArrayBuffer) => void
   failRecording: (id: number, reason: RecordingFailure) => void
@@ -40,6 +41,7 @@ export function registerIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>, services: 
   handle(channels.appPing, ({ message }) => ({ message }))
   handle(channels.settingsGet, () => services.getSettings())
   handle(channels.settingsUpdate, (patch) => services.updateSettings(patch))
+  handle(channels.hotkeySet, ({ accelerator }) => services.setHotkey(accelerator))
   handle(channels.historyList, (request) => services.history.list(request))
   handle(channels.historyCopy, async ({ id }) => {
     await services.history.copy(id)

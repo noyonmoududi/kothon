@@ -47,7 +47,7 @@ export function Shell({ hash }: { hash: string }) {
               ) : page.id === 'library' ? (
                 <LibraryPage />
               ) : page.id === 'settings' ? (
-                <SettingsPage />
+                <SettingsPage {...settings} />
               ) : (
                 <EmptyPage page={page.id} />
               )}

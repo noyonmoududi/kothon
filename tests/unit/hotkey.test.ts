@@ -1,4 +1,4 @@
-import { parseAccelerator } from '@shared/hotkey'
+import { parseAccelerator, readHotkey } from '@shared/hotkey'
 import { settingsSchema } from '@shared/schemas'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDictation } from '../../src/main/dictation'
@@ -121,6 +121,30 @@ describe('hotkey service', () => {
     expect(shortcut.keys.has('Control+Shift+Space')).toBe(true)
   })
 
+  it('claims only a free key and leaves the current one working', () => {
+    const { shortcut, service, onPress } = setup()
+    service.apply(toggle('Control+F9'))
+
+    expect(service.claim('Control+F9')).toBe(true)
+    expect(service.claim('Alt+F9')).toBe(true)
+    shortcut.register.mockImplementationOnce(() => false)
+    expect(service.claim('Alt+F8')).toBe(false)
+
+    expect([...shortcut.keys.keys()]).toEqual(['Control+F9'])
+    shortcut.press('Control+F9')
+    expect(onPress).toHaveBeenCalledOnce()
+  })
+
+  it('starts the wanted key when claiming it again after a conflict', () => {
+    const { shortcut, service, onPress } = setup()
+    shortcut.register.mockImplementationOnce(() => false)
+    service.apply(toggle('Control+F9'))
+
+    expect(service.claim('Control+F9')).toBe(true)
+    shortcut.press('Control+F9')
+    expect(onPress).toHaveBeenCalledOnce()
+  })
+
   it('says which key is taken and what to do', () => {
     expect(hotkeyConflictMessage('Control+Shift+Space')).toMatch(
       /^The hotkey Ctrl\+Shift\+Space is already in use.*Resume hotkey/,
@@ -215,4 +239,33 @@ describe('accelerators', () => {
       expect(settingsSchema.shape.hotkey.safeParse(value).success).toBe(false)
     },
   )
+})
+
+describe('reading a hotkey from pressed keys', () => {
+  const none = { ctrlKey: false, altKey: false, shiftKey: false, metaKey: false }
+
+  it.each([
+    [{ ctrlKey: true, keyCode: 0x78 }, 'Control+F9'],
+    [
+      { ctrlKey: true, altKey: true, shiftKey: true, metaKey: true, keyCode: 0x20 },
+      'Control+Alt+Shift+Super+Space',
+    ],
+    [{ altKey: true, keyCode: 0x37 }, 'Alt+7'],
+    [{ metaKey: true, keyCode: 0x44 }, 'Super+D'],
+    [{ shiftKey: true, keyCode: 0x87 }, 'Shift+F24'],
+  ])('%j is %s', (keys, accelerator) => {
+    expect(readHotkey({ ...none, ...keys })).toEqual({ ok: true, accelerator })
+    expect(parseAccelerator(accelerator)).not.toBeNull()
+  })
+
+  it.each([
+    ['a letter alone', { keyCode: 0x41 }, 'invalid'],
+    ['a capital letter', { shiftKey: true, keyCode: 0x41 }, 'invalid'],
+    ['a function key alone', { keyCode: 0x78 }, 'invalid'],
+    ['a key that cannot be registered', { ctrlKey: true, keyCode: 0x0d }, 'invalid'],
+    ['paste', { ctrlKey: true, keyCode: 0x56 }, 'reserved'],
+    ['close window', { altKey: true, keyCode: 0x73 }, 'reserved'],
+  ])('refuses %s', (_name, keys, reason) => {
+    expect(readHotkey({ ...none, ...keys })).toMatchObject({ ok: false, reason })
+  })
 })

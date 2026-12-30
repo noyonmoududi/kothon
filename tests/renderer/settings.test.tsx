@@ -1,0 +1,99 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { DEFAULT_SETTINGS, type Settings } from '@shared/schemas'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { stubBrowser } from './setup-dom'
+
+stubBrowser()
+const { App } = await import('@/app/App')
+
+let stored: Settings
+let taken: boolean
+
+beforeEach(async () => {
+  stored = DEFAULT_SETTINGS
+  taken = false
+  window.kothon.updateSettings = vi.fn(async (patch) => {
+    stored = { ...stored, ...patch }
+    return { ok: true as const, data: stored }
+  })
+  window.kothon.setHotkey = vi.fn(async (hotkey) => {
+    if (!taken) stored = { ...stored, hotkey }
+    return { ok: true as const, data: { taken, settings: stored } }
+  })
+  window.location.hash = '#/settings'
+  await act(async () => void render(<App />))
+})
+afterEach(cleanup)
+
+const openTab = (name: string) =>
+  fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 })
+const recorder = () => screen.getByRole('button', { name: /^Dictation hotkey/ })
+const press = (keys: object) => act(async () => void fireEvent.keyDown(recorder(), keys))
+
+describe('hotkey recorder', () => {
+  beforeEach(() => {
+    openTab('Dictation')
+    expect(recorder().textContent).toBe('Ctrl+F9')
+    fireEvent.click(recorder())
+  })
+
+  it('saves the pressed keys and updates the header', async () => {
+    await press({ key: 'Control', keyCode: 17, ctrlKey: true })
+    expect(window.kothon.setHotkey).not.toHaveBeenCalled()
+    // Also an app shortcut, which must not run while recording.
+    await press({ key: 'k', keyCode: 75, ctrlKey: true })
+
+    expect(window.kothon.setHotkey).toHaveBeenCalledExactlyOnceWith('Control+K')
+    expect(recorder().textContent).toBe('Ctrl+K')
+    expect(screen.getByRole('button', { name: 'Ctrl+K' })).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('reports a key another app holds and keeps the old one', async () => {
+    taken = true
+    await press({ key: 'F8', keyCode: 119, ctrlKey: true })
+
+    expect(screen.getByRole('alert').textContent).toContain('Ctrl+F8 is already in use')
+    expect(recorder().textContent).toBe('Ctrl+F9')
+  })
+
+  it.each([
+    ['a letter alone', { key: 'a', keyCode: 65 }, 'Use Ctrl, Alt or Win'],
+    ['paste', { key: 'v', keyCode: 86, ctrlKey: true }, 'Ctrl+V is needed by other apps'],
+  ])('refuses %s and keeps recording', async (_name, keys, message) => {
+    await press(keys)
+
+    expect(screen.getByRole('alert').textContent).toContain(message)
+    expect(window.kothon.setHotkey).not.toHaveBeenCalled()
+    expect(recorder().textContent).toBe('Press the new keys…')
+  })
+
+  it('stops on Escape and when the focus leaves', async () => {
+    await press({ key: 'Escape', keyCode: 27 })
+    expect(recorder().textContent).toBe('Ctrl+F9')
+
+    fireEvent.click(recorder())
+    fireEvent.blur(recorder())
+    expect(recorder().textContent).toBe('Ctrl+F9')
+    expect(window.kothon.setHotkey).not.toHaveBeenCalled()
+  })
+})
+
+describe('dictation and language choices', () => {
+  it.each([
+    ['Dictation', 'How the hotkey works', 'Hold while speaking', { recordingMode: 'hold' }],
+    ['Dictation', 'Where the text goes', 'Copy to the clipboard', { outputMode: 'clipboard' }],
+    ['Language', 'Dictation language', 'Bangla', { language: 'bn' }],
+  ])('%s: %s', async (tab, label, option, patch) => {
+    openTab(tab)
+    fireEvent.keyDown(screen.getByRole('combobox', { name: label }), { key: 'Enter' })
+    await act(
+      async () =>
+        void fireEvent.keyDown(screen.getByRole('option', { name: option }), { key: 'Enter' }),
+    )
+
+    expect(window.kothon.updateSettings).toHaveBeenCalledExactlyOnceWith(patch)
+    expect(screen.getByRole('combobox', { name: label }).textContent).toBe(option)
+  })
+})

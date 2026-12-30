@@ -30,6 +30,7 @@ export function stubBrowser() {
     onHistoryChanged: vi.fn(() => () => {}),
     getSettings: vi.fn(async () => ({ ok: true as const, data: DEFAULT_SETTINGS })),
     updateSettings: vi.fn(),
+    setHotkey: vi.fn(),
   }
 
   return {

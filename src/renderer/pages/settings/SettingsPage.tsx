@@ -1,43 +1,68 @@
 import { SettingsIcon } from 'lucide-react'
+import { toast } from 'sonner'
 import { EmptyState } from '@/components/shell/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
 import * as Tabs from '@/components/ui/tabs'
+import type { SettingsState } from '@/lib/hooks/use-settings'
+import type { SettingsPatch } from '@shared/schemas'
+import { DictationSettings } from './DictationSettings'
 import { GeneralSettings } from './GeneralSettings'
+import { LanguageSettings } from './LanguageSettings'
 
 const TEXT = {
-  general: 'General',
   emptyTitle: 'Nothing to set up yet',
   emptyDescription: 'These settings arrive together with the features that use them.',
+  loadFailed: 'Settings could not be loaded. Restart Kothon to try again.',
+  saveFailed: 'The setting could not be saved. Try again.',
 }
 
-const LATER_SECTIONS = [
+const SECTIONS = [
+  'General',
   'Providers and keys',
   'Models',
   'Audio',
   'Language',
+  'Dictation',
   'Privacy',
   'Usage',
 ] as const
 
-export function SettingsPage() {
+export function SettingsPage({ settings, failed, save, saveHotkey }: SettingsState) {
+  if (failed) {
+    return (
+      <p role="alert" className="text-destructive">
+        {TEXT.loadFailed}
+      </p>
+    )
+  }
+  if (!settings) return <Skeleton className="h-9 w-64" />
+
+  const onChange = async (patch: SettingsPatch) => {
+    if (!(await save(patch))) toast.error(TEXT.saveFailed)
+  }
+  const props = { settings, onChange: (patch: SettingsPatch) => void onChange(patch) }
+
+  function content(section: (typeof SECTIONS)[number]) {
+    if (section === 'General') return <GeneralSettings {...props} />
+    if (section === 'Language') return <LanguageSettings {...props} />
+    if (section === 'Dictation') return <DictationSettings {...props} saveHotkey={saveHotkey} />
+    return (
+      <EmptyState icon={SettingsIcon} title={TEXT.emptyTitle} description={TEXT.emptyDescription} />
+    )
+  }
+
   return (
-    <Tabs.Tabs defaultValue={TEXT.general}>
+    <Tabs.Tabs defaultValue={SECTIONS[0]}>
       <Tabs.TabsList>
-        {[TEXT.general, ...LATER_SECTIONS].map((section) => (
+        {SECTIONS.map((section) => (
           <Tabs.TabsTrigger key={section} value={section}>
             {section}
           </Tabs.TabsTrigger>
         ))}
       </Tabs.TabsList>
-      <Tabs.TabsContent value={TEXT.general}>
-        <GeneralSettings />
-      </Tabs.TabsContent>
-      {LATER_SECTIONS.map((section) => (
+      {SECTIONS.map((section) => (
         <Tabs.TabsContent key={section} value={section}>
-          <EmptyState
-            icon={SettingsIcon}
-            title={TEXT.emptyTitle}
-            description={TEXT.emptyDescription}
-          />
+          {content(section)}
         </Tabs.TabsContent>
       ))}
     </Tabs.Tabs>

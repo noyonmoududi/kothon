@@ -35,6 +35,13 @@ export const settingsSchema = z.strictObject({
   outputMode: outputModeSchema,
 })
 
+/** `taken`: another app holds the key, so the settings are unchanged. */
+export const setHotkeyResultSchema = z.strictObject({
+  taken: z.boolean(),
+  settings: settingsSchema,
+})
+export type SetHotkeyResult = z.infer<typeof setHotkeyResultSchema>
+
 export const settingsPatchSchema = settingsSchema.partial()
 
 export type Settings = z.infer<typeof settingsSchema>

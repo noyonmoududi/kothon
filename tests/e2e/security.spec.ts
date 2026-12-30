@@ -30,6 +30,7 @@ test('the renderer is locked down and talks to main only through the preload API
       'ping',
       'getSettings',
       'updateSettings',
+      'setHotkey',
     ])
 
     expect(await page.evaluate(() => window.kothon.ping({ message: 'hi' }))).toEqual({

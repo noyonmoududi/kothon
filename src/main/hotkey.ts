@@ -114,6 +114,21 @@ export function createHotkeyService(deps: HotkeyDeps) {
       wanted = config
       activate()
     },
+    /**
+     * Whether a key is free, asked before it is stored. If it is the wanted key, which another
+     * app held until now, it starts working.
+     */
+    claim(accelerator: string): boolean {
+      if (accelerator === registered) return true
+      try {
+        if (!deps.shortcut.register(accelerator, () => {})) return false
+      } catch {
+        return false
+      }
+      deps.shortcut.unregister(accelerator)
+      if (accelerator === wanted?.accelerator) activate()
+      return true
+    },
     /** A paused hotkey is released, so the key reaches other apps again. */
     setPaused(next: boolean): void {
       if (next === paused) return

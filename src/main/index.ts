@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { APP_NAME, DEBUG_LOG_ARG } from '@shared/constants'
 import { events } from '@shared/ipc'
-import type { OutputMode, Settings, SettingsPatch } from '@shared/schemas'
+import type { OutputMode, SetHotkeyResult, Settings, SettingsPatch } from '@shared/schemas'
 import {
   app,
   BrowserWindow,
@@ -169,6 +169,12 @@ function updateSettings(patch: SettingsPatch): Settings {
   return next
 }
 
+/** Stores a new hotkey, unless another app holds it. Then the old one stays in force. */
+function setHotkey(accelerator: string): SetHotkeyResult {
+  if (!hotkey.claim(accelerator)) return { taken: true, settings: settings.get() }
+  return { taken: false, settings: updateSettings({ hotkey: accelerator }) }
+}
+
 function openData(): void {
   const db = openDatabase(join(app.getPath('userData'), 'kothon.db'))
   // Closed on will-quit, not before-quit: windows still save state while they close.
@@ -257,6 +263,7 @@ lifecycle.start(process.argv, () => {
     registerIpcHandlers(ipcMain, {
       getSettings: settings.get,
       updateSettings,
+      setHotkey,
       overlayContents: overlay.webContents,
       history: {
         list: (request) => dictations.list(request),

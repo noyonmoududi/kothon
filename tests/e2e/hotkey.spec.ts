@@ -101,3 +101,39 @@ test('a hotkey that is already taken shows a message that names it', async () =>
     await kothon.close()
   }
 })
+
+test('a hotkey recorded in Settings works at once, and a taken one is refused', async () => {
+  const kothon = await launchApp()
+  try {
+    const page = await mainPage(kothon.app)
+    await waitForHotkey(kothon.app)
+    const state = () => dictationState(kothon.app)
+    await kothon.app.evaluate(({ globalShortcut }) => {
+      globalShortcut.register('Control+Shift+F7', () => {})
+    })
+    await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('tab', { name: 'Dictation' }).click()
+    const recorder = page.getByRole('button', { name: /^Dictation hotkey/ })
+
+    await recorder.click()
+    await page.keyboard.press('Control+Shift+F7')
+    await expect(page.getByRole('alert')).toContainText('Ctrl+Shift+F7 is already in use')
+    await expect(recorder).toHaveText('Ctrl+F9')
+
+    await recorder.click()
+    await page.keyboard.press('Control+Shift+F8')
+    await expect(recorder).toHaveText('Ctrl+Shift+F8')
+    await page.screenshot({ path: 'test-results/settings-dictation.png' })
+
+    await tap()
+    await wait(300)
+    expect(await state()).toBe('idle')
+    uIOhook.keyTap(UiohookKey.F8, [UiohookKey.Ctrl, UiohookKey.Shift])
+    await expect.poll(state).toBe('listening')
+
+    const restarted = await mainPage(await kothon.restart())
+    await expect(restarted.getByRole('button', { name: 'Ctrl+Shift+F8' })).toBeVisible()
+  } finally {
+    await kothon.close()
+  }
+})

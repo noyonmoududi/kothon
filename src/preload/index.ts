@@ -28,6 +28,7 @@ const api: KothonApi = {
   ping: (request) => ipcRenderer.invoke(channels.appPing.name, request),
   getSettings: () => ipcRenderer.invoke(channels.settingsGet.name, {}),
   updateSettings: (patch) => ipcRenderer.invoke(channels.settingsUpdate.name, patch),
+  setHotkey: (accelerator) => ipcRenderer.invoke(channels.hotkeySet.name, { accelerator }),
 }
 
 contextBridge.exposeInMainWorld('kothon', api)

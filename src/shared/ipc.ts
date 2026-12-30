@@ -18,7 +18,14 @@ import {
   recordingFailedSchema,
   type RecorderCommand,
 } from './recorder'
-import { settingsPatchSchema, settingsSchema, type Settings, type SettingsPatch } from './schemas'
+import {
+  setHotkeyResultSchema,
+  settingsPatchSchema,
+  settingsSchema,
+  type SetHotkeyResult,
+  type Settings,
+  type SettingsPatch,
+} from './schemas'
 
 export type IpcErrorCode = 'invalid_request' | 'invalid_response' | 'forbidden' | 'unknown'
 
@@ -52,6 +59,11 @@ export const channels = {
   ),
   settingsGet: defineChannel('settings:get', z.strictObject({}), settingsSchema),
   settingsUpdate: defineChannel('settings:update', settingsPatchSchema, settingsSchema),
+  hotkeySet: defineChannel(
+    'hotkey:set',
+    z.strictObject({ accelerator: settingsSchema.shape.hotkey }),
+    setHotkeyResultSchema,
+  ),
   historyList: defineChannel('history:list', historyRequestSchema, historyPageSchema),
   historyCopy: defineChannel('history:copy', dictationIdSchema, z.strictObject({})),
   historyDelete: defineChannel('history:delete', dictationIdSchema, z.strictObject({})),
@@ -92,6 +104,7 @@ export interface KothonApi {
   onHistoryChanged(listener: () => void): () => void
   getSettings(): Promise<IpcResult<Settings>>
   updateSettings(patch: SettingsPatch): Promise<IpcResult<Settings>>
+  setHotkey(accelerator: string): Promise<IpcResult<SetHotkeyResult>>
   ping(
     request: z.input<typeof channels.appPing.request>,
   ): Promise<IpcResult<z.output<typeof channels.appPing.response>>>

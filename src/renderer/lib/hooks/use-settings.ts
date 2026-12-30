@@ -1,6 +1,8 @@
 import type { Settings, SettingsPatch } from '@shared/schemas'
 import { useEffect, useState } from 'react'
 
+export type HotkeyResult = 'saved' | 'taken' | 'failed'
+
 /** The stored settings. `failed` means they could not be read. */
 export function useSettings() {
   const [settings, setSettings] = useState<Settings>()
@@ -21,7 +23,14 @@ export function useSettings() {
     return result.data
   }
 
-  return { settings, failed, save }
+  async function saveHotkey(accelerator: string): Promise<HotkeyResult> {
+    const result = await window.kothon.setHotkey(accelerator)
+    if (!result.ok) return 'failed'
+    setSettings(result.data.settings)
+    return result.data.taken ? 'taken' : 'saved'
+  }
+
+  return { settings, failed, save, saveHotkey }
 }
 
 export type SettingsState = ReturnType<typeof useSettings>

@@ -6,7 +6,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 ## Summary
 <!-- summary:start -->
-- Features: **24 / 94** done `███░░░░░░░`
+- Features: **25 / 94** done `███░░░░░░░`
 - Phases: **4 / 13** done (all features done and gate passed)
 - In progress: none
 - Next: `P04-F01` Secrets service
@@ -27,7 +27,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 | 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 6/6 | passed | done |
 | 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 5/5 | passed | done |
 | 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 8/8 | passed | done |
-| 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 0/6 | pending | not started |
+| 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 1/6 | pending | in progress |
 | 05 | [Smart writing](docs/phases/phase-05-smart-writing/README.md) | M1 | 0/9 | pending | not started |
 | 06 | [Launcher and confirmation system](docs/phases/phase-06-launcher-confirmation/README.md) | M1 | 0/7 | pending | not started |
 | 07 | [Voice conversation](docs/phases/phase-07-voice-conversation/README.md) | M2 | 0/7 | pending | not started |
@@ -82,7 +82,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 - [ ] `P04-F02` [Providers and keys page](docs/phases/phase-04-settings-keys-providers/F02-providers-page.md) · 0/3
 - [ ] `P04-F03` [Model selection](docs/phases/phase-04-settings-keys-providers/F03-model-selection.md) · 0/2
 - [ ] `P04-F04` [Audio settings (microphone)](docs/phases/phase-04-settings-keys-providers/F04-audio-settings.md) · 0/2
-- [ ] `P04-F05` [Hotkey, language and output settings](docs/phases/phase-04-settings-keys-providers/F05-dictation-language-settings.md) · 0/3
+- [x] `P04-F05` [Hotkey, language and output settings](docs/phases/phase-04-settings-keys-providers/F05-dictation-language-settings.md) · 3/3
 - [ ] `P04-F06` [General and privacy settings](docs/phases/phase-04-settings-keys-providers/F06-general-privacy-settings.md) · 0/3
 
 **Phase 05: Smart writing**
@@ -204,6 +204,7 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-30 · Phase 03 gate passed without EV-01 · the user deferred it; speech accuracy has no baseline until the 80 sentences are recorded · P03-F02, P03-F03
 - 2026-12-31 · Default hotkey is Ctrl+F9 instead of Ctrl+Shift+Space · chosen by the user · P02-F01
 - 2026-12-31 · Home no longer links to the component gallery; dev and E2E builds still open it at `#/dev/ui` · it is not for users · P00-F03
+- 2026-12-31 · P04-F05 was built before P04-F01 to F04 at the user's request; command and per-mode hotkeys and the mixed-language policy stay with P06-F04, P05-F01 and P05-F04 · those features do not exist yet · P04-F05
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.

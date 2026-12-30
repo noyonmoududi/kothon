@@ -13,6 +13,7 @@ function setup(copy: () => Promise<void> = async () => {}) {
     {
       getSettings: repo.get,
       updateSettings: repo.update,
+      setHotkey: vi.fn(),
       overlayContents: () => undefined,
       completeRecording: vi.fn(),
       failRecording: vi.fn(),
