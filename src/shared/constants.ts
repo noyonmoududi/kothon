@@ -23,6 +23,8 @@ export const MAX_RECORDING_MS = 5 * 60_000
 
 /** How long one speech provider gets for a dictation before the next one is tried. */
 export const STT_TIMEOUT_MS = 15_000
+/** Added for each minute of audio, as a long recording takes longer to upload and transcribe. */
+export const STT_TIMEOUT_PER_MINUTE_MS = 15_000
 /** How long to wait for the audio after asking the overlay to stop. */
 export const RECORDING_TIMEOUT_MS = 10_000
 

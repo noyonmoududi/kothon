@@ -96,7 +96,7 @@ interface STTProvider {
 ```
 
 - Providers run in the user's priority order. Skip disabled ones, ones without a key, and ones that do not support the needed language.
-- Per-provider timeout (15 s dictation, 60 s files). On error go to the next. Report which provider answered.
+- Per-provider timeout (dictation 15 s plus 15 s per minute of audio, files 60 s). On error go to the next. Report which provider answered.
 - If all fail, show a clear error and keep the audio in memory for one Retry.
 - LLM calls (cleanup, translate, chat, agents) use a separate "text AI" setting with its own provider and fallback. Gemini is the default.
 - Every call records a `usage_events` row through one shared wrapper.

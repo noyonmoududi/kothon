@@ -1,8 +1,15 @@
 import type { NewDictation } from '@shared/history'
-import { DICTATION_MESSAGES as TEXT, INSERT_MESSAGES, PROVIDER_NAMES } from '@shared/constants'
+import {
+  DICTATION_MESSAGES as TEXT,
+  INSERT_MESSAGES,
+  PROVIDER_NAMES,
+  STT_TIMEOUT_MS,
+  STT_TIMEOUT_PER_MINUTE_MS,
+} from '@shared/constants'
 import { detectedLabel, languageHint, spokenLanguage } from '@shared/language'
 import type { OverlayView } from '@shared/overlay'
 import type { Settings } from '@shared/schemas'
+import { wavDurationMs } from '@shared/wav'
 import type { Inserter } from './insert/insert'
 import { transcribeWithFallback, type TranscribeResult } from './providers/fallback'
 import type { ChainEntry } from './providers/registry'
@@ -35,6 +42,12 @@ type Failed = Extract<TranscribeResult, { ok: false }>
 
 const PREVIEW_LENGTH = 200
 
+/** How long each provider gets for this recording. */
+function timeoutFor(audio: Buffer): number {
+  const minutes = (wavDurationMs(new Uint8Array(audio).buffer) ?? 0) / 60_000
+  return Math.round(STT_TIMEOUT_MS + minutes * STT_TIMEOUT_PER_MINUTE_MS)
+}
+
 function failureMessage({ kind, failures, skipped }: Failed): string {
   if (failures.length > 0) return TEXT.failed[kind]
   // Language is only checked for a provider with a key, so that is the more exact reason.
@@ -58,6 +71,7 @@ export function createPipeline({ chain, getSettings, inserter, save, log }: Pipe
           mime: 'audio/wav',
           lang: languageHint(language),
           signal,
+          timeoutMs: timeoutFor(audio),
         })
         if (signal.aborted) return cancelled
         if (!result.ok) {

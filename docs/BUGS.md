@@ -15,26 +15,26 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 <!-- bugs:start -->
 | ID | Sev | Phase | Title | Status |
 |---|---|---|---|---|
-| BUG-018 | S1 | 03 | An environment variable sends the dictation audio and the Gemini key to another server | Open |
-| BUG-019 | S2 | 03 | The paste is not rechecked after the clipboard is saved, so text can reach another window or arrive after Cancel | Open |
+| BUG-018 | S1 | 03 | An environment variable sends the dictation audio and the Gemini key to another server | Fixed (needs retest) |
+| BUG-019 | S2 | 03 | The paste is not rechecked after the clipboard is saved, so text can reach another window or arrive after Cancel | Fixed (needs retest) |
 | BUG-020 | S2 | 03 | A long dictation may not fit in the 15 s provider timeout (unconfirmed) | Open |
 | BUG-006 | S3 | 00 | The preserve check accepts a number whose sign was flipped or that became part of a fraction | Open |
 | BUG-012 | S3 | 02 | An overlay crash while listening goes unnoticed and the dictation is lost | Open |
 | BUG-014 | S3 | 02 | Hold and both modes may ignore the hotkey while an elevated window has focus (unconfirmed) | Open |
-| BUG-021 | S3 | 03 | Silence is sent to every provider and shown as an internet failure | Open |
+| BUG-021 | S3 | 03 | Silence is sent to every provider and shown as an internet failure | Fixed (needs retest) |
 | BUG-027 | S3 | 03 | With automatic language, Bangla audio is still sent to the English-only OpenAI provider | Open |
 | BUG-009 | S4 | 00 | The dialog and sheet backdrop leaves an undimmed strip at the right edge | Open |
 | BUG-010 | S4 | 00 | A dataset schema with $async passes any output and then crashes the runner | Open |
 | BUG-011 | S4 | 00 | Strict schema mode rejects some valid schemas, including Zod output for email and date-time | Open |
 | BUG-016 | S4 | 02 | A press while the last result still shows keeps the overlay on the old display | Open |
 | BUG-017 | S4 | 02 | In hold and both modes a quick press is dropped if the main process is busy | Open |
-| BUG-022 | S4 | 03 | A failed copy from history still says it was copied | Open |
-| BUG-023 | S4 | 03 | Clearing a search with no matches removes the search field and loses focus | Open |
-| BUG-024 | S4 | 03 | An accidental tap drops the audio kept for Retry | Open |
-| BUG-025 | S4 | 03 | The message says the text is in history when saving it also failed | Open |
-| BUG-026 | S4 | 03 | Restoring the clipboard clears it when no format could be read | Open |
-| BUG-028 | S4 | 03 | A missing key is reported when the only keyed provider lacks the chosen language | Open |
-| BUG-029 | S4 | 03 | History search misses Bangla text whose letters are composed differently | Open |
+| BUG-022 | S4 | 03 | A failed copy from history still says it was copied | Fixed (needs retest) |
+| BUG-023 | S4 | 03 | Clearing a search with no matches removes the search field and loses focus | Fixed (needs retest) |
+| BUG-024 | S4 | 03 | An accidental tap drops the audio kept for Retry | Fixed (needs retest) |
+| BUG-025 | S4 | 03 | The message says the text is in history when saving it also failed | Fixed (needs retest) |
+| BUG-026 | S4 | 03 | Restoring the clipboard clears it when no format could be read | Fixed (needs retest) |
+| BUG-028 | S4 | 03 | A missing key is reported when the only keyed provider lacks the chosen language | Fixed (needs retest) |
+| BUG-029 | S4 | 03 | History search misses Bangla text whose letters are composed differently | Fixed (needs retest) |
 <!-- bugs:end -->
 
 ## Entry template
@@ -296,7 +296,7 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Retest:
 
 ### BUG-018: An environment variable sends the dictation audio and the Gemini key to another server
-- Status: Open
+- Status: Fixed (needs retest)
 - Severity: S1
 - Phase: 03
 - Found by: code-review
@@ -305,12 +305,12 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Steps: 1. Set `GOOGLE_GEMINI_BASE_URL` to another server, for example one already set for another tool. 2. Dictate.
 - Expected: Audio and key go to Google only (`security.md`: no network calls beyond the configured providers). The code comment says environment variables cannot redirect them.
 - Actual: The SDK falls back to the variable because `httpOptions.baseUrl` is not set. Inline requests, the large file upload and `test()` all went to the other host with the key in `x-goog-api-key`. Needs control of the process environment, but no other change.
-- Evidence: qa-tester probe with stubbed fetch, confirmed. `GOOGLE_VERTEX_BASE_URL` had no effect. `tests/unit/phase-03-bugs.test.ts` (expected failure).
-- Fix:
+- Evidence: qa-tester probe with stubbed fetch, confirmed. `GOOGLE_VERTEX_BASE_URL` had no effect. `tests/unit/phase-03-bugs.test.ts`.
+- Fix: 0874bec, base URL pinned to `GEMINI_API_URL`
 - Retest:
 
 ### BUG-019: The paste is not rechecked after the clipboard is saved, so text can reach another window or arrive after Cancel
-- Status: Open
+- Status: Fixed (needs retest)
 - Severity: S2
 - Phase: 03
 - Found by: code-review
@@ -319,8 +319,8 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Steps: 1. Dictate in paste mode with something large on the clipboard. 2. While the old clipboard is being read, switch window, press a modifier or click Cancel.
 - Expected: Nothing is pasted: the text is only copied, or after Cancel nothing changes.
 - Actual: Ctrl+V is sent anyway. The window, modifier and abort checks all run before `clipboard.save()` and `writeText`, which are both awaited. The gap is normally short and grows with the clipboard content; its real length was not measured.
-- Evidence: Confirmed with a fake clipboard, one test per case, in `tests/unit/phase-03-bugs.test.ts` (expected failure). Not reproduced on the real desktop.
-- Fix:
+- Evidence: Confirmed with a fake clipboard, one test per case, in `tests/unit/phase-03-bugs.test.ts`. Not reproduced on the real desktop.
+- Fix: 0874bec, window, modifiers and cancel are checked again right before Ctrl+V; a cancel restores the clipboard
 - Retest:
 
 ### BUG-020: A long dictation may not fit in the 15 s provider timeout (unconfirmed)
@@ -338,7 +338,7 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Retest:
 
 ### BUG-021: Silence is sent to every provider and shown as an internet failure
-- Status: Open
+- Status: Fixed (needs retest)
 - Severity: S3
 - Phase: 03
 - Found by: code-review
@@ -347,12 +347,12 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Steps: 1. Start dictation, say nothing for a second, stop.
 - Expected: "No speech was heard.", with no further provider called.
 - Actual: An empty transcript is thrown as `unknown`, so the next provider gets the same silence, then the overlay says "Speech to text failed. Check your internet connection and try again." and offers Retry. The `noSpeech` message is only reached with the mock provider, which is why `pipeline.test.ts` passes.
-- Evidence: Confirmed with the real Deepgram provider on a stubbed empty answer, in `tests/unit/phase-03-bugs.test.ts` (expected failure). Gemini and OpenAI: same `if (!text) throw`.
-- Fix:
+- Evidence: Confirmed with the real Deepgram provider on a stubbed empty answer, in `tests/unit/phase-03-bugs.test.ts`. Gemini and OpenAI: same `if (!text) throw`.
+- Fix: 0874bec, providers return empty text for silence, so the chain stops and "No speech was heard." shows
 - Retest:
 
 ### BUG-022: A failed copy from history still says it was copied
-- Status: Open
+- Status: Fixed (needs retest)
 - Severity: S4
 - Phase: 03
 - Found by: code-review
@@ -362,11 +362,11 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Expected: "Could not copy the text".
 - Actual: `clipboard.writeText` returns a promise that is not awaited, so the handler answers ok, "Copied to the clipboard" shows and the rejection is unhandled.
 - Evidence: Code and Electron type (`writeText(): Promise<void>`). Not reproduced: the wiring in `index.ts` has no unit test seam.
-- Fix:
+- Fix: 0874bec, the copy is awaited and its failure reported
 - Retest:
 
 ### BUG-023: Clearing a search with no matches removes the search field and loses focus
-- Status: Open
+- Status: Fixed (needs retest)
 - Severity: S4
 - Phase: 03
 - Found by: code-review
@@ -375,12 +375,12 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Steps: 1. Open Library with saved dictations. 2. Search for something with no match. 3. Delete the search text.
 - Expected: The field stays and keeps the focus.
 - Actual: For one load the old empty result is shown with an empty query, so the empty library state replaces the page. The field is mounted again without focus.
-- Evidence: `tests/renderer/library-bugs.test.tsx` (expected failure).
-- Fix:
+- Evidence: `tests/renderer/library-bugs.test.tsx`.
+- Fix: 0874bec, the empty state shows only for an answer to an empty search
 - Retest:
 
 ### BUG-024: An accidental tap drops the audio kept for Retry
-- Status: Open
+- Status: Fixed (needs retest)
 - Severity: S4
 - Phase: 03
 - Found by: code-review
@@ -389,12 +389,12 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Steps: 1. Make every provider fail. 2. While Retry shows, tap the hotkey for under 300 ms.
 - Expected: A tap that is ignored leaves the Retry audio.
 - Actual: `start` calls `dropRetry` at once, so the overlay hides and the failed dictation is lost.
-- Evidence: `tests/unit/phase-03-bugs.test.ts` (expected failure).
-- Fix:
+- Evidence: `tests/unit/phase-03-bugs.test.ts`.
+- Fix: 0874bec, the audio is dropped only by a real new recording; after a tap the Retry view comes back with its own target window
 - Retest:
 
 ### BUG-025: The message says the text is in history when saving it also failed
-- Status: Open
+- Status: Fixed (needs retest)
 - Severity: S4
 - Phase: 03
 - Found by: code-review
@@ -403,12 +403,12 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Steps: 1. Make both the history write and the clipboard write fail. 2. Dictate.
 - Expected: The message does not point to history.
 - Actual: "The clipboard could not be written. The text is in your history." The text is nowhere.
-- Evidence: `tests/unit/phase-03-bugs.test.ts` (expected failure).
-- Fix:
+- Evidence: `tests/unit/phase-03-bugs.test.ts`.
+- Fix: 0874bec, own message, and Retry is offered
 - Retest:
 
 ### BUG-026: Restoring the clipboard clears it when no format could be read
-- Status: Open
+- Status: Fixed (needs retest)
 - Severity: S4
 - Phase: 03
 - Found by: code-review
@@ -417,8 +417,8 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Steps: 1. Paste in paste mode while every `getType` of the old clipboard fails.
 - Expected: The clipboard is not emptied, the dictated text stays.
 - Actual: The saved list is empty, which is treated as an empty clipboard, so `clear()` runs. Whether Electron can fail for every format on a real clipboard is unconfirmed.
-- Evidence: Confirmed with a fake clipboard, `tests/unit/phase-03-bugs.test.ts` (expected failure).
-- Fix:
+- Evidence: Confirmed with a fake clipboard, `tests/unit/phase-03-bugs.test.ts`.
+- Fix: 0874bec, cleared only if the clipboard was really empty
 - Retest:
 
 ### BUG-027: With automatic language, Bangla audio is still sent to the English-only OpenAI provider
@@ -436,7 +436,7 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Retest:
 
 ### BUG-028: A missing key is reported when the only keyed provider lacks the chosen language
-- Status: Open
+- Status: Fixed (needs retest)
 - Severity: S4
 - Phase: 03
 - Found by: qa-tester
@@ -445,12 +445,12 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Steps: 1. Set language to Bangla with only an OpenAI key. 2. Dictate.
 - Expected: "No speech provider supports the chosen language."
 - Actual: "No speech provider has an API key.", because any skip for a missing key wins. There is no language control until P04-F05.
-- Evidence: `tests/unit/phase-03-bugs.test.ts` (expected failure).
-- Fix:
+- Evidence: `tests/unit/phase-03-bugs.test.ts`.
+- Fix: 0874bec, the language reason wins over the missing key
 - Retest:
 
 ### BUG-029: History search misses Bangla text whose letters are composed differently
-- Status: Open
+- Status: Fixed (needs retest)
 - Severity: S4
 - Phase: 03
 - Found by: qa-tester
@@ -459,6 +459,6 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Steps: 1. Save a dictation containing য় as one code point (U+09DF). 2. Search with U+09AF U+09BC, which looks the same. The same applies to ড় and ঢ়.
 - Expected: The dictation is found.
 - Actual: No match: neither side is normalized. Which form the providers and the user's keyboard produce is unconfirmed.
-- Evidence: `tests/unit/phase-03-bugs.test.ts` (expected failure).
-- Fix:
+- Evidence: `tests/unit/phase-03-bugs.test.ts`.
+- Fix: 0874bec, both sides are compared in NFC
 - Retest:

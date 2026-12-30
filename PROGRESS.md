@@ -199,6 +199,8 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-30 · P03-F05 marked done by the user before its five-app and elevated-window checks; both are on the phase 03 gate checklist · they need the P03-F06 pipeline · P03-F05
 - 2026-12-30 · P03-F06, F07 and F08 were built in one run at the user's request, so F07 was built while F06 still waits for its live check · the user asked for all three · P03-F06
 - 2026-12-30 · Light punctuation is local: spacing, the first capital, and a closing mark for text of three words or more · no second model call, and short entries such as search terms stay bare · P03-F06
+- 2026-12-30 · Each speech provider gets 15 s plus 15 s per minute of audio · a 5 minute recording cannot be uploaded in 15 s on a slow connection · BUG-020
+- 2026-12-30 · With language on Auto, Bangla audio may still reach the English-only OpenAI provider when the others fail · accepted by the user as a known limitation · BUG-027
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.

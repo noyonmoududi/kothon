@@ -155,6 +155,28 @@ describe('providers and messages', () => {
   })
 })
 
+describe('provider timeout', () => {
+  it.each([
+    [1, 15_250],
+    [300, 90_000],
+  ])('BUG-020 gives each provider longer for %i s of audio', async (seconds, timeoutMs) => {
+    vi.useFakeTimers()
+    const provider = createMockProvider({ behavior: 'hang' })
+    const { pipeline } = setup([provider])
+    const running = pipeline.run({
+      audio: Buffer.from(encodeWav([new Float32Array(seconds * 16_000)])),
+      targetWindow: APP,
+      signal: new AbortController().signal,
+    })
+
+    await vi.advanceTimersByTimeAsync(timeoutMs - 1)
+    expect(provider.calls[0]!.signal.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(provider.calls[0]!.signal.aborted).toBe(true)
+    expect((await running).canRetry).toBe(true)
+  })
+})
+
 describe('Retry and clipboard', () => {
   it('BUG-024 keeps the failed audio through an accidental tap', async () => {
     vi.useFakeTimers()
