@@ -10,7 +10,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 - Phases: **3 / 13** done (all features done and gate passed)
 - In progress: none
 - Next: nothing is unblocked, check dependencies
-- Open bugs: **12** (S1/S2: **0**), see `docs/BUGS.md`
+- Open bugs: **9** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
 
 ## Milestones and phases

@@ -1,10 +1,11 @@
 /** Regression tests for the phase 03 bugs in docs/BUGS.md. `it.fails` marks one still open. */
+import Database from 'better-sqlite3'
 import { DICTATION_MESSAGES } from '@shared/constants'
 import type { OverlayView } from '@shared/overlay'
 import { DEFAULT_SETTINGS, type Settings } from '@shared/schemas'
 import { encodeWav } from '@shared/wav'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { openDatabase } from '../../src/main/db/client'
+import { migrations, openDatabase, runMigrations } from '../../src/main/db/client'
 import { createDictationsRepo } from '../../src/main/db/repos/dictations'
 import { createClipboard, type ClipboardDeps } from '../../src/main/insert/clipboard'
 import { createInserter, type Inserter, type InputTarget } from '../../src/main/insert/insert'
@@ -394,4 +395,35 @@ describe('side effects of the fixes', () => {
       db.close()
     }
   }, 30_000)
+})
+
+describe('history saved by an older version', () => {
+  /** A database from before migration 004, upgraded as the app does it. */
+  function upgraded(text: string) {
+    const db = new Database(':memory:')
+    runMigrations(db, migrations.slice(0, 3))
+    db.prepare(
+      `INSERT INTO dictations (text, raw_text, mode, provider_id, source)
+       VALUES (?, ?, 'dictation', 'gemini', 'hotkey')`,
+    ).run(text, text)
+    runMigrations(db)
+    return db
+  }
+  const found = (text: string, query: string) => {
+    const db = upgraded(text)
+    try {
+      return createDictationsRepo(db).list({ query, limit: 10 }).total
+    } finally {
+      db.close()
+    }
+  }
+
+  it('BUG-029 finds the three Bangla letters after the upgrade', () => {
+    expect(found('\u09DC\u09DD\u09DF', '\u09DC\u09DD\u09DF')).toBe(1)
+  })
+
+  it.fails('BUG-034 finds a vowel sign that was saved as two code points', () => {
+    // KA with the O sign written as its two halves, searched for as one code point.
+    expect(found('\u0995\u09C7\u09BE', '\u0995\u09CB')).toBe(1)
+  })
 })
