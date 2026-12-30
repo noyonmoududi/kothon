@@ -22,6 +22,7 @@ import trayOnLight from '../../resources/icons/tray-on-light.ico?asset'
 import { applyAutostart } from './autostart'
 import { openDatabase } from './db/client'
 import { createDictationsRepo, type DictationsRepo } from './db/repos/dictations'
+import { createUsageRepo, type UsageRepo } from './db/repos/usage'
 import { createSettingsRepo, type SettingsRepo } from './db/repos/settings'
 import { saveDebugRecording } from './debug-recording'
 import { createHotkeyService, HOOK_FAILED_MESSAGE, hotkeyConflictMessage } from './hotkey'
@@ -40,6 +41,8 @@ import { createPipeline } from './pipeline'
 import { createMockProvider, type MockBehavior } from './providers/mock'
 import { createRegistry } from './providers/registry'
 import { createSpeechChain } from './providers/speech'
+import { withUsage } from './providers/usage'
+import type { STTProvider } from './providers/types'
 import { createRecording } from './recording'
 import { createTrayController } from './tray'
 import { foregroundWindowHandle, isKeyDown, windowProcessId } from './user32'
@@ -51,6 +54,7 @@ const log = configureLogger(electronLog, {
 
 let settings: SettingsRepo
 let dictations: DictationsRepo
+let usage: UsageRepo
 
 type Lifecycle = ReturnType<typeof createLifecycle<Electron.BrowserWindow>>
 
@@ -99,9 +103,21 @@ function historyChanged(): void {
   }
 }
 
+/** Every provider is used through this, so that every call is counted. */
+const counted = (provider: STTProvider, getModel: () => string) =>
+  withUsage(provider, getModel, (event) => {
+    try {
+      usage.add(event)
+    } catch (error) {
+      log.warn('A usage event could not be saved', error)
+    }
+  })
+
 function createChain() {
-  if (import.meta.env.MODE !== 'e2e') return createSpeechChain(app, () => settings.get())
-  const mock = createMockProvider({ behavior: () => mockAnswer })
+  if (import.meta.env.MODE !== 'e2e') {
+    return createSpeechChain(app, () => settings.get(), counted)
+  }
+  const mock = counted(createMockProvider({ behavior: () => mockAnswer }), () => 'mock')
   const registry = createRegistry([mock])
   return () => registry.chain([{ id: mock.id, enabled: true, hasKey: true }])
 }
@@ -159,6 +175,7 @@ function openData(): void {
   app.once('will-quit', () => db.close())
   settings = createSettingsRepo(db, log)
   dictations = createDictationsRepo(db)
+  usage = createUsageRepo(db)
 }
 
 function openSettingsPage(): void {

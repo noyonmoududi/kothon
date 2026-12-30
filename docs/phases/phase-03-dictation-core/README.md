@@ -21,7 +21,7 @@ Milestone: M1 · Depends on: 02
 - [x] [P03-F05 Insert service (paste, type, clipboard)](F05-insert-service.md) · 3/3
 - [ ] [P03-F06 Dictation pipeline](F06-dictation-pipeline.md) · 2/3
 - [ ] [P03-F07 Dictation history and page](F07-dictation-history.md) · 3/3
-- [ ] [P03-F08 Usage recording](F08-usage-recording.md) · 0/2
+- [x] [P03-F08 Usage recording](F08-usage-recording.md) · 2/2
 <!-- features:end -->
 
 ## Phase is done when
