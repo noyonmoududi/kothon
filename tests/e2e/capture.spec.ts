@@ -3,7 +3,7 @@ import { uIOhook, UiohookKey } from 'uiohook-napi'
 import { launchApp } from './electron-app'
 import { overlayPage, waitForHotkey } from './kothon-test'
 
-const pressHotkey = () => uIOhook.keyTap(UiohookKey.Space, [UiohookKey.Ctrl, UiohookKey.Shift])
+const pressHotkey = () => uIOhook.keyTap(UiohookKey.F9, [UiohookKey.Ctrl])
 
 interface Probe {
   tracks: MediaStreamTrack[]

@@ -23,7 +23,10 @@ test('the gallery shows every component in light and dark, offline, within the C
     })
     await page.context().setOffline(true)
     await page.reload()
-    await page.getByRole('link', { name: 'Component gallery' }).click()
+    await expect(page.getByRole('link', { name: 'Component gallery' })).toHaveCount(0)
+    await page.evaluate(() => {
+      location.hash = '#/dev/ui'
+    })
 
     await expect(page.locator('[data-radix-scroll-area-viewport]')).toHaveCSS(
       'scrollbar-width',

@@ -3,7 +3,7 @@ import { ErrorBoundary } from '@/components/shell/ErrorBoundary'
 import { useHash } from '@/lib/route'
 import { Shell } from './Shell'
 
-// Dev server and E2E builds only. A normal build drops the gallery entirely.
+// Dev server and E2E builds only, at #/dev/ui with no link to it. A normal build drops it entirely.
 const Gallery =
   import.meta.env.DEV || import.meta.env.MODE === 'e2e'
     ? lazy(() => import('@/pages/dev/Gallery'))
@@ -19,7 +19,7 @@ export function App() {
           <Gallery />
         </Suspense>
       ) : (
-        <Shell hash={hash} showGalleryLink={Gallery !== null} />
+        <Shell hash={hash} />
       )}
     </ErrorBoundary>
   )

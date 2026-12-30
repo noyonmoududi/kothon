@@ -13,7 +13,7 @@ depends: [P01-F02, P01-F04]
 **See:** architecture 6.4
 
 ## Tasks
-- HotkeyService using `globalShortcut`. Default Ctrl+Shift+Space, configurable.
+- HotkeyService using `globalShortcut`. Default Ctrl+F9, configurable.
 - State machine: idle, listening, processing. Ignore presses that do not fit the state.
 - Detect registration conflicts and report them. Pause/Resume from the tray unregisters or ignores the key.
 - On key press, remember the foreground window handle.

@@ -41,6 +41,12 @@ describe('main window shell', () => {
     if (name !== 'Settings') expect(screen.getByRole('heading', { level: 2 })).toBeTruthy()
   })
 
+  it('shows the stored hotkey in the header', async () => {
+    await act(async () => void render(<App />))
+
+    expect(screen.getByRole('button', { name: 'Ctrl+F9' })).toBeTruthy()
+  })
+
   it('opens the command palette with Ctrl+K and navigates', async () => {
     render(<App />)
 

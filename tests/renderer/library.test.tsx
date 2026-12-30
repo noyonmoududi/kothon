@@ -78,7 +78,7 @@ describe('history page', () => {
   })
 
   it('shows the last result on Home', async () => {
-    await act(async () => void render(<HomePage showGalleryLink={false} />))
+    await act(async () => void render(<HomePage />))
 
     expect(screen.getByText('Newer text')).toBeTruthy()
     expect(screen.queryByText('Older text')).toBeNull()

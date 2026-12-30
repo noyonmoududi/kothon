@@ -3,13 +3,13 @@ import { uIOhook, UiohookKey } from 'uiohook-napi'
 import { launchApp } from './electron-app'
 import { dictationState, mainPage, waitForHotkey } from './kothon-test'
 
-// Real OS key events. Kothon holds the combination, so no other app receives Space.
-const MODIFIERS = [UiohookKey.Ctrl, UiohookKey.Shift]
+// Real OS key events. Kothon holds the combination, so no other app receives F9.
+const MODIFIERS = [UiohookKey.Ctrl]
 const keyDown = () => {
-  for (const key of [...MODIFIERS, UiohookKey.Space]) uIOhook.keyToggle(key, 'down')
+  for (const key of [...MODIFIERS, UiohookKey.F9]) uIOhook.keyToggle(key, 'down')
 }
 const keyUp = () => {
-  for (const key of [UiohookKey.Space, ...MODIFIERS]) uIOhook.keyToggle(key, 'up')
+  for (const key of [UiohookKey.F9, ...MODIFIERS]) uIOhook.keyToggle(key, 'up')
 }
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const tap = async () => {
@@ -34,7 +34,7 @@ test('the global hotkey starts and stops listening while Kothon has no window in
 
     // A held key repeats its key down, which must not toggle back.
     keyDown()
-    for (let repeat = 0; repeat < 3; repeat++) uIOhook.keyToggle(UiohookKey.Space, 'down')
+    for (let repeat = 0; repeat < 3; repeat++) uIOhook.keyToggle(UiohookKey.F9, 'down')
     await wait(300)
     expect(await dictationState(kothon.app)).toBe('listening')
   } finally {

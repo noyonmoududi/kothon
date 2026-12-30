@@ -5,7 +5,7 @@ import { uIOhook, UiohookKey } from 'uiohook-napi'
 import { launchApp } from './electron-app'
 import { dictationState, overlayPage, waitForHotkey } from './kothon-test'
 
-const pressHotkey = () => uIOhook.keyTap(UiohookKey.Space, [UiohookKey.Ctrl, UiohookKey.Shift])
+const pressHotkey = () => uIOhook.keyTap(UiohookKey.F9, [UiohookKey.Ctrl])
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Files under the profile that start like a WAV. */

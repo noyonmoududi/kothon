@@ -202,6 +202,8 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-30 · Each speech provider gets 15 s plus 15 s per minute of audio · a 5 minute recording cannot be uploaded in 15 s on a slow connection · BUG-020
 - 2026-12-30 · With language on Auto, Bangla audio may still reach the English-only OpenAI provider when the others fail · accepted by the user as a known limitation · BUG-027
 - 2026-12-30 · Phase 03 gate passed without EV-01 · the user deferred it; speech accuracy has no baseline until the 80 sentences are recorded · P03-F02, P03-F03
+- 2026-12-31 · Default hotkey is Ctrl+F9 instead of Ctrl+Shift+Space · chosen by the user · P02-F01
+- 2026-12-31 · Home no longer links to the component gallery; dev and E2E builds still open it at `#/dev/ui` · it is not for users · P00-F03
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.

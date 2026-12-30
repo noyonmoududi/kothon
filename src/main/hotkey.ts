@@ -1,10 +1,10 @@
-import { parseAccelerator, virtualKey } from '@shared/hotkey'
+import { hotkeyLabel, parseAccelerator, virtualKey } from '@shared/hotkey'
 import type { RecordingMode } from '@shared/schemas'
 import type { GlobalShortcut } from 'electron'
 import type { KeyHook } from './key-hook'
 
 export const hotkeyConflictMessage = (accelerator: string) =>
-  `The hotkey ${accelerator.replace('Control', 'Ctrl')} is already in use by another app. ` +
+  `The hotkey ${hotkeyLabel(accelerator)} is already in use by another app. ` +
   'Close that app, then choose Pause hotkey and Resume hotkey from the tray menu.'
 
 export const HOOK_FAILED_MESSAGE =

@@ -4,7 +4,7 @@ import type { MockBehavior } from '../../src/main/providers/mock'
 import { launchApp } from './electron-app'
 import { dictationState, mainPage, overlayPage, waitForHotkey } from './kothon-test'
 
-const pressHotkey = () => uIOhook.keyTap(UiohookKey.Space, [UiohookKey.Ctrl, UiohookKey.Shift])
+const pressHotkey = () => uIOhook.keyTap(UiohookKey.F9, [UiohookKey.Ctrl])
 
 const answer = (app: ElectronApplication, behavior: MockBehavior) =>
   app.evaluate((_electron, next) => {

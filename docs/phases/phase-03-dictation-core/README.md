@@ -33,8 +33,8 @@ Milestone: M1 · Depends on: 02
 ## Manual checks (run at the phase gate)
 - Run the real flow in five apps, an elevated Command Prompt, a long dictation, no internet.
 - P03-F06, real speech (confirmed by the user on 2026-12-30; needs a key in `.env`, run `npm run dev`):
-  1. Put the cursor in Notepad, press Ctrl+Shift+Space, say a sentence, press it again. The text appears within a few seconds and the overlay names the provider and language.
-  2. Choose Start listening in the tray, click into Notepad, speak, press Ctrl+Shift+Space. The text appears in Notepad.
+  1. Put the cursor in Notepad, press Ctrl+F9, say a sentence, press it again. The text appears within a few seconds and the overlay names the provider and language.
+  2. Choose Start listening in the tray, click into Notepad, speak, press Ctrl+F9. The text appears in Notepad.
   3. Turn the internet off and dictate. Click Retry after turning it on again: the text appears in Notepad and Notepad keeps the keyboard. Dictate again and click Cancel while it says Processing: nothing is typed.
 - P03-F02, recorded sentences and EV-01 (deferred by the user at the gate on 2026-12-30, still to do, the feature was marked done without it):
   1. Put `GEMINI_API_KEY=<your key>` in `.env` at the repo root.

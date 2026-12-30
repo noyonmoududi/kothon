@@ -3,7 +3,7 @@ import { uIOhook, UiohookKey } from 'uiohook-napi'
 import { launchApp } from './electron-app'
 import { mainPage, overlayPage, waitForHotkey } from './kothon-test'
 
-const pressHotkey = () => uIOhook.keyTap(UiohookKey.Space, [UiohookKey.Ctrl, UiohookKey.Shift])
+const pressHotkey = () => uIOhook.keyTap(UiohookKey.F9, [UiohookKey.Ctrl])
 
 test('the overlay shows bottom center, quickly, without taking focus', async () => {
   const kothon = await launchApp()

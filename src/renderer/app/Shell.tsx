@@ -7,16 +7,19 @@ import { Separator } from '@/components/ui/separator'
 import * as Sidebar from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { useSettings } from '@/lib/hooks/use-settings'
 import { pageFromHash } from '@/lib/route'
 import { EmptyPage } from '@/pages/empty-pages'
 import { HomePage } from '@/pages/home/HomePage'
 import { LibraryPage } from '@/pages/library/LibraryPage'
 import { SettingsPage } from '@/pages/settings/SettingsPage'
+import { hotkeyLabel } from '@shared/hotkey'
 
-const TEXT = { mode: 'No mode', hotkey: 'Hotkey not set' }
+const TEXT = { mode: 'No mode' }
 
-export function Shell({ hash, showGalleryLink }: { hash: string; showGalleryLink: boolean }) {
+export function Shell({ hash }: { hash: string }) {
   const page = pageFromHash(hash)
+  const settings = useSettings()
 
   return (
     <TooltipProvider>
@@ -29,16 +32,18 @@ export function Shell({ hash, showGalleryLink }: { hash: string; showGalleryLink
             <h1 className="text-base font-semibold">{page.title}</h1>
             <div className="ml-auto flex items-center gap-2">
               <Badge variant="secondary">{TEXT.mode}</Badge>
-              <Button variant="outline" size="sm" disabled>
-                {TEXT.hotkey}
-              </Button>
+              {settings.settings && (
+                <Button variant="outline" size="sm" disabled>
+                  {hotkeyLabel(settings.settings.hotkey)}
+                </Button>
+              )}
             </div>
           </header>
           <div className="p-6">
             {/* Keyed by page, so leaving a broken page clears its error. */}
             <ErrorBoundary key={page.id}>
               {page.id === 'home' ? (
-                <HomePage showGalleryLink={showGalleryLink} />
+                <HomePage />
               ) : page.id === 'library' ? (
                 <LibraryPage />
               ) : page.id === 'settings' ? (

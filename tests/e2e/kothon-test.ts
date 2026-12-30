@@ -18,8 +18,6 @@ export const dictationState = (app: ElectronApplication) =>
 /** Fails early if another app, or a second Kothon, holds the hotkey. */
 export async function waitForHotkey(app: ElectronApplication): Promise<void> {
   await expect
-    .poll(() =>
-      app.evaluate(({ globalShortcut }) => globalShortcut.isRegistered('Control+Shift+Space')),
-    )
+    .poll(() => app.evaluate(({ globalShortcut }) => globalShortcut.isRegistered('Control+F9')))
     .toBe(true)
 }

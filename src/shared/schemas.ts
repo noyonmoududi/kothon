@@ -47,7 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   closeToTray: true,
   autostart: false,
   windowBounds: null,
-  hotkey: 'Control+Shift+Space',
+  hotkey: 'Control+F9',
   recordingMode: 'toggle',
   language: 'auto',
   geminiSttModel: DEFAULT_GEMINI_STT_MODEL,

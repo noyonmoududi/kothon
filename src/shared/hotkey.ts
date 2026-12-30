@@ -24,6 +24,10 @@ export function parseAccelerator(accelerator: string): Accelerator | null {
   }
 }
 
+/** An accelerator as Windows users write it, for example `Ctrl+F9`. */
+export const hotkeyLabel = (accelerator: string) =>
+  accelerator.replace('Control', 'Ctrl').replace('Super', 'Win')
+
 /** The Windows virtual-key code of an accelerator's key. */
 export function virtualKey(key: string): number {
   if (key === 'Space') return 0x20
