@@ -2,7 +2,7 @@
 id: P03-F03
 title: Deepgram and OpenAI providers
 phase: "03"
-status: todo
+status: in-progress
 depends: [P03-F01]
 evals: [EV-01]
 ---
@@ -20,10 +20,17 @@ evals: [EV-01]
 
 ## Acceptance criteria
 - [ ] Both providers transcribe a test clip.
-- [ ] A provider without Bangla is skipped for Bangla audio.
+- [x] A provider without Bangla is skipped for Bangla audio.
 
 ## Tests
 - Mocked-HTTP tests for each: success, 401, 429, 5xx, timeout, unsupported language.
 
 ## AI evals
 Add cases and suite for EV-01, run `/ai-eval`. Not done until every hard gate passes.
+
+## Notes
+- No new packages: both providers call the REST API with `fetch`, through `providers/http-request.ts`.
+- Deepgram `nova-3`: `en` and `bn`. Without a language hint it uses `language=multi`, because Deepgram's language detection has no Bengali. Other models are marked English only. Requests send `mip_opt_out=true`.
+- OpenAI `gpt-transcribe`: marked English only. Its docs do not list Bengali (checked 2026-12-30). `gpt-4o-transcribe` and `whisper-1` are deprecated, shutdown 2027-02-26.
+- EV-01 runs one provider at a time: `EV01_PROVIDER=gemini|deepgram|openai`.
+- Still open: the live test clip and the EV-01 runs (phase README, Manual checks).

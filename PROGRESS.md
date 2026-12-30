@@ -8,7 +8,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 <!-- summary:start -->
 - Features: **18 / 94** done `██░░░░░░░░`
 - Phases: **3 / 13** done (all features done and gate passed)
-- In progress: none
+- In progress: `P03-F03`
 - Next: `P03-F03` Deepgram and OpenAI providers
 - Open bugs: **10** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
@@ -69,7 +69,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 - [x] `P03-F01` [STT provider interface and fallback runner](docs/phases/phase-03-dictation-core/F01-stt-fallback-runner.md) · 3/3
 - [x] `P03-F02` [Gemini speech provider](docs/phases/phase-03-dictation-core/F02-gemini-provider.md) · 3/3
-- [ ] `P03-F03` [Deepgram and OpenAI providers](docs/phases/phase-03-dictation-core/F03-deepgram-openai-providers.md) · 0/2
+- [ ] `P03-F03` [Deepgram and OpenAI providers](docs/phases/phase-03-dictation-core/F03-deepgram-openai-providers.md) · 1/2 · in progress
 - [ ] `P03-F04` [Language detection (English and Bangla)](docs/phases/phase-03-dictation-core/F04-language-detection.md) · 0/3
 - [ ] `P03-F05` [Insert service (paste, type, clipboard)](docs/phases/phase-03-dictation-core/F05-insert-service.md) · 0/3
 - [ ] `P03-F06` [Dictation pipeline](docs/phases/phase-03-dictation-core/F06-dictation-pipeline.md) · 0/3
@@ -191,10 +191,14 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-29 · EV-01 clips are recorded by the user with `evals/record.html`; audio is git-ignored · real accuracy numbers · P03-F02
 - 2026-12-29 · The EV-01 suite and `readDevKey` read `GEMINI_API_KEY` from `.env`, from source only · stored keys arrive in P04 · P03-F02
 - 2026-12-29 · P03-F02 marked done by the user before its recorded-speech check and EV-01 were run; both are on the phase 03 gate checklist · the user records the clips later · P03-F02
+- 2026-12-30 · OpenAI speech (`gpt-transcribe`) is marked English only until a live check proves Bengali · its docs do not list it · P03-F03
+- 2026-12-30 · Deepgram requests opt out of model improvement (`mip_opt_out=true`) · dictated audio is not kept for training, as with Gemini `store: false` · P03-F03
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.
 - If Kothon is disabled under Task Manager > Startup apps, the next manual start enables it again while "Start with Windows" is on. Keep that, or respect Task Manager? (P01-F03)
+- Deepgram says `mip_opt_out` can change pricing. Keep opting out? (P03-F03)
+- Add empty `DEEPGRAM_API_KEY=` and `OPENAI_API_KEY=` lines to `.env.example` (Claude Code is not allowed to read that file). (P03-F03)
 
 ## Manual test checklists
 `/phase-gate` appends the checklist it asked the user to run, with the date and result.

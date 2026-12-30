@@ -1,0 +1,76 @@
+import { OPENAI_API_URL, OPENAI_MAX_BYTES } from '@shared/constants'
+import { z } from 'zod'
+import { requestJson } from './http-request'
+import { ProviderError, type Language, type STTProvider } from './types'
+
+export interface OpenAIOptions {
+  /** Read at call time, so a key or model changed in settings applies at once. */
+  getApiKey: () => string | undefined
+  getModel: () => string
+}
+
+const responseSchema = z.object({
+  text: z.string(),
+  languages: z.array(z.object({ code: z.string() })).optional(),
+})
+
+/** The API reads the format from the file name. */
+const EXTENSIONS: Record<string, string> = {
+  'audio/wav': 'wav',
+  'audio/webm': 'webm',
+  'audio/ogg': 'ogg',
+  'audio/mpeg': 'mp3',
+  'audio/mp4': 'm4a',
+  'audio/flac': 'flac',
+}
+
+/**
+ * English only: OpenAI's docs do not list Bengali for its transcription model (checked
+ * December 2026). Add `bn` once a live check proves it.
+ */
+const LANGUAGES: readonly Language[] = ['en']
+
+export function createOpenAIProvider({ getApiKey, getModel }: OpenAIOptions): STTProvider {
+  function authorization(): Record<string, string> {
+    const apiKey = getApiKey()
+    if (!apiKey) throw new ProviderError('auth', 'No OpenAI API key')
+    return { authorization: `Bearer ${apiKey}` }
+  }
+
+  return {
+    id: 'openai',
+    languages: LANGUAGES,
+
+    async transcribe(audio, mime, { lang, signal }) {
+      if (lang && !LANGUAGES.includes(lang)) throw new ProviderError('unsupported')
+      const extension = EXTENSIONS[mime]
+      if (!extension || audio.byteLength > OPENAI_MAX_BYTES) {
+        throw new ProviderError('unsupported', 'OpenAI cannot take this audio')
+      }
+      const form = new FormData()
+      form.set('file', new Blob([new Uint8Array(audio)], { type: mime }), `audio.${extension}`)
+      form.set('model', getModel())
+      if (lang) form.append('languages[]', lang)
+
+      const body = await requestJson(
+        'OpenAI',
+        `${OPENAI_API_URL}/audio/transcriptions`,
+        { method: 'POST', headers: authorization(), body: form },
+        signal,
+      )
+      const parsed = responseSchema.safeParse(body)
+      const text = parsed.data?.text.trim()
+      if (!text) throw new ProviderError('unknown', 'OpenAI returned no text')
+      const [first, ...others] = parsed.data?.languages ?? []
+      const detected = others.length === 0 && first?.code === 'en' ? 'en' : undefined
+      return { text, ...(detected && { lang: detected }) }
+    },
+
+    async test() {
+      // Reads the model's description: it checks the key and the model name and costs nothing.
+      await requestJson('OpenAI', `${OPENAI_API_URL}/models/${encodeURIComponent(getModel())}`, {
+        headers: authorization(),
+      })
+    },
+  }
+}

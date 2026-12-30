@@ -53,7 +53,7 @@ src/
     db/          migrations/*.sql, client.ts, repos/*.ts
     secrets.ts   settings.ts   logger.ts
     audio/       pipeline.ts, wav.ts, ffmpeg.ts
-    providers/   types.ts, registry.ts, fallback.ts, gemini.ts, deepgram.ts, openai.ts, google.ts, custom.ts
+    providers/   types.ts, registry.ts, fallback.ts, http-request.ts, gemini.ts, deepgram.ts, openai.ts, google.ts, custom.ts
     ai/          client.ts, prompts/*.ts, modes.ts, structured.ts
     insert/      capture.ts (selected text), insert.ts (paste/type/clipboard)
     tools/       registry.ts, risk.ts, confirmation.ts, audit.ts, builtin/*.ts

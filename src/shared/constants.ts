@@ -43,3 +43,11 @@ export const GEMINI_API_VERSION = 'v1beta'
 /** Larger audio is uploaded first. A request is limited to 20 MB and base64 adds a third. */
 export const GEMINI_INLINE_MAX_BYTES = 14 * 1024 * 1024
 export const GEMINI_LANGUAGE_CODES = { en: 'en-US', bn: 'bn-BD' }
+
+export const DEFAULT_DEEPGRAM_STT_MODEL = 'nova-3'
+export const DEEPGRAM_API_URL = 'https://api.deepgram.com/v1'
+
+export const DEFAULT_OPENAI_STT_MODEL = 'gpt-transcribe'
+export const OPENAI_API_URL = 'https://api.openai.com/v1'
+/** The transcription endpoint refuses larger files. */
+export const OPENAI_MAX_BYTES = 25 * 1024 * 1024
