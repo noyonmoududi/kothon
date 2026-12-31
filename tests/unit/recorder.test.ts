@@ -25,7 +25,7 @@ describe('recorder', () => {
     recorder.handle({ type: 'stop', id: 1 })
     await settle()
 
-    expect(onRecorded).toHaveBeenCalledWith(1, expect.any(ArrayBuffer))
+    expect(onRecorded).toHaveBeenCalledWith(1, expect.any(ArrayBuffer), false)
     expect(onRecorded.mock.calls[0]?.[1].byteLength).toBe(44 + 320)
     expect(onAnalyser).toHaveBeenLastCalledWith(undefined)
   })

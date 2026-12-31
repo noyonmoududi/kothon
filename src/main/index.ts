@@ -129,7 +129,15 @@ const pipeline = createPipeline({
   },
   log,
 })
-const recording = createRecording({ overlay, foregroundWindow: foregroundWindowHandle, pipeline })
+const recording = createRecording({
+  overlay,
+  foregroundWindow: foregroundWindowHandle,
+  pipeline,
+  audioInput: () => {
+    const { microphone, echoCancellation } = settings.get()
+    return { microphone, echoCancellation }
+  },
+})
 const { dictation } = recording
 
 const warn = (message: string) =>
@@ -244,7 +252,10 @@ lifecycle.start(process.argv, () => {
     lifecycle.onBeforeQuit(hotkey.destroy)
     allowOnlyMicrophone(
       session.defaultSession,
-      (contents) => contents !== null && contents === overlay.webContents(),
+      // The main window needs it for the microphone test on the Audio settings page.
+      (contents) =>
+        contents !== null &&
+        (contents === overlay.webContents() || contents === lifecycle.mainWindow()?.webContents),
     )
     overlay.prepare()
     lifecycle.onBeforeQuit(recording.destroy)

@@ -36,7 +36,12 @@ function setup(behaviors: MockBehavior[] = [{ text: 'hello from kothon' }]) {
     log: { warn: vi.fn() },
   })
   const overlay = { show: vi.fn(), hide: vi.fn(), record: vi.fn() }
-  const recording = createRecording({ overlay, foregroundWindow: () => 7n, pipeline })
+  const recording = createRecording({
+    overlay,
+    foregroundWindow: () => 7n,
+    audioInput: () => ({ microphone: null, echoCancellation: true }),
+    pipeline,
+  })
   let id = 0
 
   return {
@@ -241,6 +246,7 @@ describe('start from the tray', () => {
       overlay: { show: vi.fn(), hide: vi.fn(), record: vi.fn() },
       foregroundWindow: () => front,
       pipeline: { run },
+      audioInput: () => ({ microphone: null, echoCancellation: true }),
     })
 
     front = 1n

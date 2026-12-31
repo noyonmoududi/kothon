@@ -6,6 +6,7 @@ import {
   RECORDING_TIMEOUT_MS,
   RECORDING_MESSAGES as TEXT,
 } from '@shared/constants'
+import type { AudioInput } from '@shared/audio-input'
 import type { OverlayView } from '@shared/overlay'
 import type { RecordingFailure } from '@shared/recorder'
 import { wavDurationMs } from '@shared/wav'
@@ -17,10 +18,13 @@ export interface RecordingDeps {
   overlay: Pick<Overlay, 'show' | 'hide' | 'record'>
   foregroundWindow: () => bigint
   pipeline: Pick<Pipeline, 'run'>
+  /** Read at each start, so a changed setting applies to the next recording. */
+  audioInput: () => AudioInput
 }
 
 /** One dictation from key press to result: the state machine and what each step does. */
-export function createRecording({ overlay, foregroundWindow, pipeline }: RecordingDeps) {
+export function createRecording(deps: RecordingDeps) {
+  const { overlay, foregroundWindow, pipeline } = deps
   let targetWindow = 0n
   let id = 0
   let limitReached = false
@@ -77,7 +81,7 @@ export function createRecording({ overlay, foregroundWindow, pipeline }: Recordi
       limitReached = false
       startedAt = Date.now()
       overlay.show({ state: 'listening' })
-      overlay.record({ type: 'start', id })
+      overlay.record({ type: 'start', id, input: deps.audioInput() })
       timer = setTimeout(() => {
         limitReached = true
         dictation.press()
@@ -111,7 +115,7 @@ export function createRecording({ overlay, foregroundWindow, pipeline }: Recordi
     lastRecording: () => lastRecording,
 
     /** The finished audio from the overlay. */
-    complete(recordingId: number, audio: ArrayBuffer): void {
+    complete(recordingId: number, audio: ArrayBuffer, usedDefaultMicrophone = false): void {
       if (recordingId !== id || dictation.state() !== 'processing') return
       clearTimeout(timer)
       // A second delivery of the same recording.
@@ -127,7 +131,11 @@ export function createRecording({ overlay, foregroundWindow, pipeline }: Recordi
       }
       dropRetry()
       lastRecording = audio
-      void process(Buffer.from(audio), true, limitReached ? TEXT.limit : undefined)
+      const notes = [
+        ...(limitReached ? [TEXT.limit] : []),
+        ...(usedDefaultMicrophone ? [TEXT.defaultMicrophone] : []),
+      ]
+      void process(Buffer.from(audio), true, notes.join(' ') || undefined)
     },
 
     /** Sends the audio of the failed dictation once more. */

@@ -43,6 +43,9 @@ export function createLifecycle<Window extends MainWindow>(
   return {
     showMainWindow,
 
+    /** Undefined when there is none, or it has been destroyed. */
+    mainWindow: () => (mainWindow?.isDestroyed() ? undefined : mainWindow),
+
     /** True from before-quit on, when windows must be allowed to close. */
     isQuitting: () => quitting,
 

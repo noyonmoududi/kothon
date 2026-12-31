@@ -12,6 +12,8 @@ function Progress({
   return (
     <ProgressPrimitive.Root
       data-slot="progress"
+      // Without it the bar has no value for screen readers.
+      value={value}
       className={cn(
         'relative flex h-1 w-full items-center overflow-x-hidden rounded-full bg-muted',
         className,

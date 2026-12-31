@@ -119,12 +119,14 @@ export function createPipeline({ chain, getSettings, inserter, save, log }: Pipe
           )
         }
 
-        const warning =
+        const copied =
           inserted.method === 'copied'
             ? inserted.reason
               ? INSERT_MESSAGES[inserted.reason]
               : TEXT.copied
-            : note
+            : undefined
+        // The note about the recording is shown however the text was delivered.
+        const warning = [copied, note].filter(Boolean).join(' ') || undefined
         return outcome({
           state: 'done',
           message: warning ?? text.slice(0, PREVIEW_LENGTH),

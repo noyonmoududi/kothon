@@ -7,6 +7,7 @@ import {
   DEFAULT_GEMINI_TEXT_MODEL,
   DEFAULT_OPENAI_STT_MODEL,
 } from './constants'
+import { microphoneSchema } from './audio-input'
 import { parseAccelerator } from './hotkey'
 import { LANGUAGE_SETTINGS } from './language'
 import { modelNameSchema } from './model'
@@ -40,6 +41,9 @@ export const settingsSchema = z.strictObject({
   liveModel: modelNameSchema,
   embeddingModel: modelNameSchema,
   outputMode: outputModeSchema,
+  /** `null` follows the system default. */
+  microphone: microphoneSchema.nullable(),
+  echoCancellation: z.boolean(),
 })
 
 /** `taken`: another app holds the key, so the settings are unchanged. */
@@ -71,4 +75,6 @@ export const DEFAULT_SETTINGS: Settings = {
   liveModel: DEFAULT_GEMINI_LIVE_MODEL,
   embeddingModel: DEFAULT_GEMINI_EMBEDDING_MODEL,
   outputMode: 'paste',
+  microphone: null,
+  echoCancellation: true,
 }

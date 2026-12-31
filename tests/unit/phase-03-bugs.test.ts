@@ -188,6 +188,7 @@ describe('Retry and clipboard', () => {
       overlay: { show: vi.fn(), hide: vi.fn(), record: vi.fn() },
       foregroundWindow: () => APP,
       pipeline,
+      audioInput: () => ({ microphone: null, echoCancellation: true }),
     })
     const record = async (id: number, ms: number) => {
       recording.dictation.press()
@@ -329,6 +330,7 @@ describe('Retry target', () => {
       overlay: { show: vi.fn(), hide: vi.fn(), record: vi.fn() },
       foregroundWindow: () => front,
       pipeline: { run },
+      audioInput: () => ({ microphone: null, echoCancellation: true }),
     })
     const record = async (id: number, ms: number) => {
       recording.dictation.press()

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { audioInputSchema } from './audio-input'
 import { MAX_RECORDING_MS } from './constants'
 import { AUDIO_SAMPLE_RATE, WAV_HEADER_BYTES } from './wav'
 
@@ -6,6 +7,8 @@ import { AUDIO_SAMPLE_RATE, WAV_HEADER_BYTES } from './wav'
 export const recorderCommandSchema = z.strictObject({
   type: z.enum(['start', 'stop', 'cancel']),
   id: z.int().positive(),
+  /** Sent with `start`, so a changed setting applies to the next recording. */
+  input: audioInputSchema.optional(),
 })
 
 export type RecorderCommand = z.infer<typeof recorderCommandSchema>
@@ -20,6 +23,8 @@ export const recordingCompleteSchema = z.strictObject({
     .instanceof(ArrayBuffer)
     .refine((audio) => audio.byteLength >= WAV_HEADER_BYTES)
     .refine((audio) => audio.byteLength <= MAX_RECORDING_BYTES),
+  /** The chosen microphone was not there, so the default one was used. */
+  usedDefaultMicrophone: z.boolean().optional(),
 })
 
 export const recordingFailedSchema = z.strictObject({

@@ -7,7 +7,8 @@ const listeners = new Set<() => void>()
 
 const recorder = createRecorder({
   open: openCapture,
-  onRecorded: (id, audio) => void window.kothon.completeRecording({ id, audio }),
+  onRecorded: (id, audio, usedDefaultMicrophone) =>
+    void window.kothon.completeRecording({ id, audio, usedDefaultMicrophone }),
   onFailed: (id, error) => void window.kothon.failRecording({ id, reason: failureReason(error) }),
   onAnalyser: (next) => {
     analyser = next

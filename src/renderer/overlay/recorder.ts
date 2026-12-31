@@ -1,3 +1,4 @@
+import type { AudioInput } from '@shared/audio-input'
 import type { RecorderCommand, RecordingFailure } from '@shared/recorder'
 import { encodeWav } from '@shared/wav'
 import type { Capture } from './capture'
@@ -12,8 +13,8 @@ export function failureReason(error: unknown): RecordingFailure {
 }
 
 export interface RecorderDeps {
-  open: (onLost: () => void) => Promise<Capture>
-  onRecorded: (id: number, wav: ArrayBuffer) => void
+  open: (onLost: () => void, input?: AudioInput) => Promise<Capture>
+  onRecorded: (id: number, wav: ArrayBuffer, usedDefault: boolean) => void
   onFailed: (id: number, error: unknown) => void
   /** The source of the waveform, unset when nothing is being recorded. */
   onAnalyser: (analyser: AnalyserNode | undefined) => void
@@ -41,12 +42,12 @@ export function createRecorder(deps: RecorderDeps) {
     deps.onFailed(session.id, error)
   }
 
-  function start(id: number): void {
+  function start(id: number, input?: AudioInput): void {
     discard()
     const session: Session = { id, capture: Promise.resolve(undefined) }
     current = session
     session.capture = deps
-      .open(() => fail(session, new DOMException('Microphone removed', 'DeviceLostError')))
+      .open(() => fail(session, new DOMException('Microphone removed', 'DeviceLostError')), input)
       .then(
         (capture) => {
           // Cancelled while opening: `discard` closes it through the same promise.
@@ -69,15 +70,15 @@ export function createRecorder(deps: RecorderDeps) {
       const chunks = await capture.stop()
       if (current !== session) return
       discard()
-      deps.onRecorded(id, encodeWav(chunks))
+      deps.onRecorded(id, encodeWav(chunks), capture.usedDefault ?? false)
     } catch (error) {
       fail(session, error)
     }
   }
 
   return {
-    handle({ type, id }: RecorderCommand): void {
-      if (type === 'start') start(id)
+    handle({ type, id, input }: RecorderCommand): void {
+      if (type === 'start') start(id, input)
       else if (type === 'stop') void stop(id)
       else if (current?.id === id) discard()
     },

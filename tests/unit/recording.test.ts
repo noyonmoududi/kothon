@@ -17,6 +17,7 @@ import { failureReason } from '../../src/renderer/overlay/recorder'
 const wav = (ms: number) => encodeWav([new Float32Array(ms * 16)])
 
 function setup() {
+  const input = { microphone: null, echoCancellation: true }
   const overlay = { show: vi.fn(), hide: vi.fn(), record: vi.fn() }
   const pipeline = {
     run: vi.fn<Pipeline['run']>(async ({ note }) => ({
@@ -24,9 +25,15 @@ function setup() {
       canRetry: false,
     })),
   }
-  const recording = createRecording({ overlay, foregroundWindow: () => 42n, pipeline })
+  const recording = createRecording({
+    overlay,
+    foregroundWindow: () => 42n,
+    pipeline,
+    audioInput: () => input,
+  })
   const { dictation } = recording
   return {
+    input,
     overlay,
     recording,
     dictation,
@@ -225,5 +232,28 @@ describe('debug recording', () => {
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
+  })
+})
+
+describe('microphone setting', () => {
+  it('sends the setting in force with each recording start', async () => {
+    const { input, overlay, record } = setup()
+    input.echoCancellation = false
+
+    await record(1000)
+
+    expect(overlay.record).toHaveBeenNthCalledWith(1, { type: 'start', id: 1, input })
+  })
+
+  it('says when the default microphone stood in for the chosen one', async () => {
+    const { recording, dictation, views } = setup()
+
+    dictation.press()
+    vi.advanceTimersByTime(1000)
+    dictation.press()
+    recording.complete(1, wav(1000), true)
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(views().at(-1)?.message).toMatch(/not connected, so the default one was used/)
   })
 })

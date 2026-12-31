@@ -67,11 +67,15 @@ export const RECORDING_MESSAGES = {
   'permission-denied':
     'Microphone access is blocked. Allow it in Windows Settings, Privacy & security, Microphone.',
   'no-device': 'No microphone found. Plug one in and try again.',
-  'device-lost': 'The microphone was disconnected. Reconnect it and try again.',
+  'device-lost': 'The microphone was disconnected. Try again to use the default one.',
   unknown: 'The microphone could not be started. Close other apps using it and try again.',
   noAudio: 'The recording could not be read. Try again.',
   limit: 'Recording stopped at 5 minutes.',
+  defaultMicrophone: 'Your microphone is not connected, so the default one was used.',
 }
+
+/** The longest test recording on the Audio settings page. */
+export const MIC_TEST_MS = 5000
 
 /** Default models for tasks that always use Gemini. The user's choice is a setting. */
 export const DEFAULT_GEMINI_TEXT_MODEL = 'gemini-3.5-flash-lite'
