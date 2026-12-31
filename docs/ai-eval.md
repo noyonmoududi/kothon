@@ -67,6 +67,10 @@ Every run appends one row here (newest at the bottom). The `/ai-eval` skill does
 | Date | Suite | Provider and model | Prompt version | Score | Gate | Notes |
 |---|---|---|---|---|---|---|
 | 2026-12-30 | EV-02 | local script detection | none | 97% | PASS | en 40/40, bn 40/40, mixed 17/20. Failed: mixed-017, 018, 020 (English written in Bangla letters). Text input, not audio |
+| 2026-12-31 | EV-03 | gemini gemini-3.5-flash-lite | smart-english 1 | 58% | FAIL | Invalid run: 25 of 60 cases got no answer (service errors, HTTP 503). The suite now retries busy, rate limited and timed out requests |
+| 2026-12-31 | EV-03 | gemini gemini-3.5-flash-lite | smart-english 1 | 98% | FAIL | Thousands separators added (smart-018, 027); smart-045 got no answer. smart-054 failed on a wrong case (Bangla suffix on the number), case corrected |
+| 2026-12-31 | EV-03 | gemini gemini-3.5-flash-lite | smart-english 2 | 98% | FAIL | smart-023 returned uncorrected (lowercase "windows"); smart-010 kept "revert back" |
+| 2026-12-31 | EV-03 | gemini gemini-3.5-flash-lite | smart-english 3 | 100% | PASS | 60 Smart English cases. Professional cases join with P05-F03 |
 
 ## 7. Baselines
 
@@ -75,3 +79,4 @@ Filled in after the first run of each suite. Targets above are replaced by basel
 | Suite | Baseline | Target set on | Target |
 |---|---|---|---|
 | EV-02 | 97% (en 100%, bn 100%, mixed 85%) | 2026-12-30 | 95% over all 100 cases |
+| EV-03 | 100% (Smart English, 60 cases) | 2026-12-31 | 95%, names and numbers 100% |
