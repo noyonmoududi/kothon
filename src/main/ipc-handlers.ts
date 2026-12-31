@@ -56,6 +56,9 @@ export function registerIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>, services: 
     services.providers.setEnabled(providerId, enabled),
   )
   handle(channels.providersReorder, ({ ids }) => services.providers.reorder(ids))
+  handle(channels.providersSetModel, ({ providerId, model }) =>
+    services.providers.setModel(providerId, model),
+  )
   handle(channels.providersTest, ({ providerId }) => services.providers.test(providerId))
   handle(channels.historyList, (request) => services.history.list(request))
   handle(channels.historyCopy, async ({ id }) => {

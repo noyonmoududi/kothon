@@ -1,5 +1,5 @@
 import type { BuiltinKind } from '@shared/providers'
-import type { Settings } from '@shared/schemas'
+import type { Settings, SettingsPatch } from '@shared/schemas'
 import type { App } from 'electron'
 import type { ProviderRow } from '../db/repos/providers'
 import { createCustomProvider } from './custom'
@@ -45,8 +45,15 @@ export function createSpeechProviders({
   const devKey = ({ kind }: ProviderRow) =>
     kind === 'custom' ? undefined : readDevKey(app, BUILTINS[kind].envName)
 
-  const modelOf = ({ kind, model }: ProviderRow) =>
-    kind === 'custom' ? (model ?? '') : getSettings()[BUILTINS[kind].model]
+  const modelOf = ({ id, kind, model }: ProviderRow) =>
+    kind === 'custom'
+      ? (list().find((row) => row.id === id)?.model ?? model ?? '')
+      : getSettings()[BUILTINS[kind].model]
+
+  /** The settings change that gives a built-in provider another model. */
+  const modelPatch = (kind: BuiltinKind, model: string): SettingsPatch => ({
+    [BUILTINS[kind].model]: model,
+  })
 
   function build(row: ProviderRow): STTProvider {
     const getModel = () => modelOf(row)
@@ -76,7 +83,7 @@ export function createSpeechProviders({
     )
   }
 
-  return { build, chain, hasKey, hasDevKey, modelOf }
+  return { build, chain, hasKey, hasDevKey, modelOf, modelPatch }
 }
 
 export type SpeechProviders = ReturnType<typeof createSpeechProviders>

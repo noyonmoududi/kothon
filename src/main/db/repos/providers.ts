@@ -25,6 +25,7 @@ export function createProvidersRepo(db: Database.Database) {
   )
   const remove = db.prepare<[string]>('DELETE FROM providers WHERE id = ?')
   const enable = db.prepare<[number, string]>('UPDATE providers SET enabled = ? WHERE id = ?')
+  const rename = db.prepare<[string, string]>('UPDATE providers SET model = ? WHERE id = ?')
   const move = db.prepare<[number, string]>('UPDATE providers SET position = ? WHERE id = ?')
 
   const list = (): ProviderRow[] =>
@@ -33,6 +34,8 @@ export function createProvidersRepo(db: Database.Database) {
   return {
     list,
     add: (provider: NewProvider) => void insert.run(provider),
+    /** Custom providers only. */
+    setModel: (id: string, model: string) => void rename.run(model, id),
     /** Takes the stored key with it. */
     remove: (id: string) => void remove.run(id),
     setEnabled: (id: string, enabled: boolean) => void enable.run(Number(enabled), id),

@@ -274,7 +274,12 @@ lifecycle.start(process.argv, () => {
       updateSettings,
       setHotkey,
       secrets,
-      providers: createProviderCatalog({ repo: providers, secrets, speech }),
+      providers: createProviderCatalog({
+        repo: providers,
+        secrets,
+        speech,
+        updateSettings,
+      }),
       overlayContents: overlay.webContents,
       history: {
         list: (request) => {

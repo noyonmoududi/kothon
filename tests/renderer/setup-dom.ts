@@ -36,6 +36,7 @@ export function stubBrowser() {
     removeProvider: vi.fn(),
     enableProvider: vi.fn(),
     reorderProviders: vi.fn(),
+    setProviderModel: vi.fn(),
     testProvider: vi.fn(),
     getKeyStatus: vi.fn(),
     setKey: vi.fn(),

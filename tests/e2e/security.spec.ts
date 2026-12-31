@@ -39,6 +39,7 @@ test('the renderer is locked down and talks to main only through the preload API
       'removeProvider',
       'enableProvider',
       'reorderProviders',
+      'setProviderModel',
       'testProvider',
     ])
 

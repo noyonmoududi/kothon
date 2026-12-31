@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { modelNameSchema } from './model'
 import { apiKeySchema, providerIdSchema } from './secrets'
 
 export const BUILTIN_KINDS = ['gemini', 'deepgram', 'openai'] as const
@@ -45,7 +46,7 @@ export const addProviderSchema = z.discriminatedUnion('kind', [
     kind: z.literal('custom'),
     name: z.string().trim().min(1).max(40),
     endpoint: endpointSchema,
-    model: z.string().trim().min(1).max(100),
+    model: modelNameSchema,
     key: apiKeySchema,
   }),
 ])
@@ -65,6 +66,7 @@ export const providerTestSchema = z.discriminatedUnion('ok', [
       'no_key',
       'timeout',
       'auth',
+      'model',
       'rate_limit',
       'unsupported',
       'cancelled',

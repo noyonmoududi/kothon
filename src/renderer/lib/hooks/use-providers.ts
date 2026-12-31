@@ -55,6 +55,7 @@ export function useProviders() {
     add,
     saveKey,
     deleteKey,
+    setModel: (id: string, model: string) => apply(window.kothon.setProviderModel(id, model)),
     remove: (id: string) => apply(window.kothon.removeProvider(id)),
     setEnabled: (id: string, enabled: boolean) => apply(window.kothon.enableProvider(id, enabled)),
     reorder: (ids: string[]) => apply(window.kothon.reorderProviders(ids)),

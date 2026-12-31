@@ -8,6 +8,7 @@ import type { SettingsPatch } from '@shared/schemas'
 import { DictationSettings } from './DictationSettings'
 import { GeneralSettings } from './GeneralSettings'
 import { LanguageSettings } from './LanguageSettings'
+import { ModelsSettings } from './ModelsSettings'
 import { ProvidersSettings } from './ProvidersSettings'
 
 const TEXT = {
@@ -46,6 +47,7 @@ export function SettingsPage({ settings, failed, save, saveHotkey }: SettingsSta
   function content(section: (typeof SECTIONS)[number]) {
     if (section === 'General') return <GeneralSettings {...props} />
     if (section === 'Providers and keys') return <ProvidersSettings />
+    if (section === 'Models') return <ModelsSettings {...props} />
     if (section === 'Language') return <LanguageSettings {...props} />
     if (section === 'Dictation') return <DictationSettings {...props} saveHotkey={saveHotkey} />
     return (

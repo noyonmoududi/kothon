@@ -55,6 +55,7 @@ export const TEXT = {
   testFailed: {
     no_key: 'Add a key first.',
     auth: 'Authentication error: the service refused the API key.',
+    model: 'Model error: the service rejected the model name. Check Models.',
     timeout: 'Timeout: the service did not answer in time.',
     rate_limit: 'Rate limit: the service limit is reached. Try again later.',
     unsupported: 'Unsupported: the service cannot do this.',

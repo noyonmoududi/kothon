@@ -64,7 +64,7 @@ function setup({ available = true } = {}) {
     list: repo.list,
     secrets,
   })
-  const catalog = createProviderCatalog({ repo, secrets, speech })
+  const catalog = createProviderCatalog({ repo, secrets, speech, updateSettings: vi.fn() })
   const handlers = new Map<string, (event: unknown, payload: unknown) => unknown>()
   registerIpcHandlers({ handle: (name, handler) => void handlers.set(name, handler as never) }, {
     providers: catalog,
@@ -128,7 +128,13 @@ describe('provider list', () => {
     const { repo, secrets, speech } = setup()
     await secrets.setKey('openai', GOOD)
     fetchMock.mockImplementationOnce(() => new Promise(() => {}))
-    const catalog = createProviderCatalog({ repo, secrets, speech, timeoutMs: 20 })
+    const catalog = createProviderCatalog({
+      repo,
+      secrets,
+      speech,
+      updateSettings: vi.fn(),
+      timeoutMs: 20,
+    })
 
     await expect(catalog.test('openai')).resolves.toEqual({ ok: false, reason: 'timeout' })
   })

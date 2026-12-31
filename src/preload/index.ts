@@ -38,6 +38,8 @@ const api: KothonApi = {
   enableProvider: (providerId, enabled) =>
     ipcRenderer.invoke(channels.providersEnable.name, { providerId, enabled }),
   reorderProviders: (ids) => ipcRenderer.invoke(channels.providersReorder.name, { ids }),
+  setProviderModel: (providerId, model) =>
+    ipcRenderer.invoke(channels.providersSetModel.name, { providerId, model }),
   testProvider: (providerId) => ipcRenderer.invoke(channels.providersTest.name, { providerId }),
 }
 

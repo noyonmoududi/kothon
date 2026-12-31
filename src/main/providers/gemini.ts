@@ -9,6 +9,7 @@ import { z } from 'zod'
 import {
   errorFromStatus,
   ProviderError,
+  rejectsModel,
   type KeySource,
   type Language,
   type STTProvider,
@@ -60,7 +61,10 @@ function toProviderError(error: unknown): ProviderError {
   if (typeof status !== 'number') return new ProviderError('unknown', 'Gemini request failed')
   // Gemini answers a wrong key with 400, not 401.
   const badKey = status === 400 && /API_KEY_INVALID|API key not valid/i.test(`${String(message)}`)
-  return errorFromStatus(badKey ? 401 : status)
+  if (badKey) return errorFromStatus(401)
+  return rejectsModel(status, `${String(message)}`)
+    ? new ProviderError('model')
+    : errorFromStatus(status)
 }
 
 export function createGeminiProvider({ getApiKey, getModel }: GeminiOptions): STTProvider {

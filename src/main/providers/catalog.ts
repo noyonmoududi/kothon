@@ -7,6 +7,7 @@ import {
 } from '@shared/providers'
 import { randomUUID } from 'node:crypto'
 import type { z } from 'zod'
+import type { SettingsPatch } from '@shared/schemas'
 import type { ProviderRow, ProvidersRepo } from '../db/repos/providers'
 import type { Secrets } from '../secrets'
 import type { SpeechProviders } from './speech'
@@ -17,7 +18,8 @@ export const ALREADY_ADDED = 'This provider is already in the list.'
 interface CatalogDeps {
   repo: ProvidersRepo
   secrets: Pick<Secrets, 'status' | 'setKey'>
-  speech: Pick<SpeechProviders, 'build' | 'hasKey' | 'hasDevKey' | 'modelOf'>
+  speech: Pick<SpeechProviders, 'build' | 'hasKey' | 'hasDevKey' | 'modelOf' | 'modelPatch'>
+  updateSettings: (patch: SettingsPatch) => unknown
   timeoutMs?: number
 }
 
@@ -26,6 +28,7 @@ export function createProviderCatalog({
   repo,
   secrets,
   speech,
+  updateSettings,
   timeoutMs = STT_TIMEOUT_MS,
 }: CatalogDeps) {
   async function view(row: ProviderRow): Promise<ProviderView> {
@@ -95,6 +98,13 @@ export function createProviderCatalog({
     list,
     add,
     test,
+    async setModel(id: string, model: string) {
+      const row = repo.list().find((each) => each.id === id)
+      if (!row) throw new Error('Unknown provider')
+      if (row.kind === 'custom') repo.setModel(id, model)
+      else updateSettings(speech.modelPatch(row.kind, model))
+      return list()
+    },
     async remove(id: string) {
       repo.remove(id)
       return list()

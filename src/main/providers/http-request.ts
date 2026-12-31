@@ -1,4 +1,4 @@
-import { errorFromStatus, ProviderError } from './types'
+import { errorFromStatus, ProviderError, rejectsModel } from './types'
 
 /**
  * One HTTP call to a speech provider, returning the parsed body. No retries: the fallback
@@ -13,7 +13,11 @@ export async function requestJson(
 ): Promise<unknown> {
   try {
     const response = await fetch(url, { ...init, signal })
-    if (!response.ok) throw errorFromStatus(response.status)
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '')
+      if (rejectsModel(response.status, detail)) throw new ProviderError('model')
+      throw errorFromStatus(response.status)
+    }
     return await response.json()
   } catch (error) {
     if (signal?.aborted) throw new ProviderError('cancelled')

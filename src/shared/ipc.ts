@@ -36,6 +36,7 @@ import {
   type ProviderTest,
   type ProviderView,
 } from './providers'
+import { modelNameSchema } from './model'
 import {
   apiKeySchema,
   keyStatusSchema,
@@ -115,6 +116,11 @@ export const channels = {
     z.strictObject({ ids: z.array(providerIdSchema).max(50) }),
     providerListSchema,
   ),
+  providersSetModel: defineChannel(
+    'providers:set-model',
+    z.strictObject({ providerId: providerIdSchema, model: modelNameSchema }),
+    providerListSchema,
+  ),
   providersTest: defineChannel(
     'providers:test',
     z.strictObject({ providerId: providerIdSchema }),
@@ -169,6 +175,7 @@ export interface KothonApi {
   removeProvider(providerId: string): Promise<IpcResult<ProviderView[]>>
   enableProvider(providerId: string, enabled: boolean): Promise<IpcResult<ProviderView[]>>
   reorderProviders(ids: string[]): Promise<IpcResult<ProviderView[]>>
+  setProviderModel(providerId: string, model: string): Promise<IpcResult<ProviderView[]>>
   testProvider(providerId: string): Promise<IpcResult<ProviderTest>>
   ping(
     request: z.input<typeof channels.appPing.request>,

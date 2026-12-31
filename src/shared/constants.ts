@@ -50,6 +50,7 @@ export const DICTATION_MESSAGES = {
   failed: {
     timeout: 'The speech service took too long. Check your internet connection.',
     auth: 'The speech service refused the API key.',
+    model: 'The speech service rejected the model name. Check Models in Settings.',
     rate_limit: 'The speech service limit is reached. Try again later.',
     unsupported: 'The speech service could not handle this recording.',
     cancelled: 'Cancelled.',
@@ -71,6 +72,22 @@ export const RECORDING_MESSAGES = {
   noAudio: 'The recording could not be read. Try again.',
   limit: 'Recording stopped at 5 minutes.',
 }
+
+/** Default models for tasks that always use Gemini. The user's choice is a setting. */
+export const DEFAULT_GEMINI_TEXT_MODEL = 'gemini-3.5-flash-lite'
+export const DEFAULT_GEMINI_LIVE_MODEL = 'gemini-live-1'
+export const DEFAULT_GEMINI_EMBEDDING_MODEL = 'gemini-embedding-2'
+
+/** Offered while typing a model name. Any other name can be entered. */
+export const MODEL_SUGGESTIONS = {
+  gemini: ['gemini-transcribe-1', 'gemini-3.5-transcribe'],
+  deepgram: ['nova-3'],
+  openai: ['gpt-transcribe'],
+  custom: [],
+  text: ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-neon'],
+  live: ['gemini-live-1', 'gemini-4-live'],
+  embedding: ['gemini-embedding-2'],
+} as const
 
 /** The default speech model. The user's choice is a setting. */
 export const DEFAULT_GEMINI_STT_MODEL = 'gemini-transcribe-1'

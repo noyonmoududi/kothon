@@ -1,11 +1,15 @@
 import { z } from 'zod'
 import {
   DEFAULT_DEEPGRAM_STT_MODEL,
+  DEFAULT_GEMINI_EMBEDDING_MODEL,
+  DEFAULT_GEMINI_LIVE_MODEL,
   DEFAULT_GEMINI_STT_MODEL,
+  DEFAULT_GEMINI_TEXT_MODEL,
   DEFAULT_OPENAI_STT_MODEL,
 } from './constants'
 import { parseAccelerator } from './hotkey'
 import { LANGUAGE_SETTINGS } from './language'
+import { modelNameSchema } from './model'
 
 export const windowBoundsSchema = z.strictObject({
   x: z.int(),
@@ -29,9 +33,12 @@ export const settingsSchema = z.strictObject({
   hotkey: z.string().refine((value) => parseAccelerator(value) !== null),
   recordingMode: z.enum(['toggle', 'hold', 'both']),
   language: z.enum(LANGUAGE_SETTINGS),
-  geminiSttModel: z.string().min(1),
-  deepgramSttModel: z.string().min(1),
-  openaiSttModel: z.string().min(1),
+  geminiSttModel: modelNameSchema,
+  deepgramSttModel: modelNameSchema,
+  openaiSttModel: modelNameSchema,
+  textModel: modelNameSchema,
+  liveModel: modelNameSchema,
+  embeddingModel: modelNameSchema,
   outputMode: outputModeSchema,
 })
 
@@ -60,5 +67,8 @@ export const DEFAULT_SETTINGS: Settings = {
   geminiSttModel: DEFAULT_GEMINI_STT_MODEL,
   deepgramSttModel: DEFAULT_DEEPGRAM_STT_MODEL,
   openaiSttModel: DEFAULT_OPENAI_STT_MODEL,
+  textModel: DEFAULT_GEMINI_TEXT_MODEL,
+  liveModel: DEFAULT_GEMINI_LIVE_MODEL,
+  embeddingModel: DEFAULT_GEMINI_EMBEDDING_MODEL,
   outputMode: 'paste',
 }
