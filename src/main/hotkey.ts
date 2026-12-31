@@ -40,14 +40,18 @@ export function createHotkeyService(deps: HotkeyDeps) {
   let capturing = false
 
   let releaseWatch: ReturnType<typeof setInterval> | undefined
+  /** What the release of the held key does. */
+  let whenReleased: (() => void) | undefined
 
   function stopWatching(): void {
     clearInterval(releaseWatch)
     releaseWatch = undefined
+    whenReleased = undefined
   }
 
   function watchRelease(key: number, onRelease: () => void): void {
     if (releaseWatch !== undefined) return
+    whenReleased = onRelease
     releaseWatch = setInterval(() => {
       if (deps.isKeyDown(key)) return
       stopWatching()
@@ -142,7 +146,12 @@ export function createHotkeyService(deps: HotkeyDeps) {
     setCapturing(next: boolean): void {
       if (next === capturing) return
       capturing = next
-      if (capturing) return release()
+      if (capturing) {
+        // Its release will not be seen any more, so a held key counts as let go now.
+        const letGo = whenReleased
+        release()
+        return letGo?.()
+      }
       const key = virtualKey(parseAccelerator(wanted?.accelerator ?? '')?.key ?? '')
       // The recorded keys are often still down, and Windows repeats them: that is no press.
       if (!paused && deps.isKeyDown(key)) watchRelease(key, activate)

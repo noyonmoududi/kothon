@@ -157,6 +157,26 @@ describe('hotkey service', () => {
     expect([...shortcut.keys.keys()]).toEqual(['Alt+F9'])
   })
 
+  it('BUG-043 ends a held recording when the recorder takes the hotkey away', () => {
+    const effects = { start: vi.fn(), stop: vi.fn(), cancel: vi.fn(), busy: vi.fn() }
+    const dictation = createDictation(effects)
+    const hook = { start: vi.fn(), stop: vi.fn() }
+    const { service } = build({
+      hook,
+      isKeyDown: () => false,
+      onKeyDown: dictation.keyDown,
+      onKeyUp: dictation.keyUp,
+    })
+    service.apply({ accelerator: 'Control+F9', mode: 'hold' })
+    hook.start.mock.calls[0]![1].down()
+
+    // A mouse click on the recorder while the key is held, then the key is let go.
+    service.setCapturing(true)
+    vi.advanceTimersByTime(500)
+
+    expect(dictation.state()).not.toBe('listening')
+  })
+
   it('claims only a free key and leaves the current one working', () => {
     const { shortcut, service, onPress } = setup()
     service.apply(toggle('Control+F9'))

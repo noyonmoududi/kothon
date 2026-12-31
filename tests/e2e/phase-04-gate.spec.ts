@@ -83,3 +83,76 @@ test('a saved key is in no file of the profile as plain text', async () => {
     await kothon.close()
   }
 })
+
+// BUG-036: with real keys, the recorded combination is still down when recording ends and Windows
+// repeats it. That must start nothing, and the key must work once it has been let go.
+test('keys still held after recording start no dictation', async () => {
+  const kothon = await launchApp()
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+  const held = new Set<number>()
+  const down = (key: number) => {
+    held.add(key)
+    uIOhook.keyToggle(key, 'down')
+  }
+  const letGo = () => {
+    for (const key of [...held].reverse()) uIOhook.keyToggle(key, 'up')
+    held.clear()
+  }
+  try {
+    const page = await mainPage(kothon.app)
+    await waitForHotkey(kothon.app)
+    await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('tab', { name: 'Dictation' }).click()
+    const recorder = page.getByRole('button', { name: /^Dictation hotkey/ })
+    const registered = (accelerator: string) =>
+      kothon.app.evaluate(
+        ({ globalShortcut }, key) => globalShortcut.isRegistered(key),
+        accelerator,
+      )
+
+    for (const mode of ['toggle', 'hold', 'both'] as const) {
+      await page.evaluate((recordingMode) => window.kothon.updateSettings({ recordingMode }), mode)
+      // The current key first, then a new one, then back again.
+      const steps = [
+        [UiohookKey.F9, 'F9'],
+        [UiohookKey.F8, 'F8'],
+        [UiohookKey.F9, 'F9'],
+      ] as const
+      let current = 'F9'
+      for (const [key, name] of steps) {
+        await recorder.click()
+        await expect.poll(() => registered(`Control+${current}`)).toBe(false)
+        down(UiohookKey.Ctrl)
+        down(key)
+        await expect(recorder).toHaveText(`Ctrl+${name}`)
+        for (let repeat = 0; repeat < 5; repeat++) {
+          await wait(60)
+          uIOhook.keyToggle(key, 'down')
+        }
+        await wait(200)
+        expect(await dictationState(kothon.app), `${mode} ${name}`).toBe('idle')
+        letGo()
+        await expect.poll(() => registered(`Control+${name}`)).toBe(true)
+        current = name
+      }
+
+      // The key works again, also after the hook was stopped and started several times.
+      down(UiohookKey.Ctrl)
+      down(UiohookKey.F9)
+      await expect.poll(() => dictationState(kothon.app)).toBe('listening')
+      await wait(600)
+      letGo()
+      if (mode === 'toggle') {
+        await wait(100)
+        down(UiohookKey.Ctrl)
+        down(UiohookKey.F9)
+        await wait(60)
+        letGo()
+      }
+      await expect.poll(() => dictationState(kothon.app)).toBe('idle')
+    }
+  } finally {
+    letGo()
+    await kothon.close()
+  }
+})

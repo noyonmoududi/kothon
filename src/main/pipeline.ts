@@ -120,10 +120,9 @@ export function createPipeline({ chain, getSettings, inserter, save, log }: Pipe
         }
         if (signal.aborted) return cancelled
         if (!inserted.ok) {
-          return outcome(
-            { state: 'error', message: saved ? TEXT.clipboard : TEXT.lost, ...labels },
-            !saved,
-          )
+          // Without the note when it can be retried: the result of the retry carries it.
+          const message = saved ? [TEXT.clipboard, note].filter(Boolean).join(' ') : TEXT.lost
+          return outcome({ state: 'error', message, ...labels }, !saved)
         }
 
         const copied =

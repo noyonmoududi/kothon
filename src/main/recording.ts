@@ -37,7 +37,9 @@ export function createRecording(deps: RecordingDeps) {
   /** Aborts the transcription and insert that are running. */
   let processing: AbortController | undefined
   /** A failed dictation, for one Retry. Memory only. */
-  let failed: { audio: Buffer; targetWindow: bigint; view: NonNullable<OverlayView> } | undefined
+  let failed:
+    | { audio: Buffer; targetWindow: bigint; view: NonNullable<OverlayView>; note?: string }
+    | undefined
   let retryTimer: ReturnType<typeof setTimeout> | undefined
 
   const showError = (message: string) => overlay.show({ state: 'error', message })
@@ -70,7 +72,7 @@ export function createRecording(deps: RecordingDeps) {
     processing = undefined
     dictation.finish()
     if (!view) return overlay.hide()
-    if (canRetry && mayRetry) offerRetry({ audio, targetWindow, view })
+    if (canRetry && mayRetry) offerRetry({ audio, targetWindow, view, note })
     else overlay.show(view)
   }
 
@@ -145,7 +147,7 @@ export function createRecording(deps: RecordingDeps) {
       dropRetry()
       overlay.show({ state: 'processing' })
       targetWindow = retried.targetWindow
-      void process(retried.audio, false)
+      void process(retried.audio, false, retried.note)
     },
 
     /** Starts listening from outside the hotkey, here the tray. */

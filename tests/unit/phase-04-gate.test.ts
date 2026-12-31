@@ -144,6 +144,34 @@ describe('P04-F06 overlay off', () => {
     expect(kothon.lastView()?.message).toContain(RECORDING_MESSAGES.limit)
   })
 
+  it('BUG-042 says that the recording stopped at the limit when it then failed', async () => {
+    const kothon = app()
+    kothon.insert.mockResolvedValueOnce({ ok: false, error: 'clipboard' })
+    kothon.settings.historyEnabled = false
+    kothon.recording.dictation.press()
+    await vi.advanceTimersByTimeAsync(MAX_RECORDING_MS)
+    await kothon.finish()
+
+    kothon.recording.retry()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(kothon.lastView()?.message).toContain(RECORDING_MESSAGES.limit)
+  })
+
+  it('BUG-042 says it with a failure that leaves the shortened text in the history', async () => {
+    const kothon = app()
+    kothon.insert.mockResolvedValueOnce({ ok: false, error: 'clipboard' })
+    kothon.recording.dictation.press()
+    await vi.advanceTimersByTimeAsync(MAX_RECORDING_MS)
+
+    await kothon.finish()
+
+    expect(kothon.lastView()).toMatchObject({
+      state: 'error',
+      message: `${DICTATION_MESSAGES.clipboard} ${RECORDING_MESSAGES.limit}`,
+    })
+  })
+
   it('BUG-035 says that the default microphone was used', async () => {
     const kothon = app({ showOverlay: false })
 
@@ -234,6 +262,31 @@ describe('P04-F06 deleted history leaves the files', () => {
   )
 })
 
+describe('P04-F06 deleted long history leaves the files', () => {
+  it('BUG-037 erases text that spans several database pages', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'kothon-erase-'))
+    const db = openDatabase(join(folder, 'kothon.db'))
+    try {
+      const repo = createDictationsRepo(db)
+      const marker = 'গোপন বাক্য 🎤 '
+      const text = marker.repeat(3000)
+      const record = { mode: 'dictation', providerId: 'gemini', source: 'hotkey' } as const
+      repo.add({ ...record, text, rawText: text })
+      db.pragma('wal_checkpoint(TRUNCATE)')
+
+      repo.remove(1)
+
+      const needle = Buffer.from('গোপন')
+      for (const name of readdirSync(folder)) {
+        expect(readFileSync(join(folder, name)).includes(needle), name).toBe(false)
+      }
+    } finally {
+      db.close()
+      rmSync(folder, { recursive: true, force: true })
+    }
+  })
+})
+
 describe('P04-F02 provider test', () => {
   function catalog(timeoutMs?: number) {
     const db = openDatabase(':memory:')
@@ -276,6 +329,40 @@ describe('P04-F02 provider test', () => {
       await expect(providers.test(id)).resolves.toEqual({ ok: false, reason: 'timeout' })
 
       expect(signal?.aborted).toBe(true)
+    },
+  )
+
+  it('BUG-039 aborts a custom provider request when it times out', async () => {
+    let signal: AbortSignal | null | undefined
+    vi.stubGlobal('fetch', (_url: unknown, init?: RequestInit) => {
+      signal = init?.signal
+      return new Promise(() => {})
+    })
+    const providers = catalog(50)
+    await providers.add({
+      kind: 'custom',
+      name: 'Local',
+      endpoint: 'http://localhost:9/v1',
+      model: 'm',
+      key: 'made-up-key-1234',
+    })
+    const [custom] = (await providers.list()).filter(({ kind }) => kind === 'custom')
+
+    await expect(providers.test(custom!.id)).resolves.toEqual({ ok: false, reason: 'timeout' })
+
+    expect(signal?.aborted).toBe(true)
+  })
+
+  it.each(['openai', 'deepgram', 'gemini'])(
+    'BUG-040 reports a stored bad %s key as a wrong key without a request',
+    async (id) => {
+      const fetch = vi.fn()
+      vi.stubGlobal('fetch', fetch)
+      const providers = catalog()
+      await providers.secrets.setKey(id, 'made-up key-1234')
+
+      await expect(providers.test(id)).resolves.toEqual({ ok: false, reason: 'auth' })
+      expect(fetch).not.toHaveBeenCalled()
     },
   )
 
