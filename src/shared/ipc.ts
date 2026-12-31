@@ -26,6 +26,14 @@ import {
   type Settings,
   type SettingsPatch,
 } from './schemas'
+import {
+  apiKeySchema,
+  keyStatusSchema,
+  providerIdSchema,
+  setKeyResultSchema,
+  type KeyStatus,
+  type SetKeyResult,
+} from './secrets'
 
 export type IpcErrorCode = 'invalid_request' | 'invalid_response' | 'forbidden' | 'unknown'
 
@@ -63,6 +71,22 @@ export const channels = {
     'hotkey:set',
     z.strictObject({ accelerator: settingsSchema.shape.hotkey }),
     setHotkeyResultSchema,
+  ),
+  // A key only ever travels towards main. No response carries one.
+  secretsStatus: defineChannel(
+    'secrets:status',
+    z.strictObject({ providerId: providerIdSchema }),
+    keyStatusSchema,
+  ),
+  secretsSet: defineChannel(
+    'secrets:set',
+    z.strictObject({ providerId: providerIdSchema, key: apiKeySchema }),
+    setKeyResultSchema,
+  ),
+  secretsDelete: defineChannel(
+    'secrets:delete',
+    z.strictObject({ providerId: providerIdSchema }),
+    keyStatusSchema,
   ),
   historyList: defineChannel('history:list', historyRequestSchema, historyPageSchema),
   historyCopy: defineChannel('history:copy', dictationIdSchema, z.strictObject({})),
@@ -105,6 +129,9 @@ export interface KothonApi {
   getSettings(): Promise<IpcResult<Settings>>
   updateSettings(patch: SettingsPatch): Promise<IpcResult<Settings>>
   setHotkey(accelerator: string): Promise<IpcResult<SetHotkeyResult>>
+  getKeyStatus(providerId: string): Promise<IpcResult<KeyStatus>>
+  setKey(providerId: string, key: string): Promise<IpcResult<SetKeyResult>>
+  deleteKey(providerId: string): Promise<IpcResult<KeyStatus>>
   ping(
     request: z.input<typeof channels.appPing.request>,
   ): Promise<IpcResult<z.output<typeof channels.appPing.response>>>

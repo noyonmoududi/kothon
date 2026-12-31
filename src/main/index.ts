@@ -12,6 +12,7 @@ import {
   ipcMain,
   Menu,
   nativeTheme,
+  safeStorage,
   screen,
   session,
   Tray,
@@ -21,6 +22,7 @@ import trayOnDark from '../../resources/icons/tray-on-dark.ico?asset'
 import trayOnLight from '../../resources/icons/tray-on-light.ico?asset'
 import { applyAutostart } from './autostart'
 import { openDatabase } from './db/client'
+import { createSecrets, type Secrets } from './secrets'
 import { createDictationsRepo, type DictationsRepo } from './db/repos/dictations'
 import { createUsageRepo, type UsageRepo } from './db/repos/usage'
 import { createSettingsRepo, type SettingsRepo } from './db/repos/settings'
@@ -55,6 +57,7 @@ const log = configureLogger(electronLog, {
 let settings: SettingsRepo
 let dictations: DictationsRepo
 let usage: UsageRepo
+let secrets: Secrets
 
 type Lifecycle = ReturnType<typeof createLifecycle<Electron.BrowserWindow>>
 
@@ -182,6 +185,7 @@ function openData(): void {
   settings = createSettingsRepo(db, log)
   dictations = createDictationsRepo(db)
   usage = createUsageRepo(db)
+  secrets = createSecrets(db, safeStorage, log)
 }
 
 function openSettingsPage(): void {
@@ -264,6 +268,7 @@ lifecycle.start(process.argv, () => {
       getSettings: settings.get,
       updateSettings,
       setHotkey,
+      secrets,
       overlayContents: overlay.webContents,
       history: {
         list: (request) => dictations.list(request),

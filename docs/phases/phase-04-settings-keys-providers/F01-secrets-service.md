@@ -2,7 +2,7 @@
 id: P04-F01
 title: Secrets service
 phase: "04"
-status: todo
+status: done
 depends: [P01-F04]
 ---
 
@@ -18,10 +18,15 @@ depends: [P01-F04]
 - IPC exposes only `hasKey`, `setKey`, `deleteKey` and a masked tail of 4 characters. Never the key.
 
 ## Acceptance criteria
-- [ ] The database file contains no plaintext key.
-- [ ] No IPC channel returns a key.
-- [ ] Deleting a key removes the blob.
+- [x] The database file contains no plaintext key.
+- [x] No IPC channel returns a key.
+- [x] Deleting a key removes the blob.
 
 ## Tests
 - Tests with a fake `safeStorage`.
 - A test that greps the database and logs for the test key.
+
+## Notes
+- Uses the async `safeStorage` API (the sync one is deprecated in Electron 45). No new packages.
+- Migration 005 adds `providers` with `id` and `encrypted_key` only. P04-F02 adds its other columns and makes the speech providers use stored keys through `secrets.getKey`.
+- The masked tail is decrypted on demand in main, so nothing but the blob is stored. Keys under 8 characters are rejected.

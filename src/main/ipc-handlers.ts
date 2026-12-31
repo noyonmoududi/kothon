@@ -3,6 +3,7 @@ import { channels, createHandler, type Channel } from '@shared/ipc'
 import type { OverlayAction } from '@shared/overlay'
 import type { RecordingFailure } from '@shared/recorder'
 import type { SetHotkeyResult, Settings, SettingsPatch } from '@shared/schemas'
+import type { Secrets } from './secrets'
 import type { IpcMain, WebContents } from 'electron'
 import type { z } from 'zod'
 
@@ -14,6 +15,7 @@ interface Services {
   completeRecording: (id: number, audio: ArrayBuffer) => void
   failRecording: (id: number, reason: RecordingFailure) => void
   overlayAction: (action: OverlayAction) => void
+  secrets: Pick<Secrets, 'status' | 'setKey' | 'deleteKey'>
   history: {
     list: (request: HistoryRequest) => HistoryPage
     copy: (id: number) => Promise<void>
@@ -42,6 +44,9 @@ export function registerIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>, services: 
   handle(channels.settingsGet, () => services.getSettings())
   handle(channels.settingsUpdate, (patch) => services.updateSettings(patch))
   handle(channels.hotkeySet, ({ accelerator }) => services.setHotkey(accelerator))
+  handle(channels.secretsStatus, ({ providerId }) => services.secrets.status(providerId))
+  handle(channels.secretsSet, ({ providerId, key }) => services.secrets.setKey(providerId, key))
+  handle(channels.secretsDelete, ({ providerId }) => services.secrets.deleteKey(providerId))
   handle(channels.historyList, (request) => services.history.list(request))
   handle(channels.historyCopy, async ({ id }) => {
     await services.history.copy(id)
