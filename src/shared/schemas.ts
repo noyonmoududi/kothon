@@ -47,6 +47,7 @@ export const settingsSchema = z.strictObject({
   /** A key that switches to a mode. A mode without one is left out. */
   modeHotkeys: z.partialRecord(z.enum(MODE_IDS), hotkeySchema),
   translateTarget: z.enum(['en', 'bn']),
+  professionalTone: z.enum(['friendly', 'formal']),
   recordingMode: z.enum(['toggle', 'hold', 'both']),
   language: z.enum(LANGUAGE_SETTINGS),
   geminiSttModel: modelNameSchema,
@@ -90,6 +91,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mode: 'dictation',
   modeHotkeys: {},
   translateTarget: 'en',
+  professionalTone: 'friendly',
   recordingMode: 'toggle',
   language: 'auto',
   geminiSttModel: DEFAULT_GEMINI_STT_MODEL,

@@ -21,7 +21,7 @@ export interface PipelineDeps {
   chain: () => ChainEntry[]
   getSettings: () => Pick<
     Settings,
-    'language' | 'outputMode' | 'historyEnabled' | 'mode' | 'translateTarget'
+    'language' | 'outputMode' | 'historyEnabled' | 'mode' | 'translateTarget' | 'professionalTone'
   >
   ai: AiClient
   inserter: Pick<Inserter, 'insert'>

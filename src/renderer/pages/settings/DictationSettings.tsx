@@ -6,6 +6,8 @@ import { SelectRow } from './SelectRow'
 
 const TEXT = {
   modeHotkey: (mode: string) => `Switch to ${mode}`,
+  professionalTone: 'Professional mode tone',
+  tones: { friendly: 'Friendly', formal: 'Formal' },
   hotkey: 'Dictation hotkey',
   recordingMode: 'How the hotkey works',
   recordingModes: {
@@ -49,6 +51,13 @@ export function DictationSettings(props: DictationSettingsProps) {
         value={settings.outputMode}
         options={TEXT.outputModes}
         onChange={(outputMode) => onChange({ outputMode })}
+      />
+      <SelectRow
+        id="professionalTone"
+        label={TEXT.professionalTone}
+        value={settings.professionalTone}
+        options={TEXT.tones}
+        onChange={(professionalTone) => onChange({ professionalTone })}
       />
       {MODE_IDS.map((mode) => (
         <HotkeyRecorder

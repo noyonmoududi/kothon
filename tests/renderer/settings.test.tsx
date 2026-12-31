@@ -96,6 +96,7 @@ describe('dictation and language choices', () => {
   it.each([
     ['Dictation', 'How the hotkey works', 'Hold while speaking', { recordingMode: 'hold' }],
     ['Dictation', 'Where the text goes', 'Copy to the clipboard', { outputMode: 'clipboard' }],
+    ['Dictation', 'Professional mode tone', 'Formal', { professionalTone: 'formal' }],
     ['Language', 'Dictation language', 'Bangla', { language: 'bn' }],
   ])('%s: %s', async (tab, label, option, patch) => {
     openTab(tab)

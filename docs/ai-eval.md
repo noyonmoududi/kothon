@@ -71,6 +71,9 @@ Every run appends one row here (newest at the bottom). The `/ai-eval` skill does
 | 2026-12-31 | EV-03 | gemini gemini-3.5-flash-lite | smart-english 1 | 98% | FAIL | Thousands separators added (smart-018, 027); smart-045 got no answer. smart-054 failed on a wrong case (Bangla suffix on the number), case corrected |
 | 2026-12-31 | EV-03 | gemini gemini-3.5-flash-lite | smart-english 2 | 98% | FAIL | smart-023 returned uncorrected (lowercase "windows"); smart-010 kept "revert back" |
 | 2026-12-31 | EV-03 | gemini gemini-3.5-flash-lite | smart-english 3 | 100% | PASS | 60 Smart English cases. Professional cases join with P05-F03 |
+| 2027-01-01 | EV-03 | gemini gemini-3.5-flash-lite | smart-english 3, professional 2 | 95% | FAIL | 94 cases. A name was swapped (smart-033, "Kothon" to "Python"), formal tone spelled digits out, formal Bangla used সাধু. The "tho" check also matched "though"; corrected |
+| 2027-01-01 | EV-03 | gemini gemini-3.5-flash-lite | smart-english 4, professional 3 | 93% | FAIL | Smart English 59/60 answered and passing (smart-027 no answer). Professional left "arif" and "march" lowercase, added "gentlemen" |
+| 2027-01-01 | EV-03 | gemini gemini-3.5-flash-lite | smart-english 4, professional 4 | 87% | FAIL | Smart English 60/60 pass. 8 Professional cases got no answer (HTTP 429). Also "march" lowercase, "Taka" capitalised, "Dear" added where nothing was said. Professional 5 not yet run: key over quota |
 
 ## 7. Baselines
 

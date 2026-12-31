@@ -8,7 +8,7 @@ import * as smartEnglish from './prompts/smart-english'
 import { transcriptBlock } from './prompts/transcript'
 import * as translate from './prompts/translate'
 
-export type ModeOptions = Pick<Settings, 'translateTarget'>
+export type ModeOptions = Pick<Settings, 'translateTarget' | 'professionalTone'>
 
 export interface ModePrompt {
   VERSION: string

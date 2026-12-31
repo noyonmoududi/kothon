@@ -8,7 +8,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 <!-- summary:start -->
 - Features: **32 / 94** done `███░░░░░░░`
 - Phases: **5 / 13** done (all features done and gate passed)
-- In progress: none
+- In progress: `P05-F03`
 - Next: `P05-F03` Professional mode
 - Open bugs: **9** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
@@ -89,7 +89,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 - [x] `P05-F01` [Mode engine and AI client](docs/phases/phase-05-smart-writing/F01-mode-engine.md) · 4/4
 - [x] `P05-F02` [Smart English mode](docs/phases/phase-05-smart-writing/F02-smart-english.md) · 2/2
-- [ ] `P05-F03` [Professional mode](docs/phases/phase-05-smart-writing/F03-professional-mode.md) · 0/2
+- [ ] `P05-F03` [Professional mode](docs/phases/phase-05-smart-writing/F03-professional-mode.md) · 0/2 · in progress
 - [ ] `P05-F04` [Bangla to English and Translate modes](docs/phases/phase-05-smart-writing/F04-bangla-english-translate.md) · 0/2
 - [ ] `P05-F05` [Selected text capture and Rewrite mode](docs/phases/phase-05-smart-writing/F05-selection-capture-rewrite.md) · 0/3
 - [ ] `P05-F06` [Summarize mode](docs/phases/phase-05-smart-writing/F06-summarize-mode.md) · 0/2
