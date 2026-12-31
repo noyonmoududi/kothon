@@ -15,7 +15,7 @@ Milestone: M1 · Depends on: 03
 
 <!-- features:start -->
 - [x] [P04-F01 Secrets service](F01-secrets-service.md) · 3/3
-- [ ] [P04-F02 Providers and keys page](F02-providers-page.md) · 0/3
+- [x] [P04-F02 Providers and keys page](F02-providers-page.md) · 3/3
 - [ ] [P04-F03 Model selection](F03-model-selection.md) · 0/2
 - [ ] [P04-F04 Audio settings (microphone)](F04-audio-settings.md) · 0/2
 - [x] [P04-F05 Hotkey, language and output settings](F05-dictation-language-settings.md) · 3/3

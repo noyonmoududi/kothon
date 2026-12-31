@@ -11,6 +11,8 @@ export type Encryptor = Pick<
 export const ENCRYPTION_UNAVAILABLE =
   'Windows encryption is not available, so the key was not saved. Kothon never stores a key unencrypted. Restart Windows and try again.'
 
+export const UNKNOWN_PROVIDER = 'This provider is no longer in the list.'
+
 /** API keys, encrypted for the Windows user account. Only the encrypted blob is stored. */
 export function createSecrets(
   db: Database.Database,
@@ -20,9 +22,7 @@ export function createSecrets(
   const select = db
     .prepare<[string], Buffer | null>('SELECT encrypted_key FROM providers WHERE id = ?')
     .pluck()
-  const upsert = db.prepare<[string, Buffer]>(
-    'INSERT INTO providers (id, encrypted_key) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET encrypted_key = excluded.encrypted_key',
-  )
+  const store = db.prepare<[Buffer, string]>('UPDATE providers SET encrypted_key = ? WHERE id = ?')
   // Matches the old blob, so a key deleted or replaced meanwhile is left alone.
   const reEncrypt = db.prepare<[Buffer, string, Buffer]>(
     'UPDATE providers SET encrypted_key = ? WHERE id = ? AND encrypted_key = ?',
@@ -46,6 +46,9 @@ export function createSecrets(
     }
   }
 
+  /** Whether a key is stored, without decrypting it. */
+  const hasKey = (id: string): boolean => Boolean(select.get(id))
+
   async function status(id: string): Promise<KeyStatus> {
     const key = await getKey(id)
     // Read again: the key may have been deleted while it was being decrypted.
@@ -57,7 +60,8 @@ export function createSecrets(
     if (!(await safeStorage.isAsyncEncryptionAvailable())) {
       return { saved: false, explanation: ENCRYPTION_UNAVAILABLE }
     }
-    upsert.run(id, await safeStorage.encryptStringAsync(key))
+    const blob = await safeStorage.encryptStringAsync(key)
+    if (store.run(blob, id).changes === 0) return { saved: false, explanation: UNKNOWN_PROVIDER }
     return { saved: true, status: { hasKey: true, last4: key.slice(-4) } }
   }
 
@@ -66,7 +70,7 @@ export function createSecrets(
     return { hasKey: false }
   }
 
-  return { getKey, status, setKey, deleteKey }
+  return { getKey, hasKey, status, setKey, deleteKey }
 }
 
 export type Secrets = ReturnType<typeof createSecrets>

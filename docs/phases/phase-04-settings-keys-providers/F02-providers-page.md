@@ -2,7 +2,7 @@
 id: P04-F02
 title: Providers and keys page
 phase: "04"
-status: todo
+status: done
 depends: [P04-F01, P03-F01, P01-F05]
 ---
 
@@ -18,10 +18,17 @@ depends: [P04-F01, P03-F01, P01-F05]
 - Test shows a clear result and error type. Order changes apply to the next dictation.
 
 ## Acceptance criteria
-- [ ] A wrong key shows an auth error. A correct key shows a success.
-- [ ] Reordering changes which provider answers first.
-- [ ] The key input never shows a saved key.
+- [x] A wrong key shows an auth error. A correct key shows a success.
+- [x] Reordering changes which provider answers first.
+- [x] The key input never shows a saved key.
 
 ## Tests
 - Renderer tests for the dialog and reorder.
 - E2E test with the mock provider.
+
+## Notes
+- No new packages. Reorder uses native drag and drop, plus Move up and Move down buttons for the keyboard.
+- Migration 006 seeds Gemini, Deepgram and OpenAI. A removed one can be added again, one of each. Custom providers can be added any number of times.
+- A custom provider needs HTTPS (HTTP only for localhost), follows no redirects, is tested with `GET /models`, and is offered both languages because its support is unknown. To change its address or model, remove it and add it again.
+- Built-in model names stay in settings until P04-F03.
+- The tests use fake services. A bad and a good real key are on the phase 04 manual checks.

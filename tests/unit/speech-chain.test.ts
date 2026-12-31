@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS } from '@shared/schemas'
 import { describe, expect, it, vi } from 'vitest'
 import { isProcessElevated } from '../../src/main/insert/elevation'
-import { createSpeechChain } from '../../src/main/providers/speech'
+import { createSpeechProviders } from '../../src/main/providers/speech'
 
 const keys: Record<string, string | undefined> = {}
 // The real reader opens `.env`, which tests must not touch.
@@ -12,11 +12,25 @@ vi.mock('../../src/main/providers/dev-key', () => ({
 const app = { isPackaged: false, getAppPath: () => 'unused' }
 
 describe('speech provider chain', () => {
-  it('is Gemini, Deepgram, OpenAI and marks which have a key', () => {
+  it('follows the configured list and marks which have a key', () => {
     keys['DEEPGRAM_API_KEY'] = 'fake-key'
     const wrap = vi.fn((provider) => provider)
 
-    const chain = createSpeechChain(app, () => DEFAULT_SETTINGS, wrap)()
+    const chain = createSpeechProviders({
+      app,
+      getSettings: () => DEFAULT_SETTINGS,
+      list: () =>
+        (['gemini', 'deepgram', 'openai'] as const).map((id) => ({
+          id,
+          kind: id,
+          name: id,
+          enabled: true,
+          model: null,
+          endpoint: null,
+        })),
+      secrets: { hasKey: () => false, getKey: async () => undefined },
+      wrap,
+    }).chain()
 
     expect(chain.map(({ id, enabled, hasKey }) => [id, enabled, hasKey])).toEqual([
       ['gemini', true, false],

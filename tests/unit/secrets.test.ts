@@ -40,7 +40,8 @@ afterEach(() => {
 /** Every file in the data folder: the database, its write-ahead log and the log file. */
 const onDisk = () =>
   Buffer.concat(readdirSync(folder).map((name) => readFileSync(join(folder, name))))
-const blobs = () => db.prepare('SELECT encrypted_key FROM providers').pluck().all()
+const blobs = () =>
+  db.prepare('SELECT encrypted_key FROM providers WHERE encrypted_key IS NOT NULL').pluck().all()
 
 function setup(safeStorage = fakeSafeStorage(), log: Pick<Logger, 'warn'> = { warn: vi.fn() }) {
   const secrets = createSecrets(db, safeStorage, log)
@@ -102,7 +103,7 @@ describe('secrets service', () => {
 
     expect(secrets.deleteKey('gemini')).toEqual({ hasKey: false })
 
-    expect(blobs()).toEqual([null])
+    expect(blobs()).toEqual([])
     await expect(secrets.getKey('gemini')).resolves.toBeUndefined()
     await expect(secrets.status('gemini')).resolves.toEqual({ hasKey: false })
   })

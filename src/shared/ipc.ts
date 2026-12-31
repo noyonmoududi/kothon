@@ -27,6 +27,16 @@ import {
   type SettingsPatch,
 } from './schemas'
 import {
+  addProviderResultSchema,
+  addProviderSchema,
+  providerListSchema,
+  providerTestSchema,
+  type AddProviderRequest,
+  type AddProviderResult,
+  type ProviderTest,
+  type ProviderView,
+} from './providers'
+import {
   apiKeySchema,
   keyStatusSchema,
   providerIdSchema,
@@ -88,6 +98,28 @@ export const channels = {
     z.strictObject({ providerId: providerIdSchema }),
     keyStatusSchema,
   ),
+  providersList: defineChannel('providers:list', z.strictObject({}), providerListSchema),
+  providersAdd: defineChannel('providers:add', addProviderSchema, addProviderResultSchema),
+  providersRemove: defineChannel(
+    'providers:remove',
+    z.strictObject({ providerId: providerIdSchema }),
+    providerListSchema,
+  ),
+  providersEnable: defineChannel(
+    'providers:enable',
+    z.strictObject({ providerId: providerIdSchema, enabled: z.boolean() }),
+    providerListSchema,
+  ),
+  providersReorder: defineChannel(
+    'providers:reorder',
+    z.strictObject({ ids: z.array(providerIdSchema).max(50) }),
+    providerListSchema,
+  ),
+  providersTest: defineChannel(
+    'providers:test',
+    z.strictObject({ providerId: providerIdSchema }),
+    providerTestSchema,
+  ),
   historyList: defineChannel('history:list', historyRequestSchema, historyPageSchema),
   historyCopy: defineChannel('history:copy', dictationIdSchema, z.strictObject({})),
   historyDelete: defineChannel('history:delete', dictationIdSchema, z.strictObject({})),
@@ -132,6 +164,12 @@ export interface KothonApi {
   getKeyStatus(providerId: string): Promise<IpcResult<KeyStatus>>
   setKey(providerId: string, key: string): Promise<IpcResult<SetKeyResult>>
   deleteKey(providerId: string): Promise<IpcResult<KeyStatus>>
+  listProviders(): Promise<IpcResult<ProviderView[]>>
+  addProvider(request: AddProviderRequest): Promise<IpcResult<AddProviderResult>>
+  removeProvider(providerId: string): Promise<IpcResult<ProviderView[]>>
+  enableProvider(providerId: string, enabled: boolean): Promise<IpcResult<ProviderView[]>>
+  reorderProviders(ids: string[]): Promise<IpcResult<ProviderView[]>>
+  testProvider(providerId: string): Promise<IpcResult<ProviderTest>>
   ping(
     request: z.input<typeof channels.appPing.request>,
   ): Promise<IpcResult<z.output<typeof channels.appPing.response>>>

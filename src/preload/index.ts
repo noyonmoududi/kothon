@@ -32,6 +32,13 @@ const api: KothonApi = {
   getKeyStatus: (providerId) => ipcRenderer.invoke(channels.secretsStatus.name, { providerId }),
   setKey: (providerId, key) => ipcRenderer.invoke(channels.secretsSet.name, { providerId, key }),
   deleteKey: (providerId) => ipcRenderer.invoke(channels.secretsDelete.name, { providerId }),
+  listProviders: () => ipcRenderer.invoke(channels.providersList.name, {}),
+  addProvider: (request) => ipcRenderer.invoke(channels.providersAdd.name, request),
+  removeProvider: (providerId) => ipcRenderer.invoke(channels.providersRemove.name, { providerId }),
+  enableProvider: (providerId, enabled) =>
+    ipcRenderer.invoke(channels.providersEnable.name, { providerId, enabled }),
+  reorderProviders: (ids) => ipcRenderer.invoke(channels.providersReorder.name, { ids }),
+  testProvider: (providerId) => ipcRenderer.invoke(channels.providersTest.name, { providerId }),
 }
 
 contextBridge.exposeInMainWorld('kothon', api)

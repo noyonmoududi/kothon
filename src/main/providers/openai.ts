@@ -1,11 +1,11 @@
 import { OPENAI_API_URL, OPENAI_MAX_BYTES } from '@shared/constants'
 import { z } from 'zod'
 import { requestJson } from './http-request'
-import { ProviderError, type Language, type STTProvider } from './types'
+import { ProviderError, type KeySource, type Language, type STTProvider } from './types'
 
 export interface OpenAIOptions {
   /** Read at call time, so a key or model changed in settings applies at once. */
-  getApiKey: () => string | undefined
+  getApiKey: KeySource
   getModel: () => string
 }
 
@@ -24,6 +24,8 @@ const EXTENSIONS: Record<string, string> = {
   'audio/flac': 'flac',
 }
 
+export const audioExtension = (mime: string): string | undefined => EXTENSIONS[mime]
+
 /**
  * English only: OpenAI's docs do not list Bengali for its transcription model (checked
  * December 2026). Add `bn` once a live check proves it.
@@ -31,8 +33,8 @@ const EXTENSIONS: Record<string, string> = {
 const LANGUAGES: readonly Language[] = ['en']
 
 export function createOpenAIProvider({ getApiKey, getModel }: OpenAIOptions): STTProvider {
-  function authorization(): Record<string, string> {
-    const apiKey = getApiKey()
+  async function authorization(): Promise<Record<string, string>> {
+    const apiKey = await getApiKey()
     if (!apiKey) throw new ProviderError('auth', 'No OpenAI API key')
     return { authorization: `Bearer ${apiKey}` }
   }
@@ -43,7 +45,7 @@ export function createOpenAIProvider({ getApiKey, getModel }: OpenAIOptions): ST
 
     async transcribe(audio, mime, { lang, signal }) {
       if (lang && !LANGUAGES.includes(lang)) throw new ProviderError('unsupported')
-      const extension = EXTENSIONS[mime]
+      const extension = audioExtension(mime)
       if (!extension || audio.byteLength > OPENAI_MAX_BYTES) {
         throw new ProviderError('unsupported', 'OpenAI cannot take this audio')
       }
@@ -55,7 +57,7 @@ export function createOpenAIProvider({ getApiKey, getModel }: OpenAIOptions): ST
       const body = await requestJson(
         'OpenAI',
         `${OPENAI_API_URL}/audio/transcriptions`,
-        { method: 'POST', headers: authorization(), body: form },
+        { method: 'POST', headers: await authorization(), body: form },
         signal,
       )
       const parsed = responseSchema.safeParse(body)
@@ -70,7 +72,7 @@ export function createOpenAIProvider({ getApiKey, getModel }: OpenAIOptions): ST
     async test() {
       // Reads the model's description: it checks the key and the model name and costs nothing.
       await requestJson('OpenAI', `${OPENAI_API_URL}/models/${encodeURIComponent(getModel())}`, {
-        headers: authorization(),
+        headers: await authorization(),
       })
     },
   }

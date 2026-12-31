@@ -24,6 +24,7 @@ import { applyAutostart } from './autostart'
 import { openDatabase } from './db/client'
 import { createSecrets, type Secrets } from './secrets'
 import { createDictationsRepo, type DictationsRepo } from './db/repos/dictations'
+import { createProvidersRepo, type ProvidersRepo } from './db/repos/providers'
 import { createUsageRepo, type UsageRepo } from './db/repos/usage'
 import { createSettingsRepo, type SettingsRepo } from './db/repos/settings'
 import { saveDebugRecording } from './debug-recording'
@@ -41,8 +42,8 @@ import { createOverlay } from './overlay'
 import { createOverlayWindow } from './overlay-window'
 import { createPipeline } from './pipeline'
 import { createMockProvider, type MockBehavior } from './providers/mock'
-import { createRegistry } from './providers/registry'
-import { createSpeechChain } from './providers/speech'
+import { createProviderCatalog } from './providers/catalog'
+import { createSpeechProviders, type SpeechProviders } from './providers/speech'
 import { withUsage } from './providers/usage'
 import type { STTProvider } from './providers/types'
 import { createRecording } from './recording'
@@ -58,6 +59,8 @@ let settings: SettingsRepo
 let dictations: DictationsRepo
 let usage: UsageRepo
 let secrets: Secrets
+let providers: ProvidersRepo
+let speech: SpeechProviders
 
 type Lifecycle = ReturnType<typeof createLifecycle<Electron.BrowserWindow>>
 
@@ -116,17 +119,8 @@ const counted = (provider: STTProvider, getModel: () => string) =>
     }
   })
 
-function createChain() {
-  if (import.meta.env.MODE !== 'e2e') {
-    return createSpeechChain(app, () => settings.get(), counted)
-  }
-  const mock = counted(createMockProvider({ behavior: () => mockAnswer }), () => 'mock')
-  const registry = createRegistry([mock])
-  return () => registry.chain([{ id: mock.id, enabled: true, hasKey: true }])
-}
-
 const pipeline = createPipeline({
-  chain: createChain(),
+  chain: () => speech.chain(),
   getSettings: () => settings.get(),
   inserter,
   save: (record) => {
@@ -186,6 +180,17 @@ function openData(): void {
   dictations = createDictationsRepo(db)
   usage = createUsageRepo(db)
   secrets = createSecrets(db, safeStorage, log)
+  providers = createProvidersRepo(db)
+  speech = createSpeechProviders({
+    app,
+    getSettings: () => settings.get(),
+    list: providers.list,
+    secrets,
+    wrap: counted,
+    ...(import.meta.env.MODE === 'e2e' && {
+      mock: (id: string) => createMockProvider({ id, behavior: () => mockAnswer }),
+    }),
+  })
 }
 
 function openSettingsPage(): void {
@@ -269,9 +274,20 @@ lifecycle.start(process.argv, () => {
       updateSettings,
       setHotkey,
       secrets,
+      providers: createProviderCatalog({ repo: providers, secrets, speech }),
       overlayContents: overlay.webContents,
       history: {
-        list: (request) => dictations.list(request),
+        list: (request) => {
+          const page = dictations.list(request)
+          const names = new Map(providers.list().map(({ id, name }) => [id, name]))
+          return {
+            ...page,
+            items: page.items.map((item) => ({
+              ...item,
+              providerName: names.get(item.providerId),
+            })),
+          }
+        },
         copy: async (id) => {
           const dictation = dictations.get(id)
           if (!dictation) throw new Error('No such dictation')

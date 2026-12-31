@@ -26,6 +26,9 @@ export interface Transcript {
   lang?: Language
 }
 
+/** Asked at call time, so a key changed in settings applies at once. */
+export type KeySource = () => string | undefined | Promise<string | undefined>
+
 export interface STTProvider {
   id: string
   languages: readonly Language[]

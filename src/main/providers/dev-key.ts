@@ -5,7 +5,7 @@ import type { App } from 'electron'
 
 /**
  * The developer's own key from `.env`, for running from source only. An installed app never
- * reads the file. TODO(P04-F02): stored keys take over.
+ * reads the file. A saved key wins over it.
  */
 export function readDevKey(
   app: Pick<App, 'isPackaged' | 'getAppPath'>,

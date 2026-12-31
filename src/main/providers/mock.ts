@@ -33,7 +33,10 @@ export function createMockProvider({
       if ('error' in answer) throw answer.error
       return answer
     },
-    async test() {},
+    async test() {
+      const answer = typeof behavior === 'function' ? behavior() : behavior
+      if (typeof answer === 'object' && 'status' in answer) throw errorFromStatus(answer.status)
+    },
   }
 
   return Object.assign(provider, { calls })

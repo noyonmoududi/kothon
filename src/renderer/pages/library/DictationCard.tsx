@@ -39,7 +39,7 @@ export function DictationCard({
   const { id, text, createdAt, providerId, lang } = dictation
   const meta = [
     new Date(createdAt).toLocaleString(),
-    PROVIDER_NAMES[providerId] ?? providerId,
+    dictation.providerName ?? PROVIDER_NAMES[providerId] ?? providerId,
     lang && TEXT.languages[lang],
   ].filter(Boolean)
 

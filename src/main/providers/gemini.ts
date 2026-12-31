@@ -9,6 +9,7 @@ import { z } from 'zod'
 import {
   errorFromStatus,
   ProviderError,
+  type KeySource,
   type Language,
   type STTProvider,
   type Transcript,
@@ -16,7 +17,7 @@ import {
 
 export interface GeminiOptions {
   /** Read at call time, so a key or model changed in settings applies at once. */
-  getApiKey: () => string | undefined
+  getApiKey: KeySource
   getModel: () => string
 }
 
@@ -63,8 +64,8 @@ function toProviderError(error: unknown): ProviderError {
 }
 
 export function createGeminiProvider({ getApiKey, getModel }: GeminiOptions): STTProvider {
-  function client(): GoogleGenAI {
-    const apiKey = getApiKey()
+  async function client(): Promise<GoogleGenAI> {
+    const apiKey = await getApiKey()
     if (!apiKey) throw new ProviderError('auth', 'No Gemini API key')
     // Both set, so that environment variables cannot send the audio and key anywhere else.
     return new GoogleGenAI({
@@ -79,7 +80,7 @@ export function createGeminiProvider({ getApiKey, getModel }: GeminiOptions): ST
     languages: ['en', 'bn'],
 
     async transcribe(audio, mime, { lang, signal }) {
-      const ai = client()
+      const ai = await client()
 
       async function request(source: { data: string } | { uri: string }): Promise<Transcript> {
         const interaction = await ai.interactions.create(
@@ -135,7 +136,8 @@ export function createGeminiProvider({ getApiKey, getModel }: GeminiOptions): ST
     async test() {
       try {
         // Reads the model's description: it checks the key and the model name and costs nothing.
-        await client().models.get({ model: getModel() })
+        const ai = await client()
+        await ai.models.get({ model: getModel() })
       } catch (error) {
         throw toProviderError(error)
       }

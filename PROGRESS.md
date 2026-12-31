@@ -6,10 +6,10 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 ## Summary
 <!-- summary:start -->
-- Features: **26 / 94** done `███░░░░░░░`
+- Features: **27 / 94** done `███░░░░░░░`
 - Phases: **4 / 13** done (all features done and gate passed)
 - In progress: none
-- Next: `P04-F02` Providers and keys page
+- Next: `P04-F03` Model selection
 - Open bugs: **9** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
 
@@ -27,7 +27,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 | 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 6/6 | passed | done |
 | 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 5/5 | passed | done |
 | 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 8/8 | passed | done |
-| 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 2/6 | pending | in progress |
+| 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 3/6 | pending | in progress |
 | 05 | [Smart writing](docs/phases/phase-05-smart-writing/README.md) | M1 | 0/9 | pending | not started |
 | 06 | [Launcher and confirmation system](docs/phases/phase-06-launcher-confirmation/README.md) | M1 | 0/7 | pending | not started |
 | 07 | [Voice conversation](docs/phases/phase-07-voice-conversation/README.md) | M2 | 0/7 | pending | not started |
@@ -79,7 +79,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 **Phase 04: Settings, keys and providers**
 
 - [x] `P04-F01` [Secrets service](docs/phases/phase-04-settings-keys-providers/F01-secrets-service.md) · 3/3
-- [ ] `P04-F02` [Providers and keys page](docs/phases/phase-04-settings-keys-providers/F02-providers-page.md) · 0/3
+- [x] `P04-F02` [Providers and keys page](docs/phases/phase-04-settings-keys-providers/F02-providers-page.md) · 3/3
 - [ ] `P04-F03` [Model selection](docs/phases/phase-04-settings-keys-providers/F03-model-selection.md) · 0/2
 - [ ] `P04-F04` [Audio settings (microphone)](docs/phases/phase-04-settings-keys-providers/F04-audio-settings.md) · 0/2
 - [x] `P04-F05` [Hotkey, language and output settings](docs/phases/phase-04-settings-keys-providers/F05-dictation-language-settings.md) · 3/3
@@ -206,6 +206,7 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-31 · Home no longer links to the component gallery; dev and E2E builds still open it at `#/dev/ui` · it is not for users · P00-F03
 - 2026-12-31 · P04-F05 was built before P04-F01 to F04 at the user's request; command and per-mode hotkeys and the mixed-language policy stay with P06-F04, P05-F01 and P05-F04 · those features do not exist yet · P04-F05
 - 2026-12-31 · Keys are stored with the async `safeStorage` API, and only the encrypted blob is kept; the 4 character tail is decrypted on demand · the sync API is deprecated and a stored tail would be plaintext · P04-F01
+- 2026-12-31 · A custom provider must use HTTPS (HTTP only for this computer), follows no redirects and is offered both languages · the key and audio travel to that address, and its language support cannot be asked · P04-F02
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.

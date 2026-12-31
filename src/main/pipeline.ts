@@ -2,7 +2,6 @@ import type { NewDictation } from '@shared/history'
 import {
   DICTATION_MESSAGES as TEXT,
   INSERT_MESSAGES,
-  PROVIDER_NAMES,
   STT_TIMEOUT_MS,
   STT_TIMEOUT_PER_MINUTE_MS,
 } from '@shared/constants'
@@ -52,7 +51,8 @@ function failureMessage({ kind, failures, skipped }: Failed): string {
   if (failures.length > 0) return TEXT.failed[kind]
   // Language is only checked for a provider with a key, so that is the more exact reason.
   if (skipped.some(({ reason }) => reason === 'unsupported_language')) return TEXT.noProvider
-  return skipped.some(({ reason }) => reason === 'no_key') ? TEXT.noKey : TEXT.noProvider
+  if (skipped.some(({ reason }) => reason === 'no_key')) return TEXT.noKey
+  return TEXT.disabled
 }
 
 /** Speech to text at the cursor: the provider chain, punctuation, output and history. */
@@ -66,7 +66,8 @@ export function createPipeline({ chain, getSettings, inserter, save, log }: Pipe
       const { audio, signal, note } = request
       try {
         const { language, outputMode } = getSettings()
-        const result = await transcribeWithFallback(chain(), {
+        const providers = chain()
+        const result = await transcribeWithFallback(providers, {
           audio,
           mime: 'audio/wav',
           lang: languageHint(language),
@@ -83,7 +84,8 @@ export function createPipeline({ chain, getSettings, inserter, save, log }: Pipe
 
         const spoken = spokenLanguage(language, result)
         const text = lightPunctuation(result.text)
-        const provider = PROVIDER_NAMES[result.providerId] ?? result.providerId
+        const provider =
+          providers.find(({ id }) => id === result.providerId)?.name ?? result.providerId
         const labels = { provider, language: detectedLabel(language, spoken) }
         if (!text) return outcome({ state: 'error', message: TEXT.noSpeech, ...labels })
 

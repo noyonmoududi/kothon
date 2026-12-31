@@ -2,6 +2,7 @@ import type { STTProvider } from './types'
 
 export interface ProviderState {
   id: string
+  name?: string
   enabled: boolean
   hasKey: boolean
 }

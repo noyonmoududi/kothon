@@ -1,11 +1,11 @@
 import { DEEPGRAM_API_URL } from '@shared/constants'
 import { z } from 'zod'
 import { requestJson } from './http-request'
-import { ProviderError, type Language, type STTProvider } from './types'
+import { ProviderError, type KeySource, type Language, type STTProvider } from './types'
 
 export interface DeepgramOptions {
   /** Read at call time, so a key or model changed in settings applies at once. */
-  getApiKey: () => string | undefined
+  getApiKey: KeySource
   getModel: () => string
 }
 
@@ -31,8 +31,8 @@ function singleLanguage(codes: (string | undefined)[]): Language | undefined {
 }
 
 export function createDeepgramProvider({ getApiKey, getModel }: DeepgramOptions): STTProvider {
-  function authorization(): Record<string, string> {
-    const apiKey = getApiKey()
+  async function authorization(): Promise<Record<string, string>> {
+    const apiKey = await getApiKey()
     if (!apiKey) throw new ProviderError('auth', 'No Deepgram API key')
     return { authorization: `Token ${apiKey}` }
   }
@@ -63,7 +63,7 @@ export function createDeepgramProvider({ getApiKey, getModel }: DeepgramOptions)
         url,
         {
           method: 'POST',
-          headers: { ...authorization(), 'content-type': mime },
+          headers: { ...(await authorization()), 'content-type': mime },
           body: new Uint8Array(audio),
         },
         signal,
@@ -80,7 +80,9 @@ export function createDeepgramProvider({ getApiKey, getModel }: DeepgramOptions)
 
     async test() {
       // Lists the key's projects: it checks the key and costs nothing.
-      await requestJson('Deepgram', `${DEEPGRAM_API_URL}/projects`, { headers: authorization() })
+      await requestJson('Deepgram', `${DEEPGRAM_API_URL}/projects`, {
+        headers: await authorization(),
+      })
     },
   }
 }

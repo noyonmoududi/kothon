@@ -46,6 +46,7 @@ export const DICTATION_MESSAGES = {
   lost: 'The text could not be copied or saved. Try again.',
   noKey: 'No speech provider has an API key.',
   noProvider: 'No speech provider supports the chosen language.',
+  disabled: 'No speech provider is turned on. Check Providers and keys in Settings.',
   failed: {
     timeout: 'The speech service took too long. Check your internet connection.',
     auth: 'The speech service refused the API key.',
