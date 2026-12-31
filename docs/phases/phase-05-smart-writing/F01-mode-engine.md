@@ -22,6 +22,7 @@ depends: [P03-F06, P04-F03]
 - [ ] Switching mode changes the next dictation.
 - [ ] A forced AI failure inserts the raw transcript.
 - [ ] Prompts are in files with a version string.
+- [ ] Changing the text AI model is used by the next request.
 
 ## Tests
 - Pipeline tests with a fake AI client: success, timeout, malformed output.

@@ -6,10 +6,10 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 ## Summary
 <!-- summary:start -->
-- Features: **27 / 94** done `███░░░░░░░`
+- Features: **28 / 94** done `███░░░░░░░`
 - Phases: **4 / 13** done (all features done and gate passed)
-- In progress: `P04-F03`
-- Next: `P04-F03` Model selection
+- In progress: none
+- Next: `P04-F04` Audio settings (microphone)
 - Open bugs: **9** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
 
@@ -27,7 +27,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 | 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 6/6 | passed | done |
 | 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 5/5 | passed | done |
 | 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 8/8 | passed | done |
-| 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 3/6 | pending | in progress |
+| 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 4/6 | pending | in progress |
 | 05 | [Smart writing](docs/phases/phase-05-smart-writing/README.md) | M1 | 0/9 | pending | not started |
 | 06 | [Launcher and confirmation system](docs/phases/phase-06-launcher-confirmation/README.md) | M1 | 0/7 | pending | not started |
 | 07 | [Voice conversation](docs/phases/phase-07-voice-conversation/README.md) | M2 | 0/7 | pending | not started |
@@ -80,14 +80,14 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 - [x] `P04-F01` [Secrets service](docs/phases/phase-04-settings-keys-providers/F01-secrets-service.md) · 3/3
 - [x] `P04-F02` [Providers and keys page](docs/phases/phase-04-settings-keys-providers/F02-providers-page.md) · 3/3
-- [ ] `P04-F03` [Model selection](docs/phases/phase-04-settings-keys-providers/F03-model-selection.md) · 1/2 · in progress
+- [x] `P04-F03` [Model selection](docs/phases/phase-04-settings-keys-providers/F03-model-selection.md) · 1/1
 - [ ] `P04-F04` [Audio settings (microphone)](docs/phases/phase-04-settings-keys-providers/F04-audio-settings.md) · 0/2
 - [x] `P04-F05` [Hotkey, language and output settings](docs/phases/phase-04-settings-keys-providers/F05-dictation-language-settings.md) · 3/3
 - [ ] `P04-F06` [General and privacy settings](docs/phases/phase-04-settings-keys-providers/F06-general-privacy-settings.md) · 0/3
 
 **Phase 05: Smart writing**
 
-- [ ] `P05-F01` [Mode engine and AI client](docs/phases/phase-05-smart-writing/F01-mode-engine.md) · 0/3
+- [ ] `P05-F01` [Mode engine and AI client](docs/phases/phase-05-smart-writing/F01-mode-engine.md) · 0/4
 - [ ] `P05-F02` [Smart English mode](docs/phases/phase-05-smart-writing/F02-smart-english.md) · 0/2
 - [ ] `P05-F03` [Professional mode](docs/phases/phase-05-smart-writing/F03-professional-mode.md) · 0/2
 - [ ] `P05-F04` [Bangla to English and Translate modes](docs/phases/phase-05-smart-writing/F04-bangla-english-translate.md) · 0/2
@@ -208,7 +208,7 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-31 · Keys are stored with the async `safeStorage` API, and only the encrypted blob is kept; the 4 character tail is decrypted on demand · the sync API is deprecated and a stored tail would be plaintext · P04-F01
 - 2026-12-31 · A custom provider must use HTTPS (HTTP only for this computer), follows no redirects and is offered both languages · the key and audio travel to that address, and its language support cannot be asked · P04-F02
 - 2026-12-31 · Default models: text AI `gemini-3.5-flash-lite`, Live `gemini-live-1`, embeddings `gemini-embedding-2` · chosen by the user · P04-F03
-- 2026-12-31 · P04-F03 stays in progress until P05-F01 proves that the next text AI request uses a changed model · there is no AI client yet · P04-F03
+- 2026-12-31 · The criterion that a changed text AI model is used by the next request moved from P04-F03 to P05-F01, approved by the user · there is no AI client yet · P04-F03
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.

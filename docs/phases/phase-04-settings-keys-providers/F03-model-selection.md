@@ -2,7 +2,7 @@
 id: P04-F03
 title: Model selection
 phase: "04"
-status: in-progress
+status: done
 depends: [P04-F02]
 ---
 
@@ -18,7 +18,6 @@ depends: [P04-F02]
 - Validation message when a model name is rejected by the provider.
 
 ## Acceptance criteria
-- [ ] Changing the text AI model is used by the next request.
 - [x] An invalid model shows a clear error, not a crash.
 
 ## Tests
@@ -27,5 +26,5 @@ depends: [P04-F02]
 ## Notes
 
 - Defaults chosen by the user: text AI `gemini-3.5-flash-lite`, Live `gemini-live-1`, embeddings `gemini-embedding-2`.
-- The first criterion is ticked by P05-F01, which builds the AI client and must read `textModel` on every call.
+- The criterion "Changing the text AI model is used by the next request" moved to P05-F01, which builds the AI client and must read `textModel` on every call.
 - The Models page warns on save only when the provider rejects the name. Deepgram and custom servers are not checked until a dictation. Text AI, Live and embeddings have no client yet, so they are not checked.

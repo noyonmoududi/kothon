@@ -14,7 +14,7 @@ Milestone: M1 · Depends on: 04
 ## Features
 
 <!-- features:start -->
-- [ ] [P05-F01 Mode engine and AI client](F01-mode-engine.md) · 0/3
+- [ ] [P05-F01 Mode engine and AI client](F01-mode-engine.md) · 0/4
 - [ ] [P05-F02 Smart English mode](F02-smart-english.md) · 0/2
 - [ ] [P05-F03 Professional mode](F03-professional-mode.md) · 0/2
 - [ ] [P05-F04 Bangla to English and Translate modes](F04-bangla-english-translate.md) · 0/2
