@@ -2,7 +2,7 @@
 phase: "04"
 title: Settings, keys and providers
 milestone: M1
-gate: pending
+gate: passed
 ---
 
 # Phase 04: Settings, keys and providers

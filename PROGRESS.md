@@ -7,9 +7,9 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 ## Summary
 <!-- summary:start -->
 - Features: **30 / 94** done `███░░░░░░░`
-- Phases: **4 / 13** done (all features done and gate passed)
+- Phases: **5 / 13** done (all features done and gate passed)
 - In progress: none
-- Next: nothing is unblocked, check dependencies
+- Next: `P05-F01` Mode engine and AI client
 - Open bugs: **9** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
 
@@ -27,7 +27,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 | 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 6/6 | passed | done |
 | 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 5/5 | passed | done |
 | 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 8/8 | passed | done |
-| 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 6/6 | pending | gate pending |
+| 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 6/6 | passed | done |
 | 05 | [Smart writing](docs/phases/phase-05-smart-writing/README.md) | M1 | 0/9 | pending | not started |
 | 06 | [Launcher and confirmation system](docs/phases/phase-06-launcher-confirmation/README.md) | M1 | 0/7 | pending | not started |
 | 07 | [Voice conversation](docs/phases/phase-07-voice-conversation/README.md) | M2 | 0/7 | pending | not started |
@@ -265,3 +265,15 @@ Open bugs from this phase: BUG-012, BUG-013, BUG-014 (S3), BUG-015, BUG-016, BUG
 
 Automated: 416 unit tests, 16 E2E tests, EV-02 97%. Bugs opened: BUG-018 to BUG-034; 15 verified, BUG-027 won't fix.
 Open bugs at the gate from this phase: BUG-034 (S4). Earlier phases: BUG-006, BUG-012, BUG-014 (S3), BUG-009, BUG-010, BUG-011, BUG-016, BUG-017 (S4).
+
+### Phase 04: 2026-12-31, passed (confirmed by the user, hotkey and non-Gemini checks deferred)
+- [x] Gemini: a bad key shows an error, a good key succeeds, dictation works.
+- [x] Switch the microphone while the app runs, then dictate.
+- [x] Unplug the chosen microphone with the Audio page open: the default is used and named, the message goes when it is back.
+- [x] No API key text in the `kothon.db` files.
+- [ ] Physical hotkey: record a new one, use it in all three modes, click the recorder while holding it (BUG-043). **Not tested**, deferred by the user.
+- [ ] Deepgram, OpenAI and custom with real keys: bad key, good key, reorder. **Not tested**, deferred by the user.
+
+Not logged as bugs at the user's request (both S4): changing the recording mode while the hotkey is held leaves the microphone recording (`apply()` in `src/main/hotkey.ts`); a wrong custom address or a restricted OpenAI key can be reported as a model error (`rejectsModel` in `src/main/providers/types.ts`).
+Automated: 546 unit tests, 24 E2E tests, no evals in this phase. Bugs opened: BUG-035 to BUG-043, all verified.
+Open bugs at the gate from this phase: none. Earlier phases: BUG-006, BUG-012, BUG-014 (S3), BUG-009, BUG-010, BUG-011, BUG-016, BUG-017, BUG-034 (S4).
