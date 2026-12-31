@@ -109,3 +109,28 @@ describe('dictation and language choices', () => {
     expect(screen.getByRole('combobox', { name: label }).textContent).toBe(option)
   })
 })
+
+describe('mode hotkeys', () => {
+  it('records a key for a mode and removes it', async () => {
+    window.kothon.setModeHotkey = vi.fn(async (mode, accelerator) => {
+      stored = { ...stored, modeHotkeys: accelerator ? { [mode]: accelerator } : {} }
+      return { ok: true as const, data: { taken: false, settings: stored } }
+    })
+    openTab('Dictation')
+    const button = () => screen.getByRole('button', { name: /^Switch to Translate/ })
+    expect(button().textContent).toBe('None')
+
+    fireEvent.click(button())
+    await act(async () => {
+      fireEvent.keyDown(button(), { key: 'F8', keyCode: 0x77, ctrlKey: true })
+    })
+    expect(window.kothon.setModeHotkey).toHaveBeenLastCalledWith('translate', 'Control+F8')
+    expect(button().textContent).toBe('Ctrl+F8')
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Remove: Switch to Translate' }))
+    })
+    expect(window.kothon.setModeHotkey).toHaveBeenLastCalledWith('translate', null)
+    expect(button().textContent).toBe('None')
+  })
+})

@@ -2,7 +2,7 @@
 id: P05-F01
 title: Mode engine and AI client
 phase: "05"
-status: todo
+status: done
 depends: [P03-F06, P04-F03]
 ---
 
@@ -19,10 +19,18 @@ depends: [P03-F06, P04-F03]
 - Mode switcher in tray, overlay chip, top bar and Home. Per-mode hotkeys.
 
 ## Acceptance criteria
-- [ ] Switching mode changes the next dictation.
-- [ ] A forced AI failure inserts the raw transcript.
-- [ ] Prompts are in files with a version string.
-- [ ] Changing the text AI model is used by the next request.
+- [x] Switching mode changes the next dictation.
+- [x] A forced AI failure inserts the raw transcript.
+- [x] Prompts are in files with a version string.
+- [x] Changing the text AI model is used by the next request.
 
 ## Tests
 - Pipeline tests with a fake AI client: success, timeout, malformed output.
+
+## Notes
+- Modes after this feature: Dictation, Smart English, Professional, Bangla to English and Translate (user choice). Their prompts are starters (version 1) without evals; F02, F03 and F04 tune and evaluate them. Rewrite and Summarize arrive with F05 and F06.
+- One request per dictation, 15 s timeout, no retry, answer checked as JSON `{ text }`. `temperature` is not sent: current Gemini models ignore it.
+- After a failure the transcript is inserted with the light punctuation of Dictation mode, the history says `dictation`, and the overlay says so even when it is turned off.
+- The mode is read when the recording ends, so it can still be changed while listening. The overlay chip goes to the next mode on a click (the window takes no focus, so no menu).
+- The text AI uses the key of the Gemini speech provider. Per-mode hotkeys are unset by default and pause with the main hotkey.
+- No packages were added.

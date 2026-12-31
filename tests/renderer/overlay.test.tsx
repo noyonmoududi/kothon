@@ -72,4 +72,18 @@ describe('overlay buttons', () => {
     act(() => send({ state: 'done' }))
     expect(screen.queryByRole('button')).toBeNull()
   })
+
+  it('shows the active mode and switches it only while listening', () => {
+    const overlayAction = vi.fn()
+    Object.assign(window.kothon, { overlayAction })
+    render(<Overlay />)
+
+    act(() => send({ state: 'listening', mode: 'professional' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Mode: Professional/ }))
+    expect(overlayAction).toHaveBeenCalledExactlyOnceWith('next-mode')
+
+    act(() => send({ state: 'done', mode: 'translate' }))
+    expect(screen.getByText('Translate')).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
 })

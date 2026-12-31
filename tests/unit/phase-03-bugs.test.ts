@@ -85,6 +85,7 @@ function setup(providers: STTProvider[], keyed: (id: string) => boolean = () => 
     chain: () =>
       registry.chain(providers.map(({ id }) => ({ id, enabled: true, hasKey: keyed(id) }))),
     getSettings: () => settings,
+    ai: { generate: vi.fn() },
     inserter: { insert },
     save,
     log: { warn: vi.fn() },

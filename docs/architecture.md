@@ -48,13 +48,13 @@ Renderers run with `contextIsolation: true`, `nodeIntegration: false`, sandbox, 
 ```
 src/
   main/
-    index.ts  tray.ts  windows.ts  hotkey.ts  scheduler.ts
+    index.ts  tray.ts  windows.ts  hotkey.ts  mode-hotkeys.ts  scheduler.ts
     dictation.ts (state machine)  recording.ts  pipeline.ts  punctuation.ts  key-hook.ts  overlay.ts  user32.ts
     db/          migrations/*.sql, client.ts, repos/*.ts
     secrets.ts   settings.ts   logger.ts
     audio/       pipeline.ts, wav.ts, ffmpeg.ts
     providers/   types.ts, registry.ts, fallback.ts, http-request.ts, gemini.ts, deepgram.ts, openai.ts, google.ts, custom.ts
-    ai/          client.ts, prompts/*.ts, modes.ts, structured.ts
+    ai/          client.ts (timeout, structured output, usage), prompts/*.ts, modes.ts
     insert/      capture.ts (selected text), insert.ts (paste/type/clipboard)
     tools/       registry.ts, risk.ts, confirmation.ts, audit.ts, builtin/*.ts
     live/        session.ts

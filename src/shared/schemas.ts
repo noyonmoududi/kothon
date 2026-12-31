@@ -12,6 +12,7 @@ import { microphoneSchema } from './audio-input'
 import { parseAccelerator } from './hotkey'
 import { LANGUAGE_SETTINGS } from './language'
 import { modelNameSchema } from './model'
+import { MODE_IDS } from './modes'
 
 export const windowBoundsSchema = z.strictObject({
   x: z.int(),
@@ -33,13 +34,19 @@ export const contextSourcesSchema = z.strictObject({
   project: z.boolean(),
 })
 
+export const hotkeySchema = z.string().refine((value) => parseAccelerator(value) !== null)
+
 /** Every stored setting. Defaults live apart so a partial update never fills them in. */
 export const settingsSchema = z.strictObject({
   theme: z.enum(['system', 'light', 'dark']),
   closeToTray: z.boolean(),
   autostart: z.boolean(),
   windowBounds: windowBoundsSchema.nullable(),
-  hotkey: z.string().refine((value) => parseAccelerator(value) !== null),
+  hotkey: hotkeySchema,
+  mode: z.enum(MODE_IDS),
+  /** A key that switches to a mode. A mode without one is left out. */
+  modeHotkeys: z.partialRecord(z.enum(MODE_IDS), hotkeySchema),
+  translateTarget: z.enum(['en', 'bn']),
   recordingMode: z.enum(['toggle', 'hold', 'both']),
   language: z.enum(LANGUAGE_SETTINGS),
   geminiSttModel: modelNameSchema,
@@ -80,6 +87,9 @@ export const DEFAULT_SETTINGS: Settings = {
   autostart: false,
   windowBounds: null,
   hotkey: 'Control+F9',
+  mode: 'dictation',
+  modeHotkeys: {},
+  translateTarget: 'en',
   recordingMode: 'toggle',
   language: 'auto',
   geminiSttModel: DEFAULT_GEMINI_STT_MODEL,

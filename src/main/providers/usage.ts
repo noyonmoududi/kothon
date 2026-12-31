@@ -1,7 +1,7 @@
 import { wavDurationMs } from '@shared/wav'
 import type { STTProvider } from './types'
 
-export type UsageKind = 'stt' | 'test'
+export type UsageKind = 'stt' | 'llm' | 'test'
 
 /** One call to a provider. It describes the call and never holds what was said or any key. */
 export interface UsageEvent {

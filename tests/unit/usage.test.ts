@@ -29,6 +29,7 @@ function setup(behaviors: MockBehavior[]) {
     chain: () => registry.chain(providers.map(({ id }) => ({ id, enabled: true, hasKey: true }))),
     getSettings: () => DEFAULT_SETTINGS,
     inserter: { insert: async () => ({ ok: true, method: 'pasted' }) },
+    ai: { generate: vi.fn() },
     save: vi.fn(),
     log: { warn: vi.fn() },
   })

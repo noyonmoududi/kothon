@@ -76,6 +76,7 @@ function app({ showOverlay = true } = {}) {
     pipeline: createPipeline({
       chain: () => createRegistry([provider]).chain([{ id: 'mock', enabled: true, hasKey: true }]),
       getSettings: () => settings,
+      ai: { generate: vi.fn() },
       inserter: { insert },
       save: (record) => void saved.push(record),
       log: { warn: vi.fn() },

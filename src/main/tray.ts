@@ -1,4 +1,5 @@
 import { APP_NAME } from '@shared/constants'
+import { MODE_IDS, MODE_NAMES, type ModeId } from '@shared/modes'
 import type { Menu, MenuItemConstructorOptions, NativeTheme, Tray } from 'electron'
 
 const TEXT = {
@@ -20,20 +21,28 @@ interface TrayActions {
   togglePause: () => void
   startListening: () => void
   quit: () => void
+  setMode: (mode: ModeId) => void
   /** Development builds only. */
   saveRecording?: () => void
 }
 
 export function buildTrayMenu(
-  { paused }: { paused: boolean },
+  { paused, mode }: { paused: boolean; mode: ModeId },
   actions: TrayActions,
 ): MenuItemConstructorOptions[] {
   return [
     { label: TEXT.open, click: actions.open },
     // Off while paused, as no key would be there to stop it.
     { label: TEXT.listen, enabled: !paused, click: actions.startListening },
-    // TODO(P05-F01): fill with the modes.
-    { label: TEXT.mode, enabled: false, submenu: [] },
+    {
+      label: TEXT.mode,
+      submenu: MODE_IDS.map((id) => ({
+        label: MODE_NAMES[id],
+        type: 'radio',
+        checked: id === mode,
+        click: () => actions.setMode(id),
+      })),
+    },
     { label: paused ? TEXT.resume : TEXT.pause, click: actions.togglePause },
     { label: TEXT.settings, click: actions.openSettings },
     ...(actions.saveRecording ? [{ label: TEXT.saveRecording, click: actions.saveRecording }] : []),
@@ -54,6 +63,8 @@ export interface TrayDeps {
   onPauseChange: (paused: boolean) => void
   startListening: () => void
   quit: () => void
+  getMode: () => ModeId
+  setMode: (mode: ModeId) => void
   saveRecording?: () => void
 }
 
@@ -67,7 +78,7 @@ export function createTrayController(deps: TrayDeps) {
   function render(): void {
     tray.setToolTip(paused ? TEXT.paused : TEXT.running)
     const template = buildTrayMenu(
-      { paused },
+      { paused, mode: deps.getMode() },
       {
         open: deps.open,
         openSettings: deps.openSettings,
@@ -78,6 +89,7 @@ export function createTrayController(deps: TrayDeps) {
           render()
         },
         quit: deps.quit,
+        setMode: deps.setMode,
         saveRecording: deps.saveRecording,
       },
     )
@@ -91,6 +103,8 @@ export function createTrayController(deps: TrayDeps) {
 
   return {
     isPaused: () => paused,
+    /** Redraws the menu after the mode changed. */
+    refresh: render,
     destroy(): void {
       deps.theme.removeListener('updated', onThemeChange)
       tray.destroy()

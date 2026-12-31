@@ -30,6 +30,9 @@ const api: KothonApi = {
   getSettings: () => ipcRenderer.invoke(channels.settingsGet.name, {}),
   updateSettings: (patch) => ipcRenderer.invoke(channels.settingsUpdate.name, patch),
   setHotkey: (accelerator) => ipcRenderer.invoke(channels.hotkeySet.name, { accelerator }),
+  setModeHotkey: (mode, accelerator) =>
+    ipcRenderer.invoke(channels.hotkeySet.name, { mode, accelerator }),
+  onSettingsChanged: (listener) => subscribe(events.settingsChanged, listener),
   captureHotkey: (active) => ipcRenderer.invoke(channels.hotkeyCapture.name, { active }),
   getKeyStatus: (providerId) => ipcRenderer.invoke(channels.secretsStatus.name, { providerId }),
   setKey: (providerId, key) => ipcRenderer.invoke(channels.secretsSet.name, { providerId, key }),

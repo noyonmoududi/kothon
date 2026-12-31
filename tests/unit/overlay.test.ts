@@ -1,4 +1,5 @@
 import { OVERLAY_DONE_MS } from '@shared/constants'
+import type { ModeId } from '@shared/modes'
 import type { BrowserWindow } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createOverlay, overlayBounds, type OverlayDeps } from '../../src/main/overlay'
@@ -6,7 +7,7 @@ import { createOverlay, overlayBounds, type OverlayDeps } from '../../src/main/o
 const left = { x: 0, y: 0, width: 1920, height: 1040 }
 const right = { x: 1920, y: 0, width: 2560, height: 1400 }
 
-function setup() {
+function setup(getMode?: () => ModeId) {
   let visible = false
   let finishLoading = () => {}
   let cursor = { x: 10, y: 10 }
@@ -28,6 +29,7 @@ function setup() {
   let enabled = true
   const overlay = createOverlay({
     isEnabled: () => enabled,
+    getMode,
     createWindow: () => window as unknown as BrowserWindow,
     screen: {
       getCursorScreenPoint: () => cursor,
@@ -132,5 +134,25 @@ describe('overlay turned off', () => {
     overlay.show(view)
 
     expect(window.showInactive).toHaveBeenCalledOnce()
+  })
+})
+
+describe('overlay mode', () => {
+  it('sends the active mode, and again when it changes while showing', () => {
+    let mode: ModeId = 'dictation'
+    const { window, overlay, load } = setup(() => mode)
+    overlay.prepare()
+    load()
+    overlay.refresh()
+    expect(window.webContents.send).not.toHaveBeenCalled()
+
+    overlay.show({ state: 'listening' })
+    mode = 'translate'
+    overlay.refresh()
+
+    expect(window.webContents.send.mock.calls.map(([, view]) => view)).toEqual([
+      { state: 'listening', mode: 'dictation' },
+      { state: 'listening', mode: 'translate' },
+    ])
   })
 })

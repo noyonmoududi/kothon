@@ -1,3 +1,4 @@
+import type { ModeId } from '@shared/modes'
 import type { Settings, SettingsPatch } from '@shared/schemas'
 import { useEffect, useState } from 'react'
 
@@ -14,6 +15,9 @@ export function useSettings() {
       else setFailed(true)
     })
   }, [])
+
+  // Changes made elsewhere, for example the mode from the tray.
+  useEffect(() => window.kothon.onSettingsChanged(setSettings), [])
 
   /** For when something else changed the stored settings. */
   async function reload(): Promise<void> {
@@ -37,7 +41,14 @@ export function useSettings() {
     return result.data.taken ? 'taken' : 'saved'
   }
 
-  return { settings, failed, reload, save, saveHotkey }
+  async function saveModeHotkey(mode: ModeId, accelerator: string | null): Promise<HotkeyResult> {
+    const result = await window.kothon.setModeHotkey(mode, accelerator)
+    if (!result.ok) return 'failed'
+    setSettings(result.data.settings)
+    return result.data.taken ? 'taken' : 'saved'
+  }
+
+  return { settings, failed, reload, save, saveHotkey, saveModeHotkey }
 }
 
 export type SettingsState = ReturnType<typeof useSettings>

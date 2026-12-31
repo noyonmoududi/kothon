@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { APP_NAME, DEBUG_LOG_ARG } from '@shared/constants'
 import { events } from '@shared/ipc'
+import { nextMode, type ModeId } from '@shared/modes'
 import type { OutputMode, SetHotkeyResult, Settings, SettingsPatch } from '@shared/schemas'
 import {
   app,
@@ -20,6 +21,7 @@ import {
 import electronLog from 'electron-log/main'
 import trayOnDark from '../../resources/icons/tray-on-dark.ico?asset'
 import trayOnLight from '../../resources/icons/tray-on-light.ico?asset'
+import { createAiClient, type AiClient } from './ai/client'
 import { applyAutostart } from './autostart'
 import { openDatabase, resetDatabase } from './db/client'
 import { createSecrets, type Secrets } from './secrets'
@@ -37,14 +39,16 @@ import { registerIpcHandlers } from './ipc-handlers'
 import { createLifecycle } from './lifecycle'
 import { configureLogger } from './logger'
 import { createMainWindow } from './main-window'
+import { createModeHotkeys } from './mode-hotkeys'
 import { allowOnlyMicrophone } from './media-permissions'
 import { createOverlay } from './overlay'
 import { createOverlayWindow } from './overlay-window'
 import { createPipeline } from './pipeline'
+import { readDevKey } from './providers/dev-key'
 import { createMockProvider, type MockBehavior } from './providers/mock'
 import { createProviderCatalog } from './providers/catalog'
 import { createSpeechProviders, type SpeechProviders } from './providers/speech'
-import { withUsage } from './providers/usage'
+import { withUsage, type RecordUsage } from './providers/usage'
 import type { STTProvider } from './providers/types'
 import { createRecording } from './recording'
 import { createRetention } from './retention'
@@ -63,6 +67,7 @@ let usage: UsageRepo
 let secrets: Secrets
 let providers: ProvidersRepo
 let speech: SpeechProviders
+let tray: ReturnType<typeof createTrayController> | undefined
 
 type Lifecycle = ReturnType<typeof createLifecycle<Electron.BrowserWindow>>
 
@@ -79,6 +84,7 @@ const lifecycle: Lifecycle = createLifecycle(
 const overlay = createOverlay({
   createWindow: createOverlayWindow,
   isEnabled: () => settings.get().showOverlay,
+  getMode: () => settings.get().mode,
   // `screen` can only be used once the app is ready, so it is read at call time.
   screen: {
     getCursorScreenPoint: () => screen.getCursorScreenPoint(),
@@ -103,28 +109,44 @@ const inserter = createInserter({
 /** E2E builds never reach a real provider. They hear nothing until a test says otherwise. */
 let mockAnswer: MockBehavior = { text: '' }
 
-/** Tells the main window that its history is out of date. */
-function historyChanged(): void {
+/** Sends an event to every window but the overlay. */
+function broadcast(channel: string, payload: unknown): void {
   for (const window of BrowserWindow.getAllWindows()) {
-    if (window.webContents !== overlay.webContents()) {
-      window.webContents.send(events.historyChanged.name, {})
-    }
+    if (window.webContents !== overlay.webContents()) window.webContents.send(channel, payload)
+  }
+}
+
+/** Tells the main window that its history is out of date. */
+const historyChanged = () => broadcast(events.historyChanged.name, {})
+
+const recordUsage: RecordUsage = (event) => {
+  try {
+    usage.add(event)
+  } catch (error) {
+    log.warn('A usage event could not be saved', error)
   }
 }
 
 /** Every provider is used through this, so that every call is counted. */
 const counted = (provider: STTProvider, getModel: () => string) =>
-  withUsage(provider, getModel, (event) => {
-    try {
-      usage.add(event)
-    } catch (error) {
-      log.warn('A usage event could not be saved', error)
-    }
-  })
+  withUsage(provider, getModel, recordUsage)
+
+/** The text AI uses the Gemini key, the one the Gemini speech provider has. */
+const ai: AiClient =
+  import.meta.env.MODE === 'e2e'
+    ? // E2E builds never reach the real service, so every AI mode falls back to the raw text.
+      { generate: () => Promise.reject(new Error('No AI in E2E builds')) }
+    : createAiClient({
+        getApiKey: async () =>
+          (await secrets.getKey('gemini')) ?? readDevKey(app, 'GEMINI_API_KEY'),
+        getModel: () => settings.get().textModel,
+        record: recordUsage,
+      })
 
 const pipeline = createPipeline({
   chain: () => speech.chain(),
   getSettings: () => settings.get(),
+  ai,
   inserter,
   save: (record) => {
     dictations.add(record)
@@ -163,6 +185,16 @@ const hotkey = createHotkeyService({
   },
 })
 
+const modeHotkeys = createModeHotkeys({
+  shortcut: globalShortcut,
+  isKeyDown,
+  onPress: (mode) => setMode(mode),
+  onConflict: (accelerator) => {
+    log.warn('A mode hotkey could not be registered')
+    warn(hotkeyConflictMessage(accelerator))
+  },
+})
+
 const retention = createRetention({
   days: () => settings.get().historyRetentionDays,
   removeBefore: (isoTime) => dictations.removeBefore(isoTime),
@@ -179,11 +211,16 @@ function clearAllData(): void {
 }
 
 /** Makes the running app match the stored settings. */
-function applySettings({ theme, autostart, hotkey: accelerator, recordingMode }: Settings): void {
+function applySettings(next: Settings): void {
+  const { theme, autostart, hotkey: accelerator, recordingMode, modeHotkeys: keys } = next
   // Drives prefers-color-scheme in every window, so renderers need no theme state.
   nativeTheme.themeSource = theme
   applyAutostart(app, process.execPath, autostart)
   hotkey.apply({ accelerator, mode: recordingMode })
+  modeHotkeys.apply(keys)
+  tray?.refresh()
+  overlay.refresh()
+  broadcast(events.settingsChanged.name, next)
 }
 
 function updateSettings(patch: SettingsPatch): Settings {
@@ -193,9 +230,33 @@ function updateSettings(patch: SettingsPatch): Settings {
   return next
 }
 
+function setMode(mode: ModeId): void {
+  updateSettings({ mode })
+}
+
+/** The hotkeys are let go while Settings records new ones. */
+function captureHotkey(active: boolean): void {
+  hotkey.setCapturing(active)
+  modeHotkeys.setCapturing(active)
+}
+
+/** Stores the key that switches to a mode, or removes it with `null`. */
+function setModeHotkey(mode: ModeId, accelerator: string | null): SetHotkeyResult {
+  const { hotkey: dictationKey, modeHotkeys: keys } = settings.get()
+  const next = { ...keys }
+  delete next[mode]
+  if (accelerator !== null) {
+    const used = accelerator === dictationKey || Object.values(next).includes(accelerator)
+    if (used || !modeHotkeys.claim(accelerator)) return { taken: true, settings: settings.get() }
+    next[mode] = accelerator
+  }
+  return { taken: false, settings: updateSettings({ modeHotkeys: next }) }
+}
+
 /** Stores a new hotkey, unless another app holds it. Then the old one stays in force. */
 function setHotkey(accelerator: string): SetHotkeyResult {
-  if (!hotkey.claim(accelerator)) return { taken: true, settings: settings.get() }
+  const used = Object.values(settings.get().modeHotkeys).includes(accelerator)
+  if (used || !hotkey.claim(accelerator)) return { taken: true, settings: settings.get() }
   return { taken: false, settings: updateSettings({ hotkey: accelerator }) }
 }
 
@@ -244,7 +305,7 @@ async function saveRecordingFromTray(): Promise<void> {
 }
 
 function createTray(): void {
-  const tray = createTrayController({
+  const controller = createTrayController({
     createTray: (icon) => new Tray(icon),
     buildMenu: (template) => Menu.buildFromTemplate(template),
     theme: nativeTheme,
@@ -253,13 +314,17 @@ function createTray(): void {
     openSettings: openSettingsPage,
     onPauseChange: (paused) => {
       hotkey.setPaused(paused)
+      modeHotkeys.setPaused(paused)
       if (paused) dictation.cancel()
     },
     startListening: recording.startListening,
     quit: () => app.quit(),
+    getMode: () => settings.get().mode,
+    setMode,
     ...(!app.isPackaged && { saveRecording: () => void saveRecordingFromTray() }),
   })
-  lifecycle.onBeforeQuit(tray.destroy)
+  tray = controller
+  lifecycle.onBeforeQuit(controller.destroy)
 }
 
 lifecycle.start(process.argv, () => {
@@ -270,9 +335,10 @@ lifecycle.start(process.argv, () => {
     if (!process.env['ELECTRON_RENDERER_URL']) Menu.setApplicationMenu(null)
     createTray()
     lifecycle.onBeforeQuit(hotkey.destroy)
+    lifecycle.onBeforeQuit(modeHotkeys.destroy)
     // The page normally ends the recording of keys itself. A closed or crashed one cannot.
-    app.on('browser-window-blur', () => hotkey.setCapturing(false))
-    app.on('render-process-gone', () => hotkey.setCapturing(false))
+    app.on('browser-window-blur', () => captureHotkey(false))
+    app.on('render-process-gone', () => captureHotkey(false))
     allowOnlyMicrophone(
       session.defaultSession,
       // The main window needs it for the microphone test on the Audio settings page.
@@ -309,7 +375,8 @@ lifecycle.start(process.argv, () => {
       getSettings: settings.get,
       updateSettings,
       setHotkey,
-      captureHotkey: hotkey.setCapturing,
+      captureHotkey,
+      setModeHotkey,
       clearAllData,
       secrets,
       providers: createProviderCatalog({
@@ -347,7 +414,11 @@ lifecycle.start(process.argv, () => {
       },
       completeRecording: recording.complete,
       failRecording: recording.failed,
-      overlayAction: (action) => (action === 'retry' ? recording.retry() : recording.cancel()),
+      overlayAction: (action) => {
+        if (action === 'next-mode') setMode(nextMode(settings.get().mode))
+        else if (action === 'retry') recording.retry()
+        else recording.cancel()
+      },
     })
     return true
   } catch (error) {

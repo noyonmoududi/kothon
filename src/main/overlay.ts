@@ -7,6 +7,7 @@ import {
 import { events } from '@shared/ipc'
 import type { OverlayView } from '@shared/overlay'
 import type { RecorderCommand } from '@shared/recorder'
+import type { ModeId } from '@shared/modes'
 import type { BrowserWindow, Rectangle, Screen } from 'electron'
 
 const MARGIN_BOTTOM = 24
@@ -25,10 +26,13 @@ export interface OverlayDeps {
   screen: Pick<Screen, 'getCursorScreenPoint' | 'getDisplayNearestPoint'>
   /** The "show overlay" setting. */
   isEnabled: () => boolean
+  /** Shown on the mode chip. */
+  getMode?: () => ModeId
 }
 
 /** Owns the overlay window. It is created hidden at startup so that showing it is instant. */
-export function createOverlay({ createWindow, screen, isEnabled }: OverlayDeps) {
+export function createOverlay({ createWindow, screen, isEnabled, getMode }: OverlayDeps) {
+  let shown: OverlayView = null
   let window: BrowserWindow | undefined
   let hideTimer: ReturnType<typeof setTimeout> | undefined
   /** Messages for a page that is still loading, which would otherwise be lost. */
@@ -54,7 +58,9 @@ export function createOverlay({ createWindow, screen, isEnabled }: OverlayDeps) 
   }
 
   function send(view: OverlayView): void {
-    deliver(events.overlayState.name, view)
+    shown = view
+    const mode = getMode?.()
+    deliver(events.overlayState.name, view && mode ? { ...view, mode } : view)
   }
 
   function hide(): void {
@@ -90,6 +96,10 @@ export function createOverlay({ createWindow, screen, isEnabled }: OverlayDeps) 
     },
 
     hide,
+    /** Sends what is on screen again, after the mode changed. */
+    refresh(): void {
+      if (shown && window && !window.isDestroyed()) send(shown)
+    },
     record(command: RecorderCommand): void {
       deliver(events.recorderCommand.name, command)
     },

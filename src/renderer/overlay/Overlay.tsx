@@ -3,13 +3,13 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useAnalyser } from './recorder-store'
 import { useOverlayView } from './view-store'
+import { MODE_NAMES } from '@shared/modes'
 import { Waveform } from './Waveform'
 
 const TEXT = {
   starting: 'Starting microphone',
   states: { listening: 'Listening', processing: 'Processing', done: 'Done', error: 'Error' },
-  // TODO(P05-F01): show the active mode.
-  mode: 'Dictation',
+  switchMode: (mode: string) => `Mode: ${mode}. Switch to the next mode`,
   auto: 'Auto',
   cancel: 'Cancel',
   retry: 'Retry',
@@ -21,7 +21,8 @@ export function Overlay() {
   const analyser = useAnalyser()
   // Speech is only heard once the microphone is open, so do not invite it earlier.
   const starting = view?.state === 'listening' && !analyser
-  const chips = [TEXT.mode, view?.language ?? TEXT.auto, view?.provider]
+  const mode = MODE_NAMES[view?.mode ?? 'dictation']
+  const chips = [view?.language ?? TEXT.auto, view?.provider]
   const action = (name: 'retry' | 'cancel', label: string) => (
     <Button size="sm" variant="outline" onClick={() => void window.kothon.overlayAction(name)}>
       {label}
@@ -45,6 +46,20 @@ export function Overlay() {
               {view?.message && <span className="sr-only">. {view.message}</span>}
             </p>
             <div className="ml-auto flex gap-1">
+              {/* Only while listening: once processing starts, the mode is already in use. */}
+              {view?.state === 'listening' ? (
+                <Badge asChild variant="secondary">
+                  <button
+                    type="button"
+                    aria-label={TEXT.switchMode(mode)}
+                    onClick={() => void window.kothon.overlayAction('next-mode')}
+                  >
+                    {mode}
+                  </button>
+                </Badge>
+              ) : (
+                <Badge variant="secondary">{mode}</Badge>
+              )}
               {chips.map(
                 (chip) =>
                   chip && (

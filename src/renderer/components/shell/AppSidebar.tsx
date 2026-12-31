@@ -1,14 +1,20 @@
 import logoUrl from '../../../../resources/logo.svg'
-import { Button } from '@/components/ui/button'
 import * as Sidebar from '@/components/ui/sidebar'
 import { navigate } from '@/lib/route'
 import { APP_NAME } from '@shared/constants'
 import { PAGES, type PageId } from '@shared/pages'
+import { ModeSwitcher, type ModeSwitcherProps } from './ModeSwitcher'
 import { PAGE_ICONS } from './page-icons'
 
-const TEXT = { nav: 'Pages', mode: 'Mode: none yet', status: 'Ready' }
+const TEXT = { nav: 'Pages', status: 'Ready' }
 
-export function AppSidebar({ current }: { current: PageId }) {
+interface AppSidebarProps {
+  current: PageId
+  /** Missing until the settings are loaded. */
+  switcher?: ModeSwitcherProps
+}
+
+export function AppSidebar({ current, switcher }: AppSidebarProps) {
   return (
     <Sidebar.Sidebar collapsible="icon">
       <Sidebar.SidebarHeader>
@@ -44,14 +50,9 @@ export function AppSidebar({ current }: { current: PageId }) {
       </Sidebar.SidebarContent>
 
       <Sidebar.SidebarFooter>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled
-          className="group-data-[collapsible=icon]:hidden"
-        >
-          {TEXT.mode}
-        </Button>
+        {switcher && (
+          <ModeSwitcher {...switcher} className="w-full group-data-[collapsible=icon]:hidden" />
+        )}
         <p role="status" className="flex items-center gap-2 px-2 text-xs text-muted-foreground">
           <span className="size-2 shrink-0 rounded-full bg-brand" aria-hidden />
           <span className="group-data-[collapsible=icon]:sr-only">{TEXT.status}</span>

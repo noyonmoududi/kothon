@@ -1,5 +1,6 @@
 import type { HistoryPage, HistoryRequest } from '@shared/history'
 import { channels, createHandler, type Channel } from '@shared/ipc'
+import type { ModeId } from '@shared/modes'
 import type { OverlayAction } from '@shared/overlay'
 import type { RecordingFailure } from '@shared/recorder'
 import type { SetHotkeyResult, Settings, SettingsPatch } from '@shared/schemas'
@@ -12,6 +13,7 @@ interface Services {
   getSettings: () => Settings
   updateSettings: (patch: SettingsPatch) => Settings
   setHotkey: (accelerator: string) => SetHotkeyResult
+  setModeHotkey: (mode: ModeId, accelerator: string | null) => SetHotkeyResult
   captureHotkey: (active: boolean) => void
   overlayContents: () => WebContents | undefined
   completeRecording: (id: number, audio: ArrayBuffer, usedDefaultMicrophone?: boolean) => void
@@ -47,7 +49,11 @@ export function registerIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>, services: 
   handle(channels.appPing, ({ message }) => ({ message }))
   handle(channels.settingsGet, () => services.getSettings())
   handle(channels.settingsUpdate, (patch) => services.updateSettings(patch))
-  handle(channels.hotkeySet, ({ accelerator }) => services.setHotkey(accelerator))
+  handle(channels.hotkeySet, (request) =>
+    'mode' in request
+      ? services.setModeHotkey(request.mode, request.accelerator)
+      : services.setHotkey(request.accelerator),
+  )
   handle(
     channels.hotkeyCapture,
     ({ active }) => {

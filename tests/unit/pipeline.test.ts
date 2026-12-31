@@ -1,13 +1,15 @@
 import type { NewDictation } from '@shared/history'
-import { OVERLAY_RETRY_MS } from '@shared/constants'
+import { DICTATION_MESSAGES, OVERLAY_RETRY_MS } from '@shared/constants'
 import type { OverlayView } from '@shared/overlay'
 import { DEFAULT_SETTINGS, type Settings } from '@shared/schemas'
 import { encodeWav } from '@shared/wav'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AiClient, AiRequest } from '../../src/main/ai/client'
 import type { Inserter } from '../../src/main/insert/insert'
 import { createPipeline } from '../../src/main/pipeline'
 import { createMockProvider, type MockBehavior } from '../../src/main/providers/mock'
 import { createRegistry } from '../../src/main/providers/registry'
+import { ProviderError } from '../../src/main/providers/types'
 import { lightPunctuation } from '../../src/main/punctuation'
 import { createRecording } from '../../src/main/recording'
 
@@ -28,12 +30,17 @@ function setup(behaviors: MockBehavior[] = [{ text: 'hello from kothon' }]) {
   })
   const saved: NewDictation[] = []
   const save = vi.fn((record: NewDictation) => void saved.push(record))
+  const generate = vi.fn<(request: AiRequest<unknown>) => Promise<unknown>>(async () => ({
+    text: 'Hello from the AI.',
+  }))
+  const warn = vi.fn()
   const pipeline = createPipeline({
+    ai: { generate: generate as unknown as AiClient['generate'] },
     chain: () => registry.chain(providers.map(({ id }) => ({ id, enabled: true, hasKey: true }))),
     getSettings: () => settings,
     inserter: { insert },
     save,
-    log: { warn: vi.fn() },
+    log: { warn },
   })
   const overlay = { show: vi.fn(), hide: vi.fn(), record: vi.fn() }
   const recording = createRecording({
@@ -54,6 +61,8 @@ function setup(behaviors: MockBehavior[] = [{ text: 'hello from kothon' }]) {
     save,
     overlay,
     recording,
+    generate,
+    warn,
     view: () => overlay.show.mock.calls.at(-1)?.[0] as NonNullable<OverlayView>,
     async dictate() {
       recording.dictation.press()
@@ -296,5 +305,71 @@ describe('history turned off', () => {
     await dictate()
 
     expect(view()).toMatchObject({ message: expect.not.stringContaining('history'), retry: true })
+  })
+})
+
+describe('modes', () => {
+  it('sends nothing to the AI in Dictation mode', async () => {
+    const { dictate, generate, inserted } = setup()
+
+    await dictate()
+
+    expect(generate).not.toHaveBeenCalled()
+    expect(inserted).toEqual(['Hello from kothon.'])
+  })
+
+  it('uses a switched mode for the next dictation, with one AI request', async () => {
+    const { dictate, generate, inserted, saved, settings, view } = setup()
+    await dictate()
+    settings.mode = 'smart-english'
+
+    await dictate()
+
+    expect(generate).toHaveBeenCalledOnce()
+    expect(generate.mock.calls[0]?.[0].input).toContain('Hello from kothon.')
+    expect(inserted).toEqual(['Hello from kothon.', 'Hello from the AI.'])
+    expect(saved.map(({ mode }) => mode)).toEqual(['dictation', 'smart-english'])
+    expect(saved[1]).toMatchObject({ rawText: 'hello from kothon', text: 'Hello from the AI.' })
+    expect(view()).toMatchObject({ state: 'done', message: 'Hello from the AI.' })
+  })
+
+  it.each(['timeout', 'unknown'] as const)(
+    'inserts the raw transcript and says so when the AI fails: %s',
+    async (kind) => {
+      const { dictate, generate, inserted, saved, settings, view, warn } = setup()
+      settings.mode = 'professional'
+      generate.mockRejectedValueOnce(new ProviderError(kind, 'hello from kothon'))
+
+      await dictate()
+
+      expect(inserted).toEqual(['Hello from kothon.'])
+      expect(saved).toMatchObject([{ text: 'Hello from kothon.', mode: 'dictation' }])
+      // Urgent, so it shows even with the overlay turned off.
+      expect(view()).toMatchObject({
+        state: 'done',
+        message: DICTATION_MESSAGES.aiFailed,
+        notice: true,
+        urgent: true,
+      })
+      expect(warn.mock.calls).toEqual([[`AI processing failed: ${kind}`]])
+    },
+  )
+
+  it('inserts nothing when cancelled during AI processing', async () => {
+    const { dictate, generate, inserted, recording, saved, settings } = setup()
+    settings.mode = 'translate'
+    generate.mockImplementationOnce(
+      ({ signal }) =>
+        new Promise((_resolve, reject) =>
+          signal.addEventListener('abort', () => reject(new ProviderError('cancelled'))),
+        ),
+    )
+    await dictate()
+
+    recording.cancel()
+    await flush()
+
+    expect(inserted).toEqual([])
+    expect(saved).toEqual([])
   })
 })

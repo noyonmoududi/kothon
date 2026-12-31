@@ -32,6 +32,8 @@ export function stubBrowser() {
     getSettings: vi.fn(async () => ({ ok: true as const, data: DEFAULT_SETTINGS })),
     updateSettings: vi.fn(),
     setHotkey: vi.fn(),
+    setModeHotkey: vi.fn(),
+    onSettingsChanged: vi.fn(() => () => {}),
     captureHotkey: vi.fn(),
     listProviders: vi.fn(async () => ({ ok: true as const, data: [] })),
     addProvider: vi.fn(),

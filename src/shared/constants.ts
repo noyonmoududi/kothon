@@ -25,6 +25,8 @@ export const MAX_RECORDING_MS = 5 * 60_000
 export const STT_TIMEOUT_MS = 15_000
 /** Added for each minute of audio, as a long recording takes longer to upload and transcribe. */
 export const STT_TIMEOUT_PER_MINUTE_MS = 15_000
+/** How long the text AI gets before the raw transcript is used. */
+export const AI_TIMEOUT_MS = 15_000
 /** How long to wait for the audio after asking the overlay to stop. */
 export const RECORDING_TIMEOUT_MS = 10_000
 
@@ -41,6 +43,7 @@ export const PROVIDER_NAMES: Record<string, string> = {
 export const DICTATION_MESSAGES = {
   busy: 'Still working on the last one.',
   noSpeech: 'No speech was heard.',
+  aiFailed: 'AI processing failed, so the raw text was used.',
   copied: 'Copied to the clipboard.',
   clipboard: 'The clipboard could not be written. The text is in your history.',
   lost: 'The text could not be copied or saved. Try again.',

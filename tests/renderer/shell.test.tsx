@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { PAGES } from '@shared/pages'
+import { DEFAULT_SETTINGS } from '@shared/schemas'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { stubBrowser } from './setup-dom'
 
@@ -45,6 +46,34 @@ describe('main window shell', () => {
     await act(async () => void render(<App />))
 
     expect(screen.getByRole('button', { name: 'Ctrl+F9' })).toBeTruthy()
+  })
+
+  it('shows the active mode in the top bar, sidebar and Home, also when changed elsewhere', async () => {
+    await act(async () => void render(<App />))
+    const modes = () =>
+      screen.getAllByRole('combobox', { name: 'Mode' }).map((box) => box.textContent)
+    expect(modes()).toEqual(['Dictation', 'Dictation', 'Dictation'])
+
+    const listener = vi.mocked(window.kothon.onSettingsChanged).mock.lastCall?.[0]
+    act(() => listener?.({ ...DEFAULT_SETTINGS, mode: 'translate' }))
+
+    expect(modes()).toEqual(['Translate', 'Translate', 'Translate'])
+  })
+
+  it('saves a mode chosen in the top bar', async () => {
+    window.kothon.updateSettings = vi.fn(async (patch) => ({
+      ok: true as const,
+      data: { ...DEFAULT_SETTINGS, ...patch },
+    }))
+    await act(async () => void render(<App />))
+
+    const [box] = screen.getAllByRole('combobox', { name: 'Mode' })
+    fireEvent.keyDown(box as HTMLElement, { key: 'Enter' })
+    await act(async () => {
+      fireEvent.keyDown(screen.getByRole('option', { name: 'Professional' }), { key: 'Enter' })
+    })
+
+    expect(window.kothon.updateSettings).toHaveBeenCalledExactlyOnceWith({ mode: 'professional' })
   })
 
   it('opens the command palette with Ctrl+K and navigates', async () => {

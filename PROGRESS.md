@@ -6,10 +6,10 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 ## Summary
 <!-- summary:start -->
-- Features: **30 / 94** done `███░░░░░░░`
+- Features: **31 / 94** done `███░░░░░░░`
 - Phases: **5 / 13** done (all features done and gate passed)
 - In progress: none
-- Next: `P05-F01` Mode engine and AI client
+- Next: `P05-F02` Smart English mode
 - Open bugs: **9** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
 
@@ -28,7 +28,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 | 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 5/5 | passed | done |
 | 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 8/8 | passed | done |
 | 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 6/6 | passed | done |
-| 05 | [Smart writing](docs/phases/phase-05-smart-writing/README.md) | M1 | 0/9 | pending | not started |
+| 05 | [Smart writing](docs/phases/phase-05-smart-writing/README.md) | M1 | 1/9 | pending | in progress |
 | 06 | [Launcher and confirmation system](docs/phases/phase-06-launcher-confirmation/README.md) | M1 | 0/7 | pending | not started |
 | 07 | [Voice conversation](docs/phases/phase-07-voice-conversation/README.md) | M2 | 0/7 | pending | not started |
 | 08 | [Commands and automation](docs/phases/phase-08-commands-automation/README.md) | M2 | 0/8 | pending | not started |
@@ -87,7 +87,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 **Phase 05: Smart writing**
 
-- [ ] `P05-F01` [Mode engine and AI client](docs/phases/phase-05-smart-writing/F01-mode-engine.md) · 0/4
+- [x] `P05-F01` [Mode engine and AI client](docs/phases/phase-05-smart-writing/F01-mode-engine.md) · 4/4
 - [ ] `P05-F02` [Smart English mode](docs/phases/phase-05-smart-writing/F02-smart-english.md) · 0/2
 - [ ] `P05-F03` [Professional mode](docs/phases/phase-05-smart-writing/F03-professional-mode.md) · 0/2
 - [ ] `P05-F04` [Bangla to English and Translate modes](docs/phases/phase-05-smart-writing/F04-bangla-english-translate.md) · 0/2
@@ -213,12 +213,14 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-31 · With "Show overlay" off, failures (including a paste that only reached the clipboard) still show · nothing is lost silently · P04-F06
 - 2026-12-31 · The notifications switch is saved now and used by later features (P09-F05) · user choice · P04-F06
 - 2026-12-31 · Context source switches (selected text, clipboard, project) exist now, all off; P07-F07 and P08-F08 must honor them · user choice · P04-F06
+- 2026-12-31 · All four speech modes are selectable with starter prompts, before their evals in P05-F02 to F04 · chosen by the user · P05-F01
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.
 - If Kothon is disabled under Task Manager > Startup apps, the next manual start enables it again while "Start with Windows" is on. Keep that, or respect Task Manager? (P01-F03)
 - Deepgram says `mip_opt_out` can change pricing. Keep opting out? (P03-F03)
 - Add empty `DEEPGRAM_API_KEY=` and `OPENAI_API_KEY=` lines to `.env.example` (Claude Code is not allowed to read that file). (P03-F03)
+- Text AI runs on Gemini only and falls back to the raw text. Architecture 6.1 also plans a fallback AI provider: which feature should add it? (P05-F01)
 
 ## Manual test checklists
 `/phase-gate` appends the checklist it asked the user to run, with the date and result.

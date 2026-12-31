@@ -11,8 +11,10 @@ const TEXT = {
   invalid: 'Use Ctrl, Alt or Win together with a letter, a digit, Space or F1 to F24.',
   reserved: (keys: string) => `${keys} is needed by other apps. Choose another combination.`,
   taken: (keys: string) =>
-    `${keys} is already in use by another app. Choose another combination, or close that app and try again.`,
+    `${keys} is already in use. Choose another combination, or close the app that uses it and try again.`,
   failed: 'The hotkey could not be saved. Try again.',
+  none: 'None',
+  clear: 'Remove',
 }
 
 const MODIFIER_KEYS = ['Control', 'Alt', 'AltGraph', 'Shift', 'Meta']
@@ -20,11 +22,15 @@ const MODIFIER_KEYS = ['Control', 'Alt', 'AltGraph', 'Shift', 'Meta']
 interface HotkeyRecorderProps {
   id: string
   label: string
-  value: string
+  /** Missing when no hotkey is set. */
+  value?: string
   onRecord: (accelerator: string) => Promise<HotkeyResult>
+  /** Offers a button that removes the hotkey. */
+  onClear?: () => Promise<HotkeyResult>
 }
 
-export function HotkeyRecorder({ id, label, value, onRecord }: HotkeyRecorderProps) {
+export function HotkeyRecorder({ id, label, value, onRecord, onClear }: HotkeyRecorderProps) {
+  const shown = value ? hotkeyLabel(value) : TEXT.none
   const [recording, setRecording] = useState(false)
   const [error, setError] = useState<string>()
 
@@ -59,11 +65,26 @@ export function HotkeyRecorder({ id, label, value, onRecord }: HotkeyRecorderPro
     <div className="space-y-2 py-3">
       <div className="flex items-center justify-between gap-4">
         <Label htmlFor={id}>{label}</Label>
+        {onClear && value && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto"
+            aria-label={`${TEXT.clear}: ${label}`}
+            onClick={() =>
+              void onClear().then((result) =>
+                setError(result === 'failed' ? TEXT.failed : undefined),
+              )
+            }
+          >
+            {TEXT.clear}
+          </Button>
+        )}
         <Button
           id={id}
           variant="outline"
           className="w-56"
-          aria-label={`${label}: ${recording ? TEXT.recording : hotkeyLabel(value)}`}
+          aria-label={`${label}: ${recording ? TEXT.recording : shown}`}
           aria-describedby={`${id}-hint`}
           onClick={() => {
             setError(undefined)
@@ -72,7 +93,7 @@ export function HotkeyRecorder({ id, label, value, onRecord }: HotkeyRecorderPro
           onKeyDown={(event) => void onKeyDown(event)}
           onBlur={() => setRecording(false)}
         >
-          {recording ? TEXT.recording : hotkeyLabel(value)}
+          {recording ? TEXT.recording : shown}
         </Button>
       </div>
       <p id={`${id}-hint`} aria-live="polite" className="text-sm text-muted-foreground">

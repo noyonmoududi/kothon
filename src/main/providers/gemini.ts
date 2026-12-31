@@ -55,7 +55,7 @@ function detectedLanguage(steps: unknown): Language | undefined {
 }
 
 /** Keeps the kind of failure only: an SDK message can echo parts of the request or the key. */
-function toProviderError(error: unknown): ProviderError {
+export function toProviderError(error: unknown): ProviderError {
   if (error instanceof ProviderError) return error
   const { status, message } = (error ?? {}) as { status?: unknown; message?: unknown }
   if (typeof status !== 'number') return new ProviderError('unknown', 'Gemini request failed')

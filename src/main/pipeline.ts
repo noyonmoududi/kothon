@@ -9,14 +9,21 @@ import { detectedLabel, languageHint, spokenLanguage } from '@shared/language'
 import type { OverlayView } from '@shared/overlay'
 import type { Settings } from '@shared/schemas'
 import { wavDurationMs } from '@shared/wav'
+import type { AiClient } from './ai/client'
+import { MODES, runMode, type ModePrompt } from './ai/modes'
 import type { Inserter } from './insert/insert'
 import { transcribeWithFallback, type TranscribeResult } from './providers/fallback'
 import type { ChainEntry } from './providers/registry'
+import { ProviderError } from './providers/types'
 import { lightPunctuation } from './punctuation'
 
 export interface PipelineDeps {
   chain: () => ChainEntry[]
-  getSettings: () => Pick<Settings, 'language' | 'outputMode' | 'historyEnabled'>
+  getSettings: () => Pick<
+    Settings,
+    'language' | 'outputMode' | 'historyEnabled' | 'mode' | 'translateTarget'
+  >
+  ai: AiClient
   inserter: Pick<Inserter, 'insert'>
   save: (record: NewDictation) => void
   log: { warn: (message: string, error?: unknown) => void }
@@ -59,16 +66,29 @@ function failureMessage({ kind, failures, skipped }: Failed): string {
 }
 
 /** Speech to text at the cursor: the provider chain, punctuation, output and history. */
-export function createPipeline({ chain, getSettings, inserter, save, log }: PipelineDeps) {
+export function createPipeline({ chain, getSettings, ai, inserter, save, log }: PipelineDeps) {
   const outcome = (view: OverlayView, canRetry = false): PipelineOutcome => ({ view, canRetry })
   const cancelled = outcome(null)
+
+  /** The mode's text, or `undefined` if the AI could not produce it. */
+  async function applyMode(prompt: ModePrompt, transcript: string, signal: AbortSignal) {
+    try {
+      return await runMode(ai, prompt, transcript, getSettings(), signal)
+    } catch (error) {
+      // The kind only: anything else could carry what was said.
+      const kind = error instanceof ProviderError ? error.kind : 'unknown'
+      if (!signal.aborted) log.warn(`AI processing failed: ${kind}`)
+      return undefined
+    }
+  }
 
   return {
     /** Never throws. */
     async run(request: PipelineRequest): Promise<PipelineOutcome> {
       const { audio, signal, note } = request
       try {
-        const { language, outputMode } = getSettings()
+        // The mode in force when the recording ended. A later switch is for the next one.
+        const { language, outputMode, mode } = getSettings()
         const providers = chain()
         const result = await transcribeWithFallback(providers, {
           audio,
@@ -86,11 +106,17 @@ export function createPipeline({ chain, getSettings, inserter, save, log }: Pipe
         }
 
         const spoken = spokenLanguage(language, result)
-        const text = lightPunctuation(result.text)
+        const transcript = lightPunctuation(result.text)
         const provider =
           providers.find(({ id }) => id === result.providerId)?.name ?? result.providerId
         const labels = { provider, language: detectedLabel(language, spoken) }
-        if (!text) return outcome({ state: 'error', message: TEXT.noSpeech, ...labels })
+        if (!transcript) return outcome({ state: 'error', message: TEXT.noSpeech, ...labels })
+
+        const { prompt } = MODES[mode]
+        const processed = prompt && (await applyMode(prompt, transcript, signal))
+        if (signal.aborted) return cancelled
+        const aiNote = prompt && processed === undefined ? TEXT.aiFailed : undefined
+        const text = processed ?? transcript
 
         const inserted = await inserter.insert({
           text,
@@ -109,7 +135,7 @@ export function createPipeline({ chain, getSettings, inserter, save, log }: Pipe
               text,
               rawText: result.text,
               lang: spoken.lang,
-              mode: 'dictation',
+              mode: processed === undefined ? 'dictation' : mode,
               providerId: result.providerId,
               source: 'hotkey',
             })
@@ -121,7 +147,9 @@ export function createPipeline({ chain, getSettings, inserter, save, log }: Pipe
         if (signal.aborted) return cancelled
         if (!inserted.ok) {
           // Without the note when it can be retried: the result of the retry carries it.
-          const message = saved ? [TEXT.clipboard, note].filter(Boolean).join(' ') : TEXT.lost
+          const message = saved
+            ? [TEXT.clipboard, aiNote, note].filter(Boolean).join(' ')
+            : TEXT.lost
           return outcome({ state: 'error', message, ...labels }, !saved)
         }
 
@@ -131,14 +159,16 @@ export function createPipeline({ chain, getSettings, inserter, save, log }: Pipe
               ? INSERT_MESSAGES[inserted.reason]
               : TEXT.copied
             : undefined
-        // The note about the recording is shown however the text was delivered.
-        const warning = [copied, note].filter(Boolean).join(' ') || undefined
+        // These notes are shown however the text was delivered.
+        const warning = [copied, aiNote, note].filter(Boolean).join(' ') || undefined
         return outcome({
           state: 'done',
           message: warning ?? text.slice(0, PREVIEW_LENGTH),
           ...(warning && { notice: true }),
-          // The text did not get to the cursor, or something about the recording needs saying.
-          ...((note || (inserted.method !== 'pasted' && inserted.reason)) && { urgent: true }),
+          // Something needs saying even with the overlay turned off.
+          ...((note || aiNote || (inserted.method !== 'pasted' && inserted.reason)) && {
+            urgent: true,
+          }),
           ...labels,
         })
       } catch (error) {

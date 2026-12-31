@@ -1,9 +1,11 @@
+import { MODE_IDS, MODE_NAMES } from '@shared/modes'
 import type { SettingsState } from '@/lib/hooks/use-settings'
 import type { SettingsSectionProps } from './GeneralSettings'
 import { HotkeyRecorder } from './HotkeyRecorder'
 import { SelectRow } from './SelectRow'
 
 const TEXT = {
+  modeHotkey: (mode: string) => `Switch to ${mode}`,
   hotkey: 'Dictation hotkey',
   recordingMode: 'How the hotkey works',
   recordingModes: {
@@ -21,9 +23,11 @@ const TEXT = {
 
 interface DictationSettingsProps extends SettingsSectionProps {
   saveHotkey: SettingsState['saveHotkey']
+  saveModeHotkey: SettingsState['saveModeHotkey']
 }
 
-export function DictationSettings({ settings, onChange, saveHotkey }: DictationSettingsProps) {
+export function DictationSettings(props: DictationSettingsProps) {
+  const { settings, onChange, saveHotkey, saveModeHotkey } = props
   return (
     <div className="max-w-md divide-y">
       <HotkeyRecorder
@@ -46,6 +50,16 @@ export function DictationSettings({ settings, onChange, saveHotkey }: DictationS
         options={TEXT.outputModes}
         onChange={(outputMode) => onChange({ outputMode })}
       />
+      {MODE_IDS.map((mode) => (
+        <HotkeyRecorder
+          key={mode}
+          id={`hotkey-${mode}`}
+          label={TEXT.modeHotkey(MODE_NAMES[mode])}
+          value={settings.modeHotkeys[mode]}
+          onRecord={(accelerator) => saveModeHotkey(mode, accelerator)}
+          onClear={() => saveModeHotkey(mode, null)}
+        />
+      ))}
     </div>
   )
 }

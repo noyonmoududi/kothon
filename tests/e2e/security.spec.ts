@@ -32,6 +32,8 @@ test('the renderer is locked down and talks to main only through the preload API
       'getSettings',
       'updateSettings',
       'setHotkey',
+      'setModeHotkey',
+      'onSettingsChanged',
       'captureHotkey',
       'getKeyStatus',
       'setKey',

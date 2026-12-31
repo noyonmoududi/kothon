@@ -96,6 +96,15 @@ test('the hotkey puts the transcript at the cursor, with Retry and Cancel', asyn
     await expect(field).toHaveValue('')
     await page.evaluate(() => window.kothon.updateSettings({ outputMode: 'paste' }))
 
+    // P05-F01: E2E builds have no AI, so an AI mode inserts the raw text and says so.
+    await page.evaluate(() => window.kothon.updateSettings({ mode: 'professional' }))
+    await answer(kothon.app, { text: 'the raw words' })
+    await record()
+    await expect(field).toHaveValue('The raw words.')
+    await expect(overlay.getByText('Professional')).toBeVisible()
+    await expect(overlay.getByText(/AI processing failed/).last()).toBeVisible()
+    await field.fill('')
+
     await answer(kothon.app, 'hang')
     await record()
     await overlay.getByRole('button', { name: 'Cancel' }).click()
@@ -106,7 +115,7 @@ test('the hotkey puts the transcript at the cursor, with Retry and Cancel', asyn
     // Before the restart, as `kothon.app` is the app that is about to close.
     await restoreClipboard()
     const restarted = await mainPage(await kothon.restart())
-    await expect(restarted.getByText('Only on the clipboard.')).toBeVisible()
+    await expect(restarted.getByText('The raw words.')).toBeVisible()
     await restarted.evaluate(() => {
       location.hash = '#/library'
     })

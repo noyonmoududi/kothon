@@ -31,7 +31,8 @@ const SECTIONS = [
   'Usage',
 ] as const
 
-export function SettingsPage({ settings, failed, reload, save, saveHotkey }: SettingsState) {
+export function SettingsPage(props: SettingsState) {
+  const { settings, failed, reload, save, saveHotkey, saveModeHotkey } = props
   if (failed) {
     return (
       <p role="alert" className="text-destructive">
@@ -44,16 +45,19 @@ export function SettingsPage({ settings, failed, reload, save, saveHotkey }: Set
   const onChange = async (patch: SettingsPatch) => {
     if (!(await save(patch))) toast.error(TEXT.saveFailed)
   }
-  const props = { settings, onChange: (patch: SettingsPatch) => void onChange(patch) }
+  const section = { settings, onChange: (patch: SettingsPatch) => void onChange(patch) }
 
-  function content(section: (typeof SECTIONS)[number]) {
-    if (section === 'General') return <GeneralSettings {...props} />
-    if (section === 'Providers and keys') return <ProvidersSettings />
-    if (section === 'Audio') return <AudioSettings {...props} />
-    if (section === 'Privacy') return <PrivacySettings {...props} onCleared={() => void reload()} />
-    if (section === 'Models') return <ModelsSettings {...props} />
-    if (section === 'Language') return <LanguageSettings {...props} />
-    if (section === 'Dictation') return <DictationSettings {...props} saveHotkey={saveHotkey} />
+  function content(name: (typeof SECTIONS)[number]) {
+    if (name === 'General') return <GeneralSettings {...section} />
+    if (name === 'Providers and keys') return <ProvidersSettings />
+    if (name === 'Audio') return <AudioSettings {...section} />
+    if (name === 'Privacy') return <PrivacySettings {...section} onCleared={() => void reload()} />
+    if (name === 'Models') return <ModelsSettings {...section} />
+    if (name === 'Language') return <LanguageSettings {...section} />
+    if (name === 'Dictation')
+      return (
+        <DictationSettings {...section} saveHotkey={saveHotkey} saveModeHotkey={saveModeHotkey} />
+      )
     return (
       <EmptyState icon={SettingsIcon} title={TEXT.emptyTitle} description={TEXT.emptyDescription} />
     )

@@ -1,3 +1,4 @@
+import { MODE_NAMES, type ModeId } from '@shared/modes'
 import { describe, expect, it, vi } from 'vitest'
 import { buildTrayMenu, createTrayController, type TrayDeps } from '../../src/main/tray'
 
@@ -7,6 +8,7 @@ const actions = () => ({
   togglePause: vi.fn(),
   startListening: vi.fn(),
   quit: vi.fn(),
+  setMode: vi.fn(),
 })
 const click = (item: unknown) => (item as { click: () => void }).click()
 const labelled = (menu: ReturnType<typeof buildTrayMenu>, label: string) => {
@@ -17,7 +19,7 @@ const labelled = (menu: ReturnType<typeof buildTrayMenu>, label: string) => {
 
 describe('buildTrayMenu', () => {
   it('lists exactly the specified items, with no clear or debug entries', () => {
-    const menu = buildTrayMenu({ paused: false }, actions())
+    const menu = buildTrayMenu({ paused: false, mode: 'dictation' }, actions())
 
     expect(menu.map((item) => item.label ?? item.type)).toEqual([
       'Open Kothon',
@@ -30,19 +32,28 @@ describe('buildTrayMenu', () => {
     ])
   })
 
-  it('disables the items that have no feature behind them yet', () => {
-    const menu = buildTrayMenu({ paused: false }, actions())
+  it('lists the modes, marks the active one and switches', () => {
+    const handlers = actions()
+    const menu = buildTrayMenu({ paused: false, mode: 'professional' }, handlers)
+    const modes = labelled(menu, 'Mode').submenu as ReturnType<typeof buildTrayMenu>
 
-    expect(labelled(menu, 'Mode')).toMatchObject({ enabled: false, submenu: [] })
+    expect(modes.map(({ label }) => label)).toEqual(Object.values(MODE_NAMES))
+    expect(modes.filter(({ checked }) => checked).map(({ label }) => label)).toEqual([
+      'Professional',
+    ])
+    click(labelled(modes, 'Translate'))
+    expect(handlers.setMode).toHaveBeenCalledExactlyOnceWith('translate')
   })
 
   it('starts listening, except while the hotkey is paused', () => {
-    expect(labelled(buildTrayMenu({ paused: false }, actions()), 'Start listening').enabled).toBe(
-      true,
-    )
-    expect(labelled(buildTrayMenu({ paused: true }, actions()), 'Start listening').enabled).toBe(
-      false,
-    )
+    expect(
+      labelled(buildTrayMenu({ paused: false, mode: 'dictation' }, actions()), 'Start listening')
+        .enabled,
+    ).toBe(true)
+    expect(
+      labelled(buildTrayMenu({ paused: true, mode: 'dictation' }, actions()), 'Start listening')
+        .enabled,
+    ).toBe(false)
   })
 
   it.each([
@@ -54,7 +65,7 @@ describe('buildTrayMenu', () => {
   ] as const)('%s runs its action only', (label, action) => {
     const handlers = actions()
 
-    click(labelled(buildTrayMenu({ paused: false }, handlers), label))
+    click(labelled(buildTrayMenu({ paused: false, mode: 'dictation' }, handlers), label))
 
     expect(handlers[action]).toHaveBeenCalledOnce()
     const calls = Object.values(handlers).flatMap((handler) => handler.mock.calls)
@@ -62,7 +73,7 @@ describe('buildTrayMenu', () => {
   })
 
   it('offers to resume while paused', () => {
-    const menu = buildTrayMenu({ paused: true }, actions())
+    const menu = buildTrayMenu({ paused: true, mode: 'dictation' }, actions())
 
     expect(labelled(menu, 'Resume hotkey')).toBeTruthy()
   })
@@ -90,6 +101,8 @@ describe('createTrayController', () => {
       onPauseChange: vi.fn(),
       startListening: vi.fn(),
       quit: vi.fn(),
+      setMode: vi.fn(),
+      getMode: vi.fn((): ModeId => 'dictation'),
     }
     const controller = createTrayController({
       createTray: createTray as unknown as TrayDeps['createTray'],
@@ -141,6 +154,16 @@ describe('createTrayController', () => {
     expect(tray.setToolTip).toHaveBeenLastCalledWith('Kothon: Running')
   })
 
+  it('marks the new mode after a refresh', () => {
+    const { controller, handlers, menu } = setup()
+    handlers.getMode.mockReturnValue('translate')
+
+    controller.refresh()
+
+    const modes = labelled(menu(), 'Mode').submenu as ReturnType<typeof buildTrayMenu>
+    expect(labelled(modes, 'Translate').checked).toBe(true)
+  })
+
   it('removes the icon and listener on destroy', () => {
     const { controller, tray, theme } = setup()
 
@@ -155,7 +178,10 @@ describe('debug recording item', () => {
   it('is listed only when the build offers it', () => {
     const saveRecording = vi.fn()
 
-    const menu = buildTrayMenu({ paused: false }, { ...actions(), saveRecording })
+    const menu = buildTrayMenu(
+      { paused: false, mode: 'dictation' },
+      { ...actions(), saveRecording },
+    )
     click(labelled(menu, 'Debug: save last recording'))
 
     expect(saveRecording).toHaveBeenCalledOnce()

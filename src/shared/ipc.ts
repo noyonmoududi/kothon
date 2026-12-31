@@ -20,6 +20,7 @@ import {
   type RecorderCommand,
 } from './recorder'
 import {
+  hotkeySchema,
   setHotkeyResultSchema,
   settingsPatchSchema,
   settingsSchema,
@@ -38,6 +39,7 @@ import {
   type ProviderView,
 } from './providers'
 import { modelNameSchema } from './model'
+import { MODE_IDS, type ModeId } from './modes'
 import {
   apiKeySchema,
   keyStatusSchema,
@@ -81,7 +83,11 @@ export const channels = {
   settingsUpdate: defineChannel('settings:update', settingsPatchSchema, settingsSchema),
   hotkeySet: defineChannel(
     'hotkey:set',
-    z.strictObject({ accelerator: settingsSchema.shape.hotkey }),
+    // With a mode, the key switches to it, and `null` removes it. Without, it starts dictation.
+    z.union([
+      z.strictObject({ accelerator: hotkeySchema }),
+      z.strictObject({ accelerator: hotkeySchema.nullable(), mode: z.enum(MODE_IDS) }),
+    ]),
     setHotkeyResultSchema,
   ),
   /** Whether Settings is waiting for new keys. The hotkey is released meanwhile. */
@@ -157,6 +163,8 @@ export const events = {
   overlayState: { name: 'overlay:state', payload: overlayViewSchema },
   recorderCommand: { name: 'recorder:command', payload: recorderCommandSchema },
   historyChanged: { name: 'history:changed', payload: z.strictObject({}) },
+  /** Settings can change outside the window, for example the mode from the tray. */
+  settingsChanged: { name: 'settings:changed', payload: settingsSchema },
 }
 
 /** The API the preload exposes to renderers as `window.kothon`. */
@@ -182,6 +190,8 @@ export interface KothonApi {
   getSettings(): Promise<IpcResult<Settings>>
   updateSettings(patch: SettingsPatch): Promise<IpcResult<Settings>>
   setHotkey(accelerator: string): Promise<IpcResult<SetHotkeyResult>>
+  setModeHotkey(mode: ModeId, accelerator: string | null): Promise<IpcResult<SetHotkeyResult>>
+  onSettingsChanged(listener: (settings: Settings) => void): () => void
   captureHotkey(active: boolean): Promise<IpcResult<Record<string, never>>>
   getKeyStatus(providerId: string): Promise<IpcResult<KeyStatus>>
   setKey(providerId: string, key: string): Promise<IpcResult<SetKeyResult>>
