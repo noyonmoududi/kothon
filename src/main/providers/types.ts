@@ -44,5 +44,5 @@ export interface STTProvider {
     mime: string,
     options: { lang?: Language; signal: AbortSignal },
   ): Promise<Transcript>
-  test(): Promise<void>
+  test(signal: AbortSignal): Promise<void>
 }

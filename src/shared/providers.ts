@@ -16,10 +16,11 @@ export const endpointSchema = z
   .trim()
   .max(200)
   .refine((value) => {
-    if (!URL.canParse(value)) return false
-    const { protocol, hostname, username, password, search, hash } = new URL(value)
+    // Looked for in the text: a parsed URL does not show an empty query or fragment.
+    if (!URL.canParse(value) || /[?#]/.test(value)) return false
+    const { protocol, hostname, username, password } = new URL(value)
     const secure = protocol === 'https:' || (protocol === 'http:' && LOCAL_HOSTS.includes(hostname))
-    return secure && !username && !password && !search && !hash
+    return secure && !username && !password
   })
   .transform((value) => value.replace(/\/+$/, ''))
 

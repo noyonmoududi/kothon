@@ -137,13 +137,13 @@ export function createGeminiProvider({ getApiKey, getModel }: GeminiOptions): ST
       }
     },
 
-    async test() {
+    async test(signal) {
       try {
         // Reads the model's description: it checks the key and the model name and costs nothing.
         const ai = await client()
-        await ai.models.get({ model: getModel() })
+        await ai.models.get({ model: getModel(), config: { abortSignal: signal } })
       } catch (error) {
-        throw toProviderError(error)
+        throw signal.aborted ? new ProviderError('cancelled') : toProviderError(error)
       }
     },
   }

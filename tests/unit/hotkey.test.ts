@@ -121,6 +121,42 @@ describe('hotkey service', () => {
     expect(shortcut.keys.has('Control+Shift+Space')).toBe(true)
   })
 
+  it('BUG-036 lets the current key through while new keys are recorded', () => {
+    const { shortcut, isKeyDown, service, onPress } = setup()
+    service.apply(toggle('Control+F9'))
+
+    service.setCapturing(true)
+    shortcut.press('Control+F9')
+    expect(onPress).not.toHaveBeenCalled()
+    expect(service.claim('Control+F9')).toBe(true)
+    expect(shortcut.keys.size).toBe(0)
+
+    // Still held when the recording ends, so Windows would repeat it.
+    isKeyDown.mockReturnValue(true)
+    service.setCapturing(false)
+    vi.advanceTimersByTime(500)
+    expect(shortcut.keys.size).toBe(0)
+
+    isKeyDown.mockReturnValue(false)
+    vi.advanceTimersByTime(30)
+    shortcut.press('Control+F9')
+    expect(onPress).toHaveBeenCalledOnce()
+  })
+
+  it('BUG-036 starts a newly recorded key once recording ends, but not while paused', () => {
+    const { shortcut, service } = setup()
+    service.apply(toggle('Control+F9'))
+    service.setCapturing(true)
+    service.apply(toggle('Alt+F9'))
+    service.setPaused(true)
+
+    service.setCapturing(false)
+    expect(shortcut.keys.size).toBe(0)
+
+    service.setPaused(false)
+    expect([...shortcut.keys.keys()]).toEqual(['Alt+F9'])
+  })
+
   it('claims only a free key and leaves the current one working', () => {
     const { shortcut, service, onPress } = setup()
     service.apply(toggle('Control+F9'))

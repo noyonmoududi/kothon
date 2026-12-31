@@ -12,6 +12,7 @@ interface Services {
   getSettings: () => Settings
   updateSettings: (patch: SettingsPatch) => Settings
   setHotkey: (accelerator: string) => SetHotkeyResult
+  captureHotkey: (active: boolean) => void
   overlayContents: () => WebContents | undefined
   completeRecording: (id: number, audio: ArrayBuffer, usedDefaultMicrophone?: boolean) => void
   failRecording: (id: number, reason: RecordingFailure) => void
@@ -47,6 +48,14 @@ export function registerIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>, services: 
   handle(channels.settingsGet, () => services.getSettings())
   handle(channels.settingsUpdate, (patch) => services.updateSettings(patch))
   handle(channels.hotkeySet, ({ accelerator }) => services.setHotkey(accelerator))
+  handle(
+    channels.hotkeyCapture,
+    ({ active }) => {
+      services.captureHotkey(active)
+      return {}
+    },
+    (sender) => sender !== services.overlayContents(),
+  )
   handle(channels.secretsStatus, ({ providerId }) => services.secrets.status(providerId))
   handle(channels.secretsSet, ({ providerId, key }) => services.secrets.setKey(providerId, key))
   handle(channels.secretsDelete, ({ providerId }) => services.secrets.deleteKey(providerId))

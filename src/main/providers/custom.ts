@@ -52,9 +52,9 @@ export function createCustomProvider({
       return { text }
     },
 
-    async test() {
+    async test(signal) {
       // Listing the models checks the address and the key and costs nothing.
-      await request('/models', {})
+      await request('/models', {}, signal)
     },
   }
 }

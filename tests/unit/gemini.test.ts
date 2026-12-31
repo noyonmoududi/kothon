@@ -161,7 +161,7 @@ describe('Gemini speech provider', () => {
 
   it('tests the key with a model lookup', async () => {
     const calls = mockHttp(() => json({ name: 'models/gemini-test-model' }))
-    await gemini().test()
+    await gemini().test(new AbortController().signal)
     expect(calls).toHaveLength(1)
     expect(calls[0]).toMatchObject({ method: 'GET' })
     expect(calls[0]?.url).toContain('/v1beta/models/gemini-test-model')
@@ -169,8 +169,12 @@ describe('Gemini speech provider', () => {
 
   it('reports a failed test and a missing key as typed errors', async () => {
     const calls = mockHttp(() => json({ error: { code: 403, message: 'no' } }, 403))
-    await expect(gemini().test()).rejects.toMatchObject({ kind: 'auth' })
-    await expect(gemini('').test()).rejects.toMatchObject({ kind: 'auth' })
+    await expect(gemini().test(new AbortController().signal)).rejects.toMatchObject({
+      kind: 'auth',
+    })
+    await expect(gemini('').test(new AbortController().signal)).rejects.toMatchObject({
+      kind: 'auth',
+    })
     expect(calls).toHaveLength(1)
   })
 })

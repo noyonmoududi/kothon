@@ -35,6 +35,9 @@ export function createDictationsRepo(db: Database.Database) {
   const clear = db.prepare('DELETE FROM dictations')
   const removeOlder = db.prepare<[string]>('DELETE FROM dictations WHERE created_at < ?')
 
+  /** The write-ahead log can still hold the text, so it is emptied after a deletion. */
+  const emptyLog = () => void db.pragma('wal_checkpoint(TRUNCATE)')
+
   return {
     add(record: NewDictation): void {
       const { lang = null, fileName = null, text, ...rest } = newDictationSchema.parse(record)
@@ -57,10 +60,20 @@ export function createDictationsRepo(db: Database.Database) {
       return row && toDictation(row)
     },
 
-    remove: (id: number): void => void remove.run(id),
-    clear: (): void => void clear.run(),
+    remove(id: number): void {
+      remove.run(id)
+      emptyLog()
+    },
+    clear(): void {
+      clear.run()
+      emptyLog()
+    },
     /** Takes an ISO time, the format of `created_at`. */
-    removeBefore: (isoTime: string): number => removeOlder.run(isoTime).changes,
+    removeBefore(isoTime: string): number {
+      const { changes } = removeOlder.run(isoTime)
+      if (changes > 0) emptyLog()
+      return changes
+    },
   }
 }
 

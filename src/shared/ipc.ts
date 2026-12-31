@@ -84,6 +84,12 @@ export const channels = {
     z.strictObject({ accelerator: settingsSchema.shape.hotkey }),
     setHotkeyResultSchema,
   ),
+  /** Whether Settings is waiting for new keys. The hotkey is released meanwhile. */
+  hotkeyCapture: defineChannel(
+    'hotkey:capture',
+    z.strictObject({ active: z.boolean() }),
+    z.strictObject({}),
+  ),
   // A key only ever travels towards main. No response carries one.
   secretsStatus: defineChannel(
     'secrets:status',
@@ -176,6 +182,7 @@ export interface KothonApi {
   getSettings(): Promise<IpcResult<Settings>>
   updateSettings(patch: SettingsPatch): Promise<IpcResult<Settings>>
   setHotkey(accelerator: string): Promise<IpcResult<SetHotkeyResult>>
+  captureHotkey(active: boolean): Promise<IpcResult<Record<string, never>>>
   getKeyStatus(providerId: string): Promise<IpcResult<KeyStatus>>
   setKey(providerId: string, key: string): Promise<IpcResult<SetKeyResult>>
   deleteKey(providerId: string): Promise<IpcResult<KeyStatus>>

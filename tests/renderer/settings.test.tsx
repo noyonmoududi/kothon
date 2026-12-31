@@ -69,6 +69,18 @@ describe('hotkey recorder', () => {
     expect(recorder().textContent).toBe('Press the new keys…')
   })
 
+  it('BUG-036 holds the current hotkey back only while it waits for keys', async () => {
+    const capture = vi.mocked(window.kothon.captureHotkey)
+    expect(capture).toHaveBeenLastCalledWith(true)
+    await press({ key: 'F9', keyCode: 120, ctrlKey: true })
+    expect(capture).toHaveBeenLastCalledWith(false)
+
+    fireEvent.click(recorder())
+    expect(capture).toHaveBeenLastCalledWith(true)
+    cleanup()
+    expect(capture).toHaveBeenLastCalledWith(false)
+  })
+
   it('stops on Escape and when the focus leaves', async () => {
     await press({ key: 'Escape', keyCode: 27 })
     expect(recorder().textContent).toBe('Ctrl+F9')

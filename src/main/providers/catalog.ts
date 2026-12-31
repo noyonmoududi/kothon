@@ -80,12 +80,17 @@ export function createProviderCatalog({
     if (!row) return { ok: false, reason: 'unknown' }
     if (!speech.hasKey(row)) return { ok: false, reason: 'no_key' }
 
+    const controller = new AbortController()
     let timer: NodeJS.Timeout | undefined
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new ProviderError('timeout')), timeoutMs)
+      timer = setTimeout(() => {
+        // Rejected first, so the result is the timeout and not the abort.
+        reject(new ProviderError('timeout'))
+        controller.abort()
+      }, timeoutMs)
     })
     try {
-      await Promise.race([speech.build(row).test(), timeout])
+      await Promise.race([speech.build(row).test(controller.signal), timeout])
       return { ok: true }
     } catch (error) {
       return { ok: false, reason: error instanceof ProviderError ? error.kind : 'unknown' }

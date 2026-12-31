@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import type { HotkeyResult } from '@/lib/hooks/use-settings'
@@ -27,6 +27,13 @@ interface HotkeyRecorderProps {
 export function HotkeyRecorder({ id, label, value, onRecord }: HotkeyRecorderProps) {
   const [recording, setRecording] = useState(false)
   const [error, setError] = useState<string>()
+
+  // The current hotkey would otherwise start a dictation instead of arriving here.
+  useEffect(() => {
+    if (!recording) return
+    void window.kothon.captureHotkey(true)
+    return () => void window.kothon.captureHotkey(false)
+  }, [recording])
 
   async function onKeyDown(event: KeyboardEvent) {
     // Tab alone still moves on, which ends the recording.

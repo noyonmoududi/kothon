@@ -78,11 +78,14 @@ export function createDeepgramProvider({ getApiKey, getModel }: DeepgramOptions)
       return { text, ...(detected && { lang: detected }) }
     },
 
-    async test() {
+    async test(signal) {
       // Lists the key's projects: it checks the key and costs nothing.
-      await requestJson('Deepgram', `${DEEPGRAM_API_URL}/projects`, {
-        headers: await authorization(),
-      })
+      await requestJson(
+        'Deepgram',
+        `${DEEPGRAM_API_URL}/projects`,
+        { headers: await authorization() },
+        signal,
+      )
     },
   }
 }

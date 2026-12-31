@@ -12,7 +12,7 @@ import type { RecordingFailure } from '@shared/recorder'
 import { wavDurationMs } from '@shared/wav'
 import { createDictation } from './dictation'
 import type { Overlay } from './overlay'
-import type { Pipeline } from './pipeline'
+import { DATA_CLEARED, type Pipeline } from './pipeline'
 
 export interface RecordingDeps {
   overlay: Pick<Overlay, 'show' | 'hide' | 'record'>
@@ -166,6 +166,8 @@ export function createRecording(deps: RecordingDeps) {
 
     /** Gives up whatever is running and drops the audio still held, before data is cleared. */
     forget(): void {
+      // Before the cancel: only the first abort sets the reason.
+      processing?.abort(DATA_CLEARED)
       this.cancel()
       lastRecording = undefined
     },

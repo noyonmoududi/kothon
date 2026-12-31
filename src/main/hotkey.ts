@@ -36,6 +36,8 @@ export function createHotkeyService(deps: HotkeyDeps) {
   let wanted: HotkeyConfig | undefined
   let registered: string | undefined
   let paused = false
+  /** New keys are being recorded in Settings, so the current ones must reach that page. */
+  let capturing = false
 
   let releaseWatch: ReturnType<typeof setInterval> | undefined
 
@@ -90,7 +92,7 @@ export function createHotkeyService(deps: HotkeyDeps) {
   }
 
   function activate(): void {
-    if (paused || !wanted) return
+    if (paused || capturing || !wanted || registered) return
     const hooked = startHook(wanted)
     const key = virtualKey(parseAccelerator(wanted.accelerator)?.key ?? '')
     let ok: boolean
@@ -134,6 +136,16 @@ export function createHotkeyService(deps: HotkeyDeps) {
       if (next === paused) return
       paused = next
       if (paused) release()
+      else activate()
+    },
+    /** Releases the hotkey while new keys are recorded. */
+    setCapturing(next: boolean): void {
+      if (next === capturing) return
+      capturing = next
+      if (capturing) return release()
+      const key = virtualKey(parseAccelerator(wanted?.accelerator ?? '')?.key ?? '')
+      // The recorded keys are often still down, and Windows repeats them: that is no press.
+      if (!paused && deps.isKeyDown(key)) watchRelease(key, activate)
       else activate()
     },
     destroy: release,

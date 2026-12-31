@@ -89,6 +89,6 @@ export function withUsage(
         { ...call('stt'), seconds: audioSeconds(audio), signal: options.signal },
         () => provider.transcribe(audio, mime, options),
       ),
-    test: () => trackUsage(record, call('test'), () => provider.test()),
+    test: (signal) => trackUsage(record, { ...call('test'), signal }, () => provider.test(signal)),
   }
 }

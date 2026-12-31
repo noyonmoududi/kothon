@@ -52,6 +52,8 @@ export function openDatabase(file: string): Database.Database {
   const db = new Database(file)
   try {
     db.pragma('journal_mode = WAL')
+    // Overwrites what is deleted, so it cannot be read from the file any more.
+    db.pragma('secure_delete = ON')
     runMigrations(db)
   } catch (error) {
     db.close()

@@ -69,11 +69,14 @@ export function createOpenAIProvider({ getApiKey, getModel }: OpenAIOptions): ST
       return { text, ...(detected && { lang: detected }) }
     },
 
-    async test() {
+    async test(signal) {
       // Reads the model's description: it checks the key and the model name and costs nothing.
-      await requestJson('OpenAI', `${OPENAI_API_URL}/models/${encodeURIComponent(getModel())}`, {
-        headers: await authorization(),
-      })
+      await requestJson(
+        'OpenAI',
+        `${OPENAI_API_URL}/models/${encodeURIComponent(getModel())}`,
+        { headers: await authorization() },
+        signal,
+      )
     },
   }
 }

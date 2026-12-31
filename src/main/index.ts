@@ -270,6 +270,9 @@ lifecycle.start(process.argv, () => {
     if (!process.env['ELECTRON_RENDERER_URL']) Menu.setApplicationMenu(null)
     createTray()
     lifecycle.onBeforeQuit(hotkey.destroy)
+    // The page normally ends the recording of keys itself. A closed or crashed one cannot.
+    app.on('browser-window-blur', () => hotkey.setCapturing(false))
+    app.on('render-process-gone', () => hotkey.setCapturing(false))
     allowOnlyMicrophone(
       session.defaultSession,
       // The main window needs it for the microphone test on the Audio settings page.
@@ -306,6 +309,7 @@ lifecycle.start(process.argv, () => {
       getSettings: settings.get,
       updateSettings,
       setHotkey,
+      captureHotkey: hotkey.setCapturing,
       clearAllData,
       secrets,
       providers: createProviderCatalog({

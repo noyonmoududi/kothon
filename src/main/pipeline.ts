@@ -39,6 +39,9 @@ export interface PipelineOutcome {
 
 type Failed = Extract<TranscribeResult, { ok: false }>
 
+/** Abort reason when all data was cleared: unlike after a cancel, nothing may be saved. */
+export const DATA_CLEARED = 'data_cleared'
+
 const PREVIEW_LENGTH = 200
 
 /** How long each provider gets for this recording. */
@@ -97,6 +100,7 @@ export function createPipeline({ chain, getSettings, inserter, save, log }: Pipe
         })
         // Cancelled before anything reached the screen or the clipboard.
         if (!inserted.ok && inserted.error === 'cancelled') return cancelled
+        if (signal.reason === DATA_CLEARED) return cancelled
         // Read now, so turning history off also covers the dictation in progress.
         let saved = false
         if (getSettings().historyEnabled) {
@@ -134,8 +138,8 @@ export function createPipeline({ chain, getSettings, inserter, save, log }: Pipe
           state: 'done',
           message: warning ?? text.slice(0, PREVIEW_LENGTH),
           ...(warning && { notice: true }),
-          // The text was meant for the cursor and did not get there.
-          ...(!(inserted.method === 'pasted') && inserted.reason && { urgent: true }),
+          // The text did not get to the cursor, or something about the recording needs saying.
+          ...((note || (inserted.method !== 'pasted' && inserted.reason)) && { urgent: true }),
           ...labels,
         })
       } catch (error) {

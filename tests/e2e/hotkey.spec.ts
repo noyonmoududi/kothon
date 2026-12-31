@@ -115,6 +115,18 @@ test('a hotkey recorded in Settings works at once, and a taken one is refused', 
     await page.getByRole('tab', { name: 'Dictation' }).click()
     const recorder = page.getByRole('button', { name: /^Dictation hotkey/ })
 
+    // BUG-036: the current hotkey is recorded like any other and starts no dictation.
+    await recorder.click()
+    await expect
+      .poll(() =>
+        kothon.app.evaluate(({ globalShortcut }) => globalShortcut.isRegistered('Control+F9')),
+      )
+      .toBe(false)
+    await page.keyboard.press('Control+F9')
+    await expect(recorder).toHaveText('Ctrl+F9')
+    await waitForHotkey(kothon.app)
+    expect(await state()).toBe('idle')
+
     await recorder.click()
     await page.keyboard.press('Control+Shift+F7')
     await expect(page.getByRole('alert')).toContainText('Ctrl+Shift+F7 is already in use')
@@ -123,6 +135,13 @@ test('a hotkey recorded in Settings works at once, and a taken one is refused', 
     await recorder.click()
     await page.keyboard.press('Control+Shift+F8')
     await expect(recorder).toHaveText('Ctrl+Shift+F8')
+    await expect
+      .poll(() =>
+        kothon.app.evaluate(({ globalShortcut }) =>
+          globalShortcut.isRegistered('Control+Shift+F8'),
+        ),
+      )
+      .toBe(true)
     await page.screenshot({ path: 'test-results/settings-dictation.png' })
 
     await tap()

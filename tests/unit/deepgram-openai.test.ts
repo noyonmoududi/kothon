@@ -85,7 +85,7 @@ describe('Deepgram speech provider', () => {
 
   it('tests the key with a project lookup', async () => {
     const calls = mockHttp(() => json({ projects: [] }))
-    await deepgram().test()
+    await deepgram().test(new AbortController().signal)
     expect(calls[0]?.method).toBe('GET')
     expect(calls[0]?.url).toBe('https://api.deepgram.com/v1/projects')
   })
@@ -116,7 +116,7 @@ describe('OpenAI speech provider', () => {
 
   it('tests the key with a model lookup', async () => {
     const calls = mockHttp(() => json({ id: 'openai-test-model' }))
-    await openai().test()
+    await openai().test(new AbortController().signal)
     expect(calls[0]?.url).toBe('https://api.openai.com/v1/models/openai-test-model')
   })
 })
@@ -172,7 +172,9 @@ describe.each([
 
   it('reports a missing key without a request', async () => {
     const calls = mockHttp(emptyAnswer)
-    await expect(create('').test()).rejects.toMatchObject({ kind: 'auth' })
+    await expect(create('').test(new AbortController().signal)).rejects.toMatchObject({
+      kind: 'auth',
+    })
     await expect(transcribe(create(''))).rejects.toMatchObject({ kind: 'auth' })
     expect(calls).toHaveLength(0)
   })

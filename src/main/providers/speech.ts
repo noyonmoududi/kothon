@@ -1,5 +1,6 @@
 import type { BuiltinKind } from '@shared/providers'
 import type { Settings, SettingsPatch } from '@shared/schemas'
+import { isKeyText } from '@shared/secrets'
 import type { App } from 'electron'
 import type { ProviderRow } from '../db/repos/providers'
 import { createCustomProvider } from './custom'
@@ -8,7 +9,7 @@ import { readDevKey } from './dev-key'
 import { createGeminiProvider } from './gemini'
 import { createOpenAIProvider } from './openai'
 import { createRegistry, type ChainEntry } from './registry'
-import type { STTProvider } from './types'
+import { ProviderError, type STTProvider } from './types'
 
 const BUILTINS = {
   gemini: { create: createGeminiProvider, envName: 'GEMINI_API_KEY', model: 'geminiSttModel' },
@@ -59,7 +60,12 @@ export function createSpeechProviders({
     const getModel = () => modelOf(row)
     if (mock) return wrap(mock(row.id), getModel)
     // Decrypted only when a call is made.
-    const getApiKey = async () => (await secrets.getKey(row.id)) ?? devKey(row)
+    const getApiKey = async () => {
+      const key = (await secrets.getKey(row.id)) ?? devKey(row)
+      // Stored before such keys were refused. The request could not even be built.
+      if (key && !isKeyText(key)) throw new ProviderError('auth', 'The key has invalid characters')
+      return key
+    }
     const provider =
       row.kind === 'custom'
         ? createCustomProvider({ id: row.id, endpoint: row.endpoint ?? '', getApiKey, getModel })

@@ -48,7 +48,7 @@ export const TEXT = {
     name: 'Enter a name.',
     endpoint: 'Enter an https:// address. http:// works only for this computer.',
     model: 'Enter a model name.',
-    key: 'Enter the full key, at least 8 characters.',
+    key: 'Enter the full key, at least 8 characters, without spaces or curly quotes.',
     save: 'It could not be saved. Try again.',
   },
   passed: 'The connection works.',

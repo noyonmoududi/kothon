@@ -83,7 +83,7 @@ describe('usage of a dictation', () => {
   it('records a connection test', async () => {
     const { db, providers } = setup([{ text: 'x' }])
 
-    await providers[0]!.test()
+    await providers[0]!.test(new AbortController().signal)
 
     expect(rows(db)).toEqual([expect.objectContaining({ kind: 'test', ok: 1, seconds: null })])
   })
