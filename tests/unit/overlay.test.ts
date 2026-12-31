@@ -25,7 +25,9 @@ function setup() {
       once: vi.fn((_event: string, listener: () => void) => (finishLoading = listener)),
     },
   }
+  let enabled = true
   const overlay = createOverlay({
+    isEnabled: () => enabled,
     createWindow: () => window as unknown as BrowserWindow,
     screen: {
       getCursorScreenPoint: () => cursor,
@@ -39,6 +41,7 @@ function setup() {
     window,
     overlay,
     load: () => finishLoading(),
+    turnOff: () => (enabled = false),
     moveCursor: (x: number) => (cursor = { x, y: 10 }),
   }
 }
@@ -104,5 +107,30 @@ describe('overlay', () => {
     vi.advanceTimersByTime(OVERLAY_DONE_MS)
     expect(window.hide).toHaveBeenCalledOnce()
     expect(window.webContents.send).toHaveBeenLastCalledWith('overlay:state', null)
+  })
+})
+
+describe('overlay turned off', () => {
+  it('stays hidden while all is well, and records all the same', () => {
+    const { window, overlay, turnOff } = setup()
+    turnOff()
+
+    overlay.show({ state: 'listening' })
+    overlay.show({ state: 'done', message: 'Hello.' })
+    overlay.record({ type: 'start', id: 1 })
+
+    expect(window.showInactive).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [{ state: 'error', message: 'No microphone found.' }],
+    [{ state: 'done', message: 'Press Ctrl+V.', notice: true, urgent: true }],
+  ] as const)('still shows what went wrong: %o', (view) => {
+    const { window, overlay, turnOff } = setup()
+    turnOff()
+
+    overlay.show(view)
+
+    expect(window.showInactive).toHaveBeenCalledOnce()
   })
 })

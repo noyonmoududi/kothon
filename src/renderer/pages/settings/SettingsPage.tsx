@@ -10,6 +10,7 @@ import { DictationSettings } from './DictationSettings'
 import { GeneralSettings } from './GeneralSettings'
 import { LanguageSettings } from './LanguageSettings'
 import { ModelsSettings } from './ModelsSettings'
+import { PrivacySettings } from './PrivacySettings'
 import { ProvidersSettings } from './ProvidersSettings'
 
 const TEXT = {
@@ -30,7 +31,7 @@ const SECTIONS = [
   'Usage',
 ] as const
 
-export function SettingsPage({ settings, failed, save, saveHotkey }: SettingsState) {
+export function SettingsPage({ settings, failed, reload, save, saveHotkey }: SettingsState) {
   if (failed) {
     return (
       <p role="alert" className="text-destructive">
@@ -49,6 +50,7 @@ export function SettingsPage({ settings, failed, save, saveHotkey }: SettingsSta
     if (section === 'General') return <GeneralSettings {...props} />
     if (section === 'Providers and keys') return <ProvidersSettings />
     if (section === 'Audio') return <AudioSettings {...props} />
+    if (section === 'Privacy') return <PrivacySettings {...props} onCleared={() => void reload()} />
     if (section === 'Models') return <ModelsSettings {...props} />
     if (section === 'Language') return <LanguageSettings {...props} />
     if (section === 'Dictation') return <DictationSettings {...props} saveHotkey={saveHotkey} />

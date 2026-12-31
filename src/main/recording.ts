@@ -164,6 +164,12 @@ export function createRecording(deps: RecordingDeps) {
       else dictation.cancel()
     },
 
+    /** Gives up whatever is running and drops the audio still held, before data is cleared. */
+    forget(): void {
+      this.cancel()
+      lastRecording = undefined
+    },
+
     /** The overlay could not record. */
     failed(recordingId: number, reason: RecordingFailure): void {
       if (recordingId !== id || dictation.state() === 'idle') return

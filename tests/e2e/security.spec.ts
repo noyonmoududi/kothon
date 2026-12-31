@@ -27,6 +27,7 @@ test('the renderer is locked down and talks to main only through the preload API
       'deleteDictation',
       'clearHistory',
       'onHistoryChanged',
+      'clearAllData',
       'ping',
       'getSettings',
       'updateSettings',

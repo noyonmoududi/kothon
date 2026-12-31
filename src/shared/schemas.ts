@@ -6,6 +6,7 @@ import {
   DEFAULT_GEMINI_STT_MODEL,
   DEFAULT_GEMINI_TEXT_MODEL,
   DEFAULT_OPENAI_STT_MODEL,
+  RETENTION_DAYS,
 } from './constants'
 import { microphoneSchema } from './audio-input'
 import { parseAccelerator } from './hotkey'
@@ -24,6 +25,13 @@ export type WindowBounds = z.infer<typeof windowBoundsSchema>
 /** Paste at the cursor, only copy, or paste and leave the text on the clipboard. */
 export const outputModeSchema = z.enum(['paste', 'clipboard', 'both'])
 export type OutputMode = z.infer<typeof outputModeSchema>
+
+/** What Kothon may read to understand a request. */
+export const contextSourcesSchema = z.strictObject({
+  selection: z.boolean(),
+  clipboard: z.boolean(),
+  project: z.boolean(),
+})
 
 /** Every stored setting. Defaults live apart so a partial update never fills them in. */
 export const settingsSchema = z.strictObject({
@@ -44,6 +52,12 @@ export const settingsSchema = z.strictObject({
   /** `null` follows the system default. */
   microphone: microphoneSchema.nullable(),
   echoCancellation: z.boolean(),
+  /** Off hides the overlay, except for what went wrong. */
+  showOverlay: z.boolean(),
+  notifications: z.boolean(),
+  historyEnabled: z.boolean(),
+  historyRetentionDays: z.literal(RETENTION_DAYS),
+  contextSources: contextSourcesSchema,
 })
 
 /** `taken`: another app holds the key, so the settings are unchanged. */
@@ -77,4 +91,9 @@ export const DEFAULT_SETTINGS: Settings = {
   outputMode: 'paste',
   microphone: null,
   echoCancellation: true,
+  showOverlay: true,
+  notifications: true,
+  historyEnabled: true,
+  historyRetentionDays: 0,
+  contextSources: { selection: false, clipboard: false, project: false },
 }

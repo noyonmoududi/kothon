@@ -21,7 +21,7 @@ import electronLog from 'electron-log/main'
 import trayOnDark from '../../resources/icons/tray-on-dark.ico?asset'
 import trayOnLight from '../../resources/icons/tray-on-light.ico?asset'
 import { applyAutostart } from './autostart'
-import { openDatabase } from './db/client'
+import { openDatabase, resetDatabase } from './db/client'
 import { createSecrets, type Secrets } from './secrets'
 import { createDictationsRepo, type DictationsRepo } from './db/repos/dictations'
 import { createProvidersRepo, type ProvidersRepo } from './db/repos/providers'
@@ -47,6 +47,7 @@ import { createSpeechProviders, type SpeechProviders } from './providers/speech'
 import { withUsage } from './providers/usage'
 import type { STTProvider } from './providers/types'
 import { createRecording } from './recording'
+import { createRetention } from './retention'
 import { createTrayController } from './tray'
 import { foregroundWindowHandle, isKeyDown, windowProcessId } from './user32'
 
@@ -55,6 +56,7 @@ const log = configureLogger(electronLog, {
   debug: process.argv.includes(DEBUG_LOG_ARG),
 })
 
+let database: ReturnType<typeof openDatabase>
 let settings: SettingsRepo
 let dictations: DictationsRepo
 let usage: UsageRepo
@@ -76,6 +78,7 @@ const lifecycle: Lifecycle = createLifecycle(
 
 const overlay = createOverlay({
   createWindow: createOverlayWindow,
+  isEnabled: () => settings.get().showOverlay,
   // `screen` can only be used once the app is ready, so it is read at call time.
   screen: {
     getCursorScreenPoint: () => screen.getCursorScreenPoint(),
@@ -160,6 +163,21 @@ const hotkey = createHotkeyService({
   },
 })
 
+const retention = createRetention({
+  days: () => settings.get().historyRetentionDays,
+  removeBefore: (isoTime) => dictations.removeBefore(isoTime),
+  onRemoved: historyChanged,
+  log,
+})
+
+/** Back to a first start: history, usage, keys and settings are all deleted. */
+function clearAllData(): void {
+  recording.forget()
+  resetDatabase(database)
+  applySettings(settings.get())
+  historyChanged()
+}
+
 /** Makes the running app match the stored settings. */
 function applySettings({ theme, autostart, hotkey: accelerator, recordingMode }: Settings): void {
   // Drives prefers-color-scheme in every window, so renderers need no theme state.
@@ -171,6 +189,7 @@ function applySettings({ theme, autostart, hotkey: accelerator, recordingMode }:
 function updateSettings(patch: SettingsPatch): Settings {
   const next = settings.update(patch)
   applySettings(next)
+  if (patch.historyRetentionDays !== undefined) retention.run()
   return next
 }
 
@@ -182,6 +201,7 @@ function setHotkey(accelerator: string): SetHotkeyResult {
 
 function openData(): void {
   const db = openDatabase(join(app.getPath('userData'), 'kothon.db'))
+  database = db
   // Closed on will-quit, not before-quit: windows still save state while they close.
   app.once('will-quit', () => db.close())
   settings = createSettingsRepo(db, log)
@@ -258,6 +278,8 @@ lifecycle.start(process.argv, () => {
         (contents === overlay.webContents() || contents === lifecycle.mainWindow()?.webContents),
     )
     overlay.prepare()
+    retention.start()
+    lifecycle.onBeforeQuit(retention.destroy)
     lifecycle.onBeforeQuit(recording.destroy)
     lifecycle.onBeforeQuit(overlay.destroy)
     if (import.meta.env.MODE === 'e2e') {
@@ -284,6 +306,7 @@ lifecycle.start(process.argv, () => {
       getSettings: settings.get,
       updateSettings,
       setHotkey,
+      clearAllData,
       secrets,
       providers: createProviderCatalog({
         repo: providers,

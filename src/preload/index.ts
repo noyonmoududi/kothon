@@ -25,6 +25,7 @@ const api: KothonApi = {
   deleteDictation: (id) => ipcRenderer.invoke(channels.historyDelete.name, { id }),
   clearHistory: () => ipcRenderer.invoke(channels.historyClear.name, {}),
   onHistoryChanged: (listener) => subscribe(events.historyChanged, listener),
+  clearAllData: (confirmation) => ipcRenderer.invoke(channels.dataClear.name, { confirmation }),
   ping: (request) => ipcRenderer.invoke(channels.appPing.name, request),
   getSettings: () => ipcRenderer.invoke(channels.settingsGet.name, {}),
   updateSettings: (patch) => ipcRenderer.invoke(channels.settingsUpdate.name, patch),

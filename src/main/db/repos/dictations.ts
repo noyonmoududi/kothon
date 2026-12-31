@@ -33,6 +33,7 @@ export function createDictationsRepo(db: Database.Database) {
   )
   const remove = db.prepare<[number]>('DELETE FROM dictations WHERE id = ?')
   const clear = db.prepare('DELETE FROM dictations')
+  const removeOlder = db.prepare<[string]>('DELETE FROM dictations WHERE created_at < ?')
 
   return {
     add(record: NewDictation): void {
@@ -58,6 +59,8 @@ export function createDictationsRepo(db: Database.Database) {
 
     remove: (id: number): void => void remove.run(id),
     clear: (): void => void clear.run(),
+    /** Takes an ISO time, the format of `created_at`. */
+    removeBefore: (isoTime: string): number => removeOlder.run(isoTime).changes,
   }
 }
 

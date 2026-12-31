@@ -16,7 +16,7 @@ import { lightPunctuation } from './punctuation'
 
 export interface PipelineDeps {
   chain: () => ChainEntry[]
-  getSettings: () => Pick<Settings, 'language' | 'outputMode'>
+  getSettings: () => Pick<Settings, 'language' | 'outputMode' | 'historyEnabled'>
   inserter: Pick<Inserter, 'insert'>
   save: (record: NewDictation) => void
   log: { warn: (message: string, error?: unknown) => void }
@@ -97,19 +97,22 @@ export function createPipeline({ chain, getSettings, inserter, save, log }: Pipe
         })
         // Cancelled before anything reached the screen or the clipboard.
         if (!inserted.ok && inserted.error === 'cancelled') return cancelled
-        let saved = true
-        try {
-          save({
-            text,
-            rawText: result.text,
-            lang: spoken.lang,
-            mode: 'dictation',
-            providerId: result.providerId,
-            source: 'hotkey',
-          })
-        } catch (error) {
-          saved = false
-          log.warn('The dictation could not be saved to history', error)
+        // Read now, so turning history off also covers the dictation in progress.
+        let saved = false
+        if (getSettings().historyEnabled) {
+          try {
+            save({
+              text,
+              rawText: result.text,
+              lang: spoken.lang,
+              mode: 'dictation',
+              providerId: result.providerId,
+              source: 'hotkey',
+            })
+            saved = true
+          } catch (error) {
+            log.warn('The dictation could not be saved to history', error)
+          }
         }
         if (signal.aborted) return cancelled
         if (!inserted.ok) {
@@ -131,6 +134,8 @@ export function createPipeline({ chain, getSettings, inserter, save, log }: Pipe
           state: 'done',
           message: warning ?? text.slice(0, PREVIEW_LENGTH),
           ...(warning && { notice: true }),
+          // The text was meant for the cursor and did not get there.
+          ...(!(inserted.method === 'pasted') && inserted.reason && { urgent: true }),
           ...labels,
         })
       } catch (error) {

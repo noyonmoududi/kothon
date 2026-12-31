@@ -6,10 +6,10 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 
 ## Summary
 <!-- summary:start -->
-- Features: **29 / 94** done `███░░░░░░░`
+- Features: **30 / 94** done `███░░░░░░░`
 - Phases: **4 / 13** done (all features done and gate passed)
 - In progress: none
-- Next: `P04-F06` General and privacy settings
+- Next: nothing is unblocked, check dependencies
 - Open bugs: **9** (S1/S2: **0**), see `docs/BUGS.md`
 <!-- summary:end -->
 
@@ -27,7 +27,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 | 01 | [App shell](docs/phases/phase-01-app-shell/README.md) | M1 | 6/6 | passed | done |
 | 02 | [Hotkey, overlay and audio capture](docs/phases/phase-02-hotkey-overlay-audio/README.md) | M1 | 5/5 | passed | done |
 | 03 | [Dictation core](docs/phases/phase-03-dictation-core/README.md) | M1 | 8/8 | passed | done |
-| 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 5/6 | pending | in progress |
+| 04 | [Settings, keys and providers](docs/phases/phase-04-settings-keys-providers/README.md) | M1 | 6/6 | pending | gate pending |
 | 05 | [Smart writing](docs/phases/phase-05-smart-writing/README.md) | M1 | 0/9 | pending | not started |
 | 06 | [Launcher and confirmation system](docs/phases/phase-06-launcher-confirmation/README.md) | M1 | 0/7 | pending | not started |
 | 07 | [Voice conversation](docs/phases/phase-07-voice-conversation/README.md) | M2 | 0/7 | pending | not started |
@@ -83,7 +83,7 @@ Work one feature at a time with `/task` (see `CLAUDE.md`).
 - [x] `P04-F03` [Model selection](docs/phases/phase-04-settings-keys-providers/F03-model-selection.md) · 1/1
 - [x] `P04-F04` [Audio settings (microphone)](docs/phases/phase-04-settings-keys-providers/F04-audio-settings.md) · 2/2
 - [x] `P04-F05` [Hotkey, language and output settings](docs/phases/phase-04-settings-keys-providers/F05-dictation-language-settings.md) · 3/3
-- [ ] `P04-F06` [General and privacy settings](docs/phases/phase-04-settings-keys-providers/F06-general-privacy-settings.md) · 0/3
+- [x] `P04-F06` [General and privacy settings](docs/phases/phase-04-settings-keys-providers/F06-general-privacy-settings.md) · 3/3
 
 **Phase 05: Smart writing**
 
@@ -210,6 +210,9 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-31 · Default models: text AI `gemini-3.5-flash-lite`, Live `gemini-live-1`, embeddings `gemini-embedding-2` · chosen by the user · P04-F03
 - 2026-12-31 · The criterion that a changed text AI model is used by the next request moved from P04-F03 to P05-F01, approved by the user · there is no AI client yet · P04-F03
 - 2026-12-31 · The main window may use the microphone, not only the overlay · the level meter and test recording run there · P04-F04
+- 2026-12-31 · With "Show overlay" off, failures (including a paste that only reached the clipboard) still show · nothing is lost silently · P04-F06
+- 2026-12-31 · The notifications switch is saved now and used by later features (P09-F05) · user choice · P04-F06
+- 2026-12-31 · Context source switches (selected text, clipboard, project) exist now, all off; P07-F07 and P08-F08 must honor them · user choice · P04-F06
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.

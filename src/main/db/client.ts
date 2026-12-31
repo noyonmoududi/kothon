@@ -23,6 +23,31 @@ export function runMigrations(db: Database.Database, pending: string[] = migrati
   })
 }
 
+/**
+ * Deletes every table and builds the database again, as on a first start. Then the file is
+ * rewritten, so nothing deleted can still be read from it.
+ */
+export function resetDatabase(db: Database.Database): void {
+  const tables = db
+    .prepare<[], string>(
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'`,
+    )
+    .pluck()
+  // Tables can then be dropped in any order. It cannot change inside a transaction.
+  db.pragma('foreign_keys = OFF')
+  try {
+    db.transaction(() => {
+      for (const table of tables.all()) db.exec(`DROP TABLE "${table}"`)
+      db.pragma('user_version = 0')
+      runMigrations(db)
+    })()
+  } finally {
+    db.pragma('foreign_keys = ON')
+  }
+  db.exec('VACUUM')
+  db.pragma('wal_checkpoint(TRUNCATE)')
+}
+
 export function openDatabase(file: string): Database.Database {
   const db = new Database(file)
   try {

@@ -18,6 +18,7 @@ interface Services {
   overlayAction: (action: OverlayAction) => void
   secrets: Pick<Secrets, 'status' | 'setKey' | 'deleteKey'>
   providers: ProviderCatalog
+  clearAllData: () => void
   history: {
     list: (request: HistoryRequest) => HistoryPage
     copy: (id: number) => Promise<void>
@@ -69,6 +70,14 @@ export function registerIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>, services: 
     services.history.remove(id)
     return {}
   })
+  handle(
+    channels.dataClear,
+    () => {
+      services.clearAllData()
+      return {}
+    },
+    (sender) => sender !== services.overlayContents(),
+  )
   handle(channels.historyClear, () => {
     services.history.clear()
     return {}

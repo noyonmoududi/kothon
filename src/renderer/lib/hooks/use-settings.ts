@@ -15,6 +15,13 @@ export function useSettings() {
     })
   }, [])
 
+  /** For when something else changed the stored settings. */
+  async function reload(): Promise<void> {
+    const result = await window.kothon.getSettings()
+    if (result.ok) setSettings(result.data)
+    else setFailed(true)
+  }
+
   /** Resolves to the settings now in force, or undefined if saving failed. */
   async function save(patch: SettingsPatch): Promise<Settings | undefined> {
     const result = await window.kothon.updateSettings(patch)
@@ -30,7 +37,7 @@ export function useSettings() {
     return result.data.taken ? 'taken' : 'saved'
   }
 
-  return { settings, failed, save, saveHotkey }
+  return { settings, failed, reload, save, saveHotkey }
 }
 
 export type SettingsState = ReturnType<typeof useSettings>

@@ -7,6 +7,8 @@ const TEXT = {
   theme: 'Theme',
   closeToTray: 'Keep running in the tray when the window is closed',
   autostart: 'Start with Windows',
+  showOverlay: 'Show the overlay while dictating. Problems are always shown.',
+  notifications: 'Notifications (nothing sends them yet)',
   themes: { system: 'System', light: 'Light', dark: 'Dark' },
 }
 
@@ -18,7 +20,14 @@ export interface SettingsSectionProps {
 export function GeneralSettings({ settings, onChange }: SettingsSectionProps) {
   return (
     <div className="max-w-md divide-y">
-      {(['closeToTray', 'autostart'] as const).map((name) => (
+      <SelectRow
+        id="theme"
+        label={TEXT.theme}
+        value={settings.theme}
+        options={TEXT.themes}
+        onChange={(theme) => onChange({ theme })}
+      />
+      {(['autostart', 'closeToTray', 'showOverlay', 'notifications'] as const).map((name) => (
         <div key={name} className="flex items-center justify-between gap-4 py-3">
           <Label htmlFor={name}>{TEXT[name]}</Label>
           <Switch
@@ -28,13 +37,6 @@ export function GeneralSettings({ settings, onChange }: SettingsSectionProps) {
           />
         </div>
       ))}
-      <SelectRow
-        id="theme"
-        label={TEXT.theme}
-        value={settings.theme}
-        options={TEXT.themes}
-        onChange={(theme) => onChange({ theme })}
-      />
     </div>
   )
 }

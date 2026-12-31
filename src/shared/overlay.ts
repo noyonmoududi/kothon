@@ -7,6 +7,8 @@ export const overlayViewSchema = z
     message: z.string().max(200).optional(),
     /** The message needs reading, so it stays longer. */
     notice: z.boolean().optional(),
+    /** Something went wrong, so it shows even when the overlay is turned off. */
+    urgent: z.boolean().optional(),
     /** Offers the Retry button. */
     retry: z.boolean().optional(),
     language: z.string().max(40).optional(),

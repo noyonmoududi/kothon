@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CLEAR_DATA_CONFIRMATION } from './constants'
 import {
   dictationIdSchema,
   historyPageSchema,
@@ -130,6 +131,11 @@ export const channels = {
   historyCopy: defineChannel('history:copy', dictationIdSchema, z.strictObject({})),
   historyDelete: defineChannel('history:delete', dictationIdSchema, z.strictObject({})),
   historyClear: defineChannel('history:clear', z.strictObject({}), z.strictObject({})),
+  dataClear: defineChannel(
+    'data:clear',
+    z.strictObject({ confirmation: z.literal(CLEAR_DATA_CONFIRMATION) }),
+    z.strictObject({}),
+  ),
   // Accepted from the overlay only.
   recordingComplete: defineChannel(
     'recording:complete',
@@ -164,6 +170,9 @@ export interface KothonApi {
   deleteDictation(id: number): Promise<IpcResult<Record<string, never>>>
   clearHistory(): Promise<IpcResult<Record<string, never>>>
   onHistoryChanged(listener: () => void): () => void
+  clearAllData(
+    confirmation: typeof CLEAR_DATA_CONFIRMATION,
+  ): Promise<IpcResult<Record<string, never>>>
   getSettings(): Promise<IpcResult<Settings>>
   updateSettings(patch: SettingsPatch): Promise<IpcResult<Settings>>
   setHotkey(accelerator: string): Promise<IpcResult<SetHotkeyResult>>

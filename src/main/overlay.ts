@@ -23,10 +23,12 @@ export function overlayBounds(area: Rectangle): Rectangle {
 export interface OverlayDeps {
   createWindow: () => BrowserWindow
   screen: Pick<Screen, 'getCursorScreenPoint' | 'getDisplayNearestPoint'>
+  /** The "show overlay" setting. */
+  isEnabled: () => boolean
 }
 
 /** Owns the overlay window. It is created hidden at startup so that showing it is instant. */
-export function createOverlay({ createWindow, screen }: OverlayDeps) {
+export function createOverlay({ createWindow, screen, isEnabled }: OverlayDeps) {
   let window: BrowserWindow | undefined
   let hideTimer: ReturnType<typeof setTimeout> | undefined
   /** Messages for a page that is still loading, which would otherwise be lost. */
@@ -68,6 +70,7 @@ export function createOverlay({ createWindow, screen }: OverlayDeps) {
 
     show(view: NonNullable<OverlayView>): void {
       clearTimeout(hideTimer)
+      if (!isEnabled() && view.state !== 'error' && !view.urgent) return hide()
       const target = ensureWindow()
       if (!target.isVisible()) {
         const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())

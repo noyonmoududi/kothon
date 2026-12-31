@@ -19,7 +19,7 @@ Milestone: M1 · Depends on: 03
 - [x] [P04-F03 Model selection](F03-model-selection.md) · 1/1
 - [x] [P04-F04 Audio settings (microphone)](F04-audio-settings.md) · 2/2
 - [x] [P04-F05 Hotkey, language and output settings](F05-dictation-language-settings.md) · 3/3
-- [ ] [P04-F06 General and privacy settings](F06-general-privacy-settings.md) · 0/3
+- [x] [P04-F06 General and privacy settings](F06-general-privacy-settings.md) · 3/3
 <!-- features:end -->
 
 ## Phase is done when

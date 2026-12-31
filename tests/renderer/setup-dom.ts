@@ -27,6 +27,7 @@ export function stubBrowser() {
     copyDictation: vi.fn(),
     deleteDictation: vi.fn(),
     clearHistory: vi.fn(),
+    clearAllData: vi.fn(),
     onHistoryChanged: vi.fn(() => () => {}),
     getSettings: vi.fn(async () => ({ ok: true as const, data: DEFAULT_SETTINGS })),
     updateSettings: vi.fn(),

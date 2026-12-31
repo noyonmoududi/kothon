@@ -14,6 +14,7 @@ function setup(copy: () => Promise<void> = async () => {}) {
       getSettings: repo.get,
       updateSettings: repo.update,
       setHotkey: vi.fn(),
+      clearAllData: vi.fn(),
       secrets: { status: vi.fn(), setKey: vi.fn(), deleteKey: vi.fn() },
       providers: {} as never,
       overlayContents: () => undefined,

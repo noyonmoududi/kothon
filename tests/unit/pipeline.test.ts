@@ -276,3 +276,25 @@ describe('light punctuation', () => {
     expect(lightPunctuation(input)).toBe(output)
   })
 })
+
+describe('history turned off', () => {
+  it('inserts the text and saves no row', async () => {
+    const { dictate, settings, inserted, saved } = setup()
+    settings.historyEnabled = false
+
+    await dictate()
+
+    expect(inserted).toHaveLength(1)
+    expect(saved).toEqual([])
+  })
+
+  it('does not point to the history when the text could not be delivered', async () => {
+    const { dictate, settings, insert, view } = setup()
+    settings.historyEnabled = false
+    insert.mockResolvedValueOnce({ ok: false, error: 'clipboard' })
+
+    await dictate()
+
+    expect(view()).toMatchObject({ message: expect.not.stringContaining('history'), retry: true })
+  })
+})

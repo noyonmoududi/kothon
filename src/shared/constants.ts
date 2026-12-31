@@ -74,6 +74,12 @@ export const RECORDING_MESSAGES = {
   defaultMicrophone: 'Your microphone is not connected, so the default one was used.',
 }
 
+/** How long history can be kept, in days. 0 keeps it until the user deletes it. */
+export const RETENTION_DAYS = [0, 7, 30, 90, 365] as const
+export const RETENTION_CHECK_MS = 60 * 60 * 1000
+/** Typed by the user to delete all data. */
+export const CLEAR_DATA_CONFIRMATION = 'DELETE'
+
 /** The longest test recording on the Audio settings page. */
 export const MIC_TEST_MS = 5000
 
