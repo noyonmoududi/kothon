@@ -19,7 +19,7 @@ import type { Inserter } from '../../src/main/insert/insert'
 import { createOverlay, type OverlayDeps } from '../../src/main/overlay'
 import { createPipeline } from '../../src/main/pipeline'
 import { createProviderCatalog } from '../../src/main/providers/catalog'
-import { createMockProvider } from '../../src/main/providers/mock'
+import { createMockProvider, type MockBehavior } from '../../src/main/providers/mock'
 import { createRegistry } from '../../src/main/providers/registry'
 import { createSpeechProviders } from '../../src/main/providers/speech'
 import { createRecording } from '../../src/main/recording'
@@ -65,7 +65,8 @@ function app({ showOverlay = true } = {}) {
     },
     isEnabled: () => settings.showOverlay,
   })
-  const provider = createMockProvider({ behavior: { text: 'hello' } })
+  let answer: MockBehavior = { text: 'hello' }
+  const provider = createMockProvider({ behavior: () => answer })
   const saved: NewDictation[] = []
   const insert = vi.fn<Inserter['insert']>(async () => ({ ok: true, method: 'pasted' }))
   const recording = createRecording({
@@ -89,6 +90,7 @@ function app({ showOverlay = true } = {}) {
     saved,
     insert,
     recording,
+    answer: (next: MockBehavior) => void (answer = next),
     visible: () => visible,
     lastView: () => sent.filter(Boolean).at(-1) as NonNullable<OverlayView> | undefined,
     async finish(usedDefault = false) {
@@ -170,6 +172,55 @@ describe('P04-F06 overlay off', () => {
       state: 'error',
       message: `${DICTATION_MESSAGES.clipboard} ${RECORDING_MESSAGES.limit}`,
     })
+  })
+
+  it('BUG-042 gives the notes with a successful retry, even with the overlay off', async () => {
+    const kothon = app({ showOverlay: false })
+    kothon.answer({ status: 500 })
+    kothon.recording.dictation.press()
+    await vi.advanceTimersByTimeAsync(MAX_RECORDING_MS)
+    await kothon.finish(true)
+    expect(kothon.lastView()).toMatchObject({ state: 'error', retry: true })
+
+    kothon.answer({ text: 'hello' })
+    kothon.recording.retry()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(kothon.visible()).toBe(true)
+    expect(kothon.lastView()).toMatchObject({
+      state: 'done',
+      message: `${RECORDING_MESSAGES.limit} ${RECORDING_MESSAGES.defaultMicrophone}`,
+    })
+  })
+
+  it('BUG-042 keeps the note when a short tap covers the failure', async () => {
+    const kothon = app()
+    kothon.answer({ status: 500 })
+    kothon.recording.dictation.press()
+    await vi.advanceTimersByTimeAsync(MAX_RECORDING_MS)
+    await kothon.finish()
+
+    kothon.recording.dictation.press()
+    kothon.recording.dictation.press()
+    await kothon.finish()
+    kothon.answer({ text: 'hello' })
+    kothon.recording.retry()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(kothon.lastView()?.message).toBe(RECORDING_MESSAGES.limit)
+  })
+
+  it('BUG-042 does not carry the note into the next dictation', async () => {
+    const kothon = app()
+    kothon.answer({ status: 500 })
+    kothon.recording.dictation.press()
+    await vi.advanceTimersByTimeAsync(MAX_RECORDING_MS)
+    await kothon.finish()
+
+    kothon.answer({ text: 'hello' })
+    await kothon.dictate()
+
+    expect(kothon.lastView()).toMatchObject({ state: 'done', message: 'Hello' })
   })
 
   it('BUG-035 says that the default microphone was used', async () => {

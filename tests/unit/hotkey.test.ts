@@ -177,6 +177,47 @@ describe('hotkey service', () => {
     expect(dictation.state()).not.toBe('listening')
   })
 
+  it.each([
+    ['ends', 'a long press', 1000, 'processing'],
+    ['keeps', 'a short tap', 100, 'listening'],
+  ])('BUG-043 %s a recording in both mode after %s', (_verb, _press, heldMs, state) => {
+    const dictation = createDictation({
+      start: vi.fn(),
+      stop: vi.fn(),
+      cancel: vi.fn(),
+      busy: vi.fn(),
+    })
+    const hook = { start: vi.fn(), stop: vi.fn() }
+    const { service } = build({
+      hook,
+      isKeyDown: () => true,
+      onKeyDown: dictation.keyDown,
+      onKeyUp: dictation.keyUp,
+    })
+    service.apply({ accelerator: 'Control+F9', mode: 'both' })
+    hook.start.mock.calls[0]![1].down()
+    vi.advanceTimersByTime(heldMs)
+
+    service.setCapturing(true)
+
+    expect(dictation.state()).toBe(state)
+  })
+
+  it('BUG-043 stays released when recording restarts while a key is still held', () => {
+    const { shortcut, isKeyDown, service, onPress } = setup()
+    service.apply(toggle('Control+F9'))
+    isKeyDown.mockReturnValue(true)
+    service.setCapturing(true)
+    service.setCapturing(false)
+
+    // Waiting for the release here, which the second recording takes over.
+    service.setCapturing(true)
+    vi.advanceTimersByTime(500)
+
+    expect(shortcut.keys.size).toBe(0)
+    expect(onPress).not.toHaveBeenCalled()
+  })
+
   it('claims only a free key and leaves the current one working', () => {
     const { shortcut, service, onPress } = setup()
     service.apply(toggle('Control+F9'))

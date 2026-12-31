@@ -24,8 +24,6 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 | BUG-016 | S4 | 02 | A press while the last result still shows keeps the overlay on the old display | Open |
 | BUG-017 | S4 | 02 | In hold and both modes a quick press is dropped if the main process is busy | Open |
 | BUG-034 | S4 | 03 | Older history rows with a vowel sign or accent saved as two code points are no longer found | Open |
-| BUG-042 | S4 | 02 | A dictation that hit the length limit and then failed never says that it was cut off | Fixed (needs retest) |
-| BUG-043 | S4 | 04 | Selecting the hotkey recorder while the hotkey is held in hold mode leaves the microphone recording | Fixed (needs retest) |
 <!-- bugs:end -->
 
 ## Entry template
@@ -623,7 +621,7 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Retest: 2026-12-31, verified. An empty `?` or `#` is refused. A stored address is not validated again when listed, so an older one cannot break the Providers page.
 
 ### BUG-042: A dictation that hit the length limit and then failed never says that it was cut off
-- Status: Fixed (needs retest)
+- Status: Verified
 - Severity: S4
 - Phase: 02
 - Found by: qa-tester
@@ -634,10 +632,10 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Actual: The failure message does not say it, and Retry sends no note, so the shortened text arrives as a normal result. With the overlay off a successful retry shows nothing. Not caused by 76b3eaf.
 - Evidence: `tests/unit/phase-04-gate.test.ts` (expected failure).
 - Fix: 2efd2db, a retry keeps the note about the recording, and a failure that leaves the text in the history says it too
-- Retest:
+- Retest: 2026-12-31, verified. Unit, real pipeline, recording and overlay: a retry gives the length limit and default microphone notes, also with the overlay off and after a short tap covered the failure; a failure that saves the text says it at once; the next dictation carries no note. A transcription failure's own message still does not say it, the retry result does.
 
 ### BUG-043: Selecting the hotkey recorder while the hotkey is held in hold mode leaves the microphone recording
-- Status: Fixed (needs retest)
+- Status: Verified
 - Severity: S4
 - Phase: 04
 - Found by: qa-tester
@@ -648,4 +646,4 @@ A phase cannot pass `/phase-gate` while an S1 or S2 bug found in that phase is n
 - Actual: The key hook is stopped with the hotkey, so the release is lost and listening continues. The next press is taken for a repeat, its release stops the recording, or the 5 minute limit does.
 - Evidence: `tests/unit/hotkey.test.ts` (expected failure), real hotkey service and state machine with a fake hook. Not reproduced in the running app.
 - Fix: 2efd2db, a key held when the recorder takes the hotkey away counts as let go
-- Retest:
+- Retest: 2026-12-31, verified. Unit (hold, both long and short, recorder reopened while a key is held) and a new E2E in the running app with injected OS keystrokes (`phase-04-gate.spec.ts`): clicking the recorder while the key is held ends a hold recording, and the key works afterwards. Not tried with a physical keyboard.

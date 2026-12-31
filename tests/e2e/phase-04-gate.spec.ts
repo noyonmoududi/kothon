@@ -156,3 +156,46 @@ test('keys still held after recording start no dictation', async () => {
     await kothon.close()
   }
 })
+
+// BUG-043: the recorder takes the hotkey away while it is held, so its release is never seen.
+test('selecting the hotkey recorder while the key is held ends a hold recording', async () => {
+  const kothon = await launchApp()
+  const down = () => {
+    uIOhook.keyToggle(UiohookKey.Ctrl, 'down')
+    uIOhook.keyToggle(UiohookKey.F9, 'down')
+  }
+  const letGo = () => {
+    uIOhook.keyToggle(UiohookKey.F9, 'up')
+    uIOhook.keyToggle(UiohookKey.Ctrl, 'up')
+  }
+  const state = () => dictationState(kothon.app)
+  try {
+    const page = await mainPage(kothon.app)
+    await waitForHotkey(kothon.app)
+    await page.evaluate(() => window.kothon.updateSettings({ recordingMode: 'hold' }))
+    await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('tab', { name: 'Dictation' }).click()
+    const recorder = page.getByRole('button', { name: /^Dictation hotkey/ })
+
+    down()
+    await expect.poll(state).toBe('listening')
+    await page.waitForTimeout(600)
+    await recorder.click()
+    await expect.poll(state).toBe('idle')
+
+    letGo()
+    await recorder.press('Escape')
+    await expect
+      .poll(() =>
+        kothon.app.evaluate(({ globalShortcut }) => globalShortcut.isRegistered('Control+F9')),
+      )
+      .toBe(true)
+    down()
+    await expect.poll(state).toBe('listening')
+    letGo()
+    await expect.poll(state).toBe('idle')
+  } finally {
+    letGo()
+    await kothon.close()
+  }
+})
