@@ -13,8 +13,8 @@ const TRAY_ICO_SIZES = [16, 20, 24, 32, 48]
 
 // The tray shows the glyph without the tile, coloured for the taskbar it sits on.
 const TRAY_THEMES = {
-  'tray-on-light': { glyph: '#4F46E5', caret: '#0E7490' },
-  'tray-on-dark': { glyph: '#FFFFFF', caret: '#22D3EE' },
+  'tray-on-light': { glyph: '#0F766E', caret: '#B45309' },
+  'tray-on-dark': { glyph: '#FFFFFF', caret: '#FBBF24' },
 }
 
 const logo = await readFile(join(root, 'resources/logo.svg'), 'utf8')
@@ -36,7 +36,7 @@ const render = (svg, size) =>
 async function glyphRenderer({ glyph, caret }) {
   let svg = swap(logo, /<rect [^>]*fill="url\(#g\)"\/>/, '')
   svg = swap(svg, /#fff\b/g, glyph)
-  svg = swap(svg, /#22D3EE/g, caret)
+  svg = swap(svg, /#FBBF24/g, caret)
   // Crop to the drawn shapes so the glyph fills the small tray slot.
   const trimmed = await sharp(await render(svg, 1024))
     .trim()

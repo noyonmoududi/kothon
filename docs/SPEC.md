@@ -16,8 +16,8 @@ This file is the product definition: principles, brand, roadmap, feature coverag
 ## 2. Brand
 
 - Name **Kothon**. Package `kothon`, app id `app.kothon.desktop`. (`kothon` was free on npm on 2026-12-29. Re-check before publishing anything.)
-- Logo `resources/logo.svg`: a "K" made of rounded sound-bar strokes with a cyan caret dot (voice becomes text). P00-F04 generates the `.ico`, PNG sizes and light/dark tray icons from it.
-- Colors: indigo `#4F46E5` to violet `#9333EA` (logo gradient), accent cyan `#22D3EE`. The UI stays neutral (shadcn zinc). `--brand` is used sparingly: mic orb, active nav indicator, primary call to action, logo.
+- Logo `resources/logo.svg`: the Bangla letter ক (ka), the first letter of কথন, in rounded white strokes. Three rising sound bars form its left side and its stem is a marigold text caret (voice becomes text). P00-F04 generates the `.ico`, PNG sizes and light/dark tray icons from it.
+- Colors: river teal `#0F766E` to deep teal `#134E4A` (logo gradient), accent marigold `#FBBF24`. On a light taskbar the tray icon uses teal with a darker marigold `#B45309`. The whole app uses this palette: teal for buttons, switches, focus rings and the active nav item, neutrals with a slight teal tint. Marigold is only for small highlights such as the mic icon in the orb, never for text on a light background.
 - UI text: short, plain, friendly, sentence case.
 
 ## 3. Roadmap
@@ -104,13 +104,13 @@ Every item from the product idea, mapped to the feature spec files that deliver 
 
 Covers the lean MVP only: main window, overlay, selected-text popup and tray. A deferred feature gets its design here when it is picked up again.
 
-**Library:** shadcn/ui on Tailwind v4, zinc base. Add components with the shadcn CLI, never hand-copy. Expected components: Button, Card, Input, Textarea, Label, Select, Switch, Slider, Tabs, Badge, Progress, Separator, ScrollArea, Tooltip, Dialog, AlertDialog, Sheet, DropdownMenu, Command, Sidebar, Table, Skeleton, Sonner.
+**Library:** shadcn/ui on Tailwind v4, zinc base retinted to the brand teal (section 2). Add components with the shadcn CLI, never hand-copy. Expected components: Button, Card, Input, Textarea, Label, Select, Switch, Slider, Tabs, Badge, Progress, Separator, ScrollArea, Tooltip, Dialog, AlertDialog, Sheet, DropdownMenu, Command, Sidebar, Table, Skeleton, Sonner.
 
 **Look:** modern, calm, dense but airy. 0.625rem radius, hairline borders, almost no shadows, 14 px body text, subtle 150 ms motion that respects `prefers-reduced-motion`. Light and dark follow the system with a manual override.
 
 **Spacing:** 4 px grid. Page padding 24, gap between cards 16, card padding 16, gap between related controls 8. Controls are 36 px high, popup chips and buttons 32 px.
 
-**Tokens:** shadcn CSS variables in `globals.css` plus `--brand`, `--brand-foreground`, `--accent-cyan`. Components use tokens only, see `.claude/rules/frontend.md`.
+**Tokens:** shadcn CSS variables in `globals.css` plus `--brand`, `--brand-foreground`, `--brand-deep`, `--brand-accent`. Components use tokens only, see `.claude/rules/frontend.md`.
 
 ### 5.1 Main window
 
@@ -135,7 +135,7 @@ Shown while dictating, bottom center of the display with the cursor, 24 px above
 
 | State | Orb | Waveform | Status text | Ends |
 |---|---|---|---|---|
-| Listening (only once the microphone is open) | `--brand`, mic icon | Live | Listening | Hotkey pressed or released |
+| Listening (only once the microphone is open) | `--brand` to `--brand-deep`, mic icon in `--brand-accent` | Live | Listening | Hotkey pressed or released |
 | Processing | Spinner | Flat | Processing | Result or error |
 | Done | Check icon | Hidden | Done | Hides after 1.5 s |
 | Error | Alert icon, `--destructive` | Hidden | What happened and what to do, two lines at most | Hides after 5 s |
@@ -199,4 +199,4 @@ Ask the user before the feature that needs the answer and record it in `PROGRESS
 | Daily summary: which data sources are allowed | P09-F06 |
 | RAG embedding model and default indexed folders | P11-F04 |
 | Whisper model size and the Bangla quality target | P12-F04 |
-| Code-signing certificate, final app icon approval | P12-F09 |
+| Code-signing certificate | P12-F09 |

@@ -53,7 +53,8 @@ const TOKENS = [
   ['sidebar', 'bg-sidebar'],
   ['brand', 'bg-brand'],
   ['brand-foreground', 'bg-brand-foreground'],
-  ['accent-cyan', 'bg-accent-cyan'],
+  ['brand-deep', 'bg-brand-deep'],
+  ['brand-accent', 'bg-brand-accent'],
 ] as const
 
 /** `name` matches the file in `components/ui`, so the E2E test can check none is missing. */

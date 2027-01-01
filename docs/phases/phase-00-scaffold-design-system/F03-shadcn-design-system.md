@@ -14,7 +14,7 @@ depends: [P00-F01]
 
 ## Tasks
 - Tailwind CSS v4 and shadcn/ui init (`components.json`, zinc base). Add the components listed in SPEC section 5 with the CLI.
-- Write the tokens into `globals.css` for light and dark, including `--brand`, `--brand-foreground`, `--accent-cyan`.
+- Write the tokens into `globals.css` for light and dark, including `--brand`, `--brand-foreground`, `--brand-deep`, `--brand-accent`.
 - Bundle Inter Variable with `@fontsource-variable/inter`. Use `lucide-react` and sonner.
 - Dev-only route `#/dev/ui` that shows every component, the logo and the color tokens.
 

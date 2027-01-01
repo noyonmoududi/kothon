@@ -34,7 +34,7 @@ export function Overlay() {
       <div className="flex w-full items-center gap-3 rounded-full border bg-popover py-3 pr-5 pl-3 text-popover-foreground">
         <span
           aria-hidden
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-accent-cyan text-brand-foreground"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-brand-deep text-brand-accent"
         >
           <Mic className="size-5" />
         </span>

@@ -9,7 +9,7 @@ Design is in `docs/SPEC.md` section 5. These rules are the enforceable part.
 
 ## Components and styling
 - Use **shadcn/ui**, added with the shadcn CLI. Do not hand-write a replacement for a component shadcn provides. Do not fork one without a reason noted in the feature file.
-- Style with Tailwind and the CSS variable tokens (`--background`, `--foreground`, `--primary`, `--brand`, `--accent-cyan`). No hard-coded colors or hex values, no `dark:` color overrides that bypass tokens.
+- Style with Tailwind and the CSS variable tokens (`--background`, `--foreground`, `--primary`, `--brand`, `--brand-deep`, `--brand-accent`). No hard-coded colors or hex values, no `dark:` color overrides that bypass tokens.
 - Icons from `lucide-react` only. No emoji in the UI. Fonts: bundled Inter Variable only, no remote fonts.
 - Keep components small and in the right folder: `components/ui/` for shadcn, `pages/<page>/` for page parts, `lib/` for helpers.
 

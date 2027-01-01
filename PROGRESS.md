@@ -215,6 +215,7 @@ Add a line when the user answers an open decision (SPEC section 8) or when a tec
 - 2026-12-31 · Context source switches (selected text, clipboard, project) exist now, all off; P07-F07 and P08-F08 must honor them · user choice · P04-F06
 - 2026-12-31 · All four speech modes are selectable with starter prompts, before their evals in P05-F02 to F04 · chosen by the user · P05-F01
 - 2026-12-31 · Smart English keeps the spoken language and the transcript's number formatting; prompt version 3 · cleanup must not translate or rewrite numbers · P05-F02
+- 2027-01-01 · Logo is the Bangla letter ক with three sound bars and a marigold stem, and the whole app uses its teal and marigold palette · chosen by the user · SPEC 2
 
 ## Open questions for the user
 Questions Claude Code could not decide alone. Remove a line when answered and move the answer to Decisions.
