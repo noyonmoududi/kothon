@@ -2,26 +2,20 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
-import { useProviders } from '@/lib/hooks/use-providers'
+import type { SettingsState } from '@/lib/hooks/use-settings'
 import { MODEL_SUGGESTIONS } from '@shared/constants'
-import type { SettingsSectionProps } from './GeneralSettings'
+import type { Settings } from '@shared/schemas'
 
 const TEXT = {
+  intro: 'The Gemini models Kothon uses.',
   speech: 'Speech to text',
-  speechHint: 'Each speech provider has its own model.',
-  other: 'Other tasks',
-  otherHint: 'These always use Gemini. Their features arrive in later versions.',
-  tasks: { textModel: 'Text AI', liveModel: 'Live voice', embeddingModel: 'Embeddings' },
-  gemini: 'Gemini',
+  text: 'Text AI',
   save: 'Save',
   saveLabel: (label: string) => `Save ${label} model`,
   saved: 'Saved.',
   empty: 'Enter a model name.',
   failed: 'It could not be saved. Try again.',
-  rejected: 'The service rejected this model name. Check the spelling.',
-  loadFailed: 'Providers could not be loaded. Restart Kothon to try again.',
-  noProviders: 'No speech providers. Add one under Providers and keys.',
+  rejected: 'Gemini rejected this model name. Check the spelling.',
 }
 
 interface Note {
@@ -32,15 +26,13 @@ interface Note {
 interface ModelRowProps {
   id: string
   label: string
-  /** Shown for a task whose label does not name it. */
-  provider?: string
   value: string
   suggestions: readonly string[]
   /** Resolves to what to show under the field. */
   onSave: (model: string) => Promise<Note>
 }
 
-function ModelRow({ id, label, provider, value, suggestions, onSave }: ModelRowProps) {
+function ModelRow({ id, label, value, suggestions, onSave }: ModelRowProps) {
   const [model, setModel] = useState(value)
   const [note, setNote] = useState<Note>()
 
@@ -59,7 +51,6 @@ function ModelRow({ id, label, provider, value, suggestions, onSave }: ModelRowP
         <Label htmlFor={id} className="w-40 shrink-0">
           {label}
         </Label>
-        <span className="w-20 shrink-0 truncate text-xs text-muted-foreground">{provider}</span>
         <Input
           id={id}
           list={`${id}-options`}
@@ -83,71 +74,41 @@ function ModelRow({ id, label, provider, value, suggestions, onSave }: ModelRowP
   )
 }
 
-function SpeechModels() {
-  const { providers, failed, setModel } = useProviders()
+interface ModelsSettingsProps {
+  settings: Settings
+  save: SettingsState['save']
+}
 
-  if (failed) {
-    return (
-      <p role="alert" className="text-destructive">
-        {TEXT.loadFailed}
-      </p>
-    )
+export function ModelsSettings({ settings, save }: ModelsSettingsProps) {
+  async function saveText(textModel: string): Promise<Note> {
+    return (await save({ textModel })) ? { text: TEXT.saved } : { text: TEXT.failed, error: true }
   }
-  if (!providers) return <Skeleton className="h-24 w-full" />
-  if (providers.length === 0) return <p className="text-muted-foreground">{TEXT.noProviders}</p>
 
-  /** Saves, then asks the provider about the name. Only a rejection of the model is reported. */
-  async function save(id: string, model: string): Promise<Note> {
-    if (!(await setModel(id, model))) return { text: TEXT.failed, error: true }
-    const test = await window.kothon.testProvider(id)
+  /** Saves, then asks Gemini about the name. Only a rejection of the model is reported. */
+  async function saveSpeech(geminiSttModel: string): Promise<Note> {
+    if (!(await save({ geminiSttModel }))) return { text: TEXT.failed, error: true }
+    const test = await window.kothon.testConnection()
     const rejected = test.ok && !test.data.ok && test.data.reason === 'model'
     return rejected ? { text: TEXT.rejected, error: true } : { text: TEXT.saved }
   }
 
-  return providers.map(({ id, kind, name, model }) => (
-    <ModelRow
-      key={id}
-      id={`model-${id}`}
-      label={name}
-      value={model}
-      suggestions={MODEL_SUGGESTIONS[kind]}
-      onSave={(next) => save(id, next)}
-    />
-  ))
-}
-
-const TASKS = [
-  ['textModel', MODEL_SUGGESTIONS.text],
-  ['liveModel', MODEL_SUGGESTIONS.live],
-  ['embeddingModel', MODEL_SUGGESTIONS.embedding],
-] as const
-
-export function ModelsSettings({ settings, onChange }: SettingsSectionProps) {
   return (
-    <div className="max-w-2xl space-y-6">
-      <section>
-        <h2 className="font-medium">{TEXT.speech}</h2>
-        <p className="text-muted-foreground">{TEXT.speechHint}</p>
-        <SpeechModels />
-      </section>
-      <section>
-        <h2 className="font-medium">{TEXT.other}</h2>
-        <p className="text-muted-foreground">{TEXT.otherHint}</p>
-        {TASKS.map(([key, suggestions]) => (
-          <ModelRow
-            key={key}
-            id={key}
-            label={TEXT.tasks[key]}
-            provider={TEXT.gemini}
-            value={settings[key]}
-            suggestions={suggestions}
-            onSave={async (model) => {
-              onChange({ [key]: model })
-              return { text: '' }
-            }}
-          />
-        ))}
-      </section>
+    <div className="max-w-2xl">
+      <p className="text-muted-foreground">{TEXT.intro}</p>
+      <ModelRow
+        id="geminiSttModel"
+        label={TEXT.speech}
+        value={settings.geminiSttModel}
+        suggestions={MODEL_SUGGESTIONS.speech}
+        onSave={saveSpeech}
+      />
+      <ModelRow
+        id="textModel"
+        label={TEXT.text}
+        value={settings.textModel}
+        suggestions={MODEL_SUGGESTIONS.text}
+        onSave={saveText}
+      />
     </div>
   )
 }

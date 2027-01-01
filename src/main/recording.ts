@@ -10,6 +10,7 @@ import type { AudioInput } from '@shared/audio-input'
 import type { OverlayView } from '@shared/overlay'
 import type { RecordingFailure } from '@shared/recorder'
 import { wavDurationMs } from '@shared/wav'
+import { clockElapsed, isPaused, pauseClock, resumeClock, startClock } from '@shared/clock'
 import { createDictation } from './dictation'
 import type { Overlay } from './overlay'
 import { DATA_CLEARED, type Pipeline } from './pipeline'
@@ -30,7 +31,8 @@ export function createRecording(deps: RecordingDeps) {
   let targetWindow = 0n
   let id = 0
   let limitReached = false
-  let startedAt = 0
+  /** The recording time without pauses. The length limit counts this, not the wall clock. */
+  let clock = startClock(0)
   let listenedMs = 0
   /** The length limit while listening, then the wait for the audio. */
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -78,24 +80,31 @@ export function createRecording(deps: RecordingDeps) {
     else overlay.show(view)
   }
 
+  /** Stops the recording once the time heard, not counting pauses, reaches the limit. */
+  function armLimit(): void {
+    clearTimeout(timer)
+    const left = Math.max(0, MAX_RECORDING_MS - clockElapsed(clock, Date.now()))
+    timer = setTimeout(() => {
+      limitReached = true
+      dictation.press()
+    }, left)
+  }
+
   const dictation = createDictation({
     start: () => {
       targetWindow = foregroundWindow()
       id = deps.nextId?.() ?? id + 1
       limitReached = false
-      startedAt = Date.now()
-      overlay.show({ state: 'listening' })
+      clock = startClock(Date.now())
+      overlay.show({ state: 'listening', clock })
       overlay.record({ type: 'start', id, input: deps.audioInput() })
-      timer = setTimeout(() => {
-        limitReached = true
-        dictation.press()
-      }, MAX_RECORDING_MS)
+      armLimit()
     },
     stop: () => {
       clearTimeout(timer)
       // Unknown after a start from the tray: the window in front when the user stops.
       if (targetWindow === 0n) targetWindow = foregroundWindow()
-      listenedMs = Date.now() - startedAt
+      listenedMs = clockElapsed(clock, Date.now())
       overlay.show({ state: 'processing' })
       overlay.record({ type: 'stop', id })
       timer = setTimeout(() => {
@@ -159,6 +168,28 @@ export function createRecording(deps: RecordingDeps) {
       dictation.press()
       // The tray has the keyboard now, so the target is read when the user stops.
       if (idle) targetWindow = 0n
+    },
+
+    /** Holds the recording without ending it. The time heard so far is kept. */
+    pause(): void {
+      if (dictation.state() !== 'listening' || isPaused(clock)) return
+      clearTimeout(timer)
+      clock = pauseClock(clock, Date.now())
+      overlay.record({ type: 'pause', id })
+      overlay.show({ state: 'listening', clock })
+    },
+
+    resume(): void {
+      if (dictation.state() !== 'listening' || !isPaused(clock)) return
+      clock = resumeClock(clock, Date.now())
+      overlay.record({ type: 'resume', id })
+      overlay.show({ state: 'listening', clock })
+      armLimit()
+    },
+
+    /** Ends the recording and uses it, as a second press of the hotkey does. */
+    stopListening(): void {
+      if (dictation.state() === 'listening') dictation.press()
     },
 
     /** Gives up whatever is running, or dismisses an error. */

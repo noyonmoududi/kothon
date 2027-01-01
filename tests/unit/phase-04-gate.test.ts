@@ -3,7 +3,6 @@ import { DICTATION_MESSAGES, MAX_RECORDING_MS, RECORDING_MESSAGES } from '@share
 import type { NewDictation } from '@shared/history'
 import type { OverlayView } from '@shared/overlay'
 import { DEFAULT_SETTINGS } from '@shared/schemas'
-import { endpointSchema } from '@shared/providers'
 import { apiKeySchema } from '@shared/secrets'
 import { encodeWav } from '@shared/wav'
 import type { BrowserWindow } from 'electron'
@@ -13,19 +12,14 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { openDatabase, resetDatabase } from '../../src/main/db/client'
 import { createDictationsRepo } from '../../src/main/db/repos/dictations'
-import { createProvidersRepo } from '../../src/main/db/repos/providers'
 import { createSettingsRepo } from '../../src/main/db/repos/settings'
 import type { Inserter } from '../../src/main/insert/insert'
 import { createOverlay, type OverlayDeps } from '../../src/main/overlay'
 import { createPipeline } from '../../src/main/pipeline'
-import { createProviderCatalog } from '../../src/main/providers/catalog'
+import { createGeminiProvider } from '../../src/main/providers/gemini'
 import { createMockProvider, type MockBehavior } from '../../src/main/providers/mock'
-import { createRegistry } from '../../src/main/providers/registry'
-import { createSpeechProviders } from '../../src/main/providers/speech'
+import { createSpeech } from '../../src/main/providers/speech'
 import { createRecording } from '../../src/main/recording'
-import { createSecrets } from '../../src/main/secrets'
-
-vi.mock('../../src/main/providers/dev-key', () => ({ readDevKey: () => undefined }))
 
 afterEach(() => {
   vi.useRealTimers()
@@ -74,7 +68,7 @@ function app({ showOverlay = true } = {}) {
     foregroundWindow: () => 7n,
     audioInput: () => ({ microphone: null, echoCancellation: true }),
     pipeline: createPipeline({
-      chain: () => createRegistry([provider]).chain([{ id: 'mock', enabled: true, hasKey: true }]),
+      transcribe: createSpeech({ provider, hasKey: () => true }).transcribe,
       getSettings: () => settings,
       ai: { generate: vi.fn() },
       inserter: { insert },
@@ -339,92 +333,39 @@ describe('P04-F06 deleted long history leaves the files', () => {
   })
 })
 
-describe('P04-F02 provider test', () => {
-  function catalog(timeoutMs?: number) {
-    const db = openDatabase(':memory:')
-    const repo = createProvidersRepo(db)
-    const secrets = createSecrets(
-      db,
-      {
-        isAsyncEncryptionAvailable: async () => true,
-        encryptStringAsync: async (text) => Buffer.from(text).reverse(),
-        decryptStringAsync: async (blob) => ({
-          result: Buffer.from(blob).reverse().toString(),
-          shouldReEncrypt: false,
-        }),
-      },
-      { warn: vi.fn() },
-    )
-    const speech = createSpeechProviders({
-      app: { isPackaged: true, getAppPath: () => 'unused' },
-      getSettings: () => DEFAULT_SETTINGS,
-      list: repo.list,
-      secrets,
+describe('P04-F02 connection test', () => {
+  const speech = (key: string, testTimeoutMs?: number) =>
+    createSpeech({
+      provider: createGeminiProvider({ getApiKey: () => key, getModel: () => 'test-model' }),
+      hasKey: () => true,
+      testTimeoutMs,
     })
-    return {
-      secrets,
-      ...createProviderCatalog({ repo, secrets, speech, updateSettings: vi.fn(), timeoutMs }),
-    }
-  }
 
-  it.each(['openai', 'deepgram', 'gemini'])(
-    'BUG-039 aborts the %s request when it times out',
-    async (id) => {
-      let signal: AbortSignal | null | undefined
-      vi.stubGlobal('fetch', (_url: unknown, init?: RequestInit) => {
-        signal = init?.signal
-        return new Promise(() => {})
-      })
-      const providers = catalog(50)
-      await providers.secrets.setKey(id, 'made-up-key-1234')
-
-      await expect(providers.test(id)).resolves.toEqual({ ok: false, reason: 'timeout' })
-
-      expect(signal?.aborted).toBe(true)
-    },
-  )
-
-  it('BUG-039 aborts a custom provider request when it times out', async () => {
+  it('BUG-039 aborts the request when it times out', async () => {
     let signal: AbortSignal | null | undefined
     vi.stubGlobal('fetch', (_url: unknown, init?: RequestInit) => {
       signal = init?.signal
       return new Promise(() => {})
     })
-    const providers = catalog(50)
-    await providers.add({
-      kind: 'custom',
-      name: 'Local',
-      endpoint: 'http://localhost:9/v1',
-      model: 'm',
-      key: 'made-up-key-1234',
-    })
-    const [custom] = (await providers.list()).filter(({ kind }) => kind === 'custom')
 
-    await expect(providers.test(custom!.id)).resolves.toEqual({ ok: false, reason: 'timeout' })
+    await expect(speech('made-up-key-1234', 50).test()).resolves.toEqual({
+      ok: false,
+      reason: 'timeout',
+    })
 
     expect(signal?.aborted).toBe(true)
   })
 
-  it.each(['openai', 'deepgram', 'gemini'])(
-    'BUG-040 reports a stored bad %s key as a wrong key without a request',
-    async (id) => {
+  it.each(['made-up key-1234', 'made-up-key-\u2019quoted'])(
+    'BUG-040 reports the stored bad key %j as a wrong key without a request',
+    async (key) => {
       const fetch = vi.fn()
       vi.stubGlobal('fetch', fetch)
-      const providers = catalog()
-      await providers.secrets.setKey(id, 'made-up key-1234')
 
-      await expect(providers.test(id)).resolves.toEqual({ ok: false, reason: 'auth' })
+      await expect(speech(key).test()).resolves.toEqual({ ok: false, reason: 'auth' })
       expect(fetch).not.toHaveBeenCalled()
     },
   )
-
-  // Fails while the header is built, so nothing reaches the network.
-  it('BUG-040 reports a key with a stray non-ASCII character as a wrong key', async () => {
-    const providers = catalog()
-    await providers.secrets.setKey('openai', 'made-up-key-\u2019quoted')
-
-    await expect(providers.test('openai')).resolves.toEqual({ ok: false, reason: 'auth' })
-  })
 })
 
 describe('P04-F02 key format', () => {
@@ -432,12 +373,5 @@ describe('P04-F02 key format', () => {
     expect(apiKeySchema.safeParse('made-up-key-\u2019quoted').success).toBe(false)
     expect(apiKeySchema.safeParse('made-up key-1234').success).toBe(false)
     expect(apiKeySchema.safeParse(' made-up_key.1234\n').data).toBe('made-up_key.1234')
-  })
-})
-
-describe('P04-F02 custom provider address', () => {
-  it('BUG-041 refuses an address that ends in an empty query or fragment', () => {
-    expect(endpointSchema.safeParse('https://a.example.test/v1?').success).toBe(false)
-    expect(endpointSchema.safeParse('https://a.example.test/v1#').success).toBe(false)
   })
 })

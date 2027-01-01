@@ -61,12 +61,12 @@ test('a saved key is in no file of the profile as plain text', async () => {
   const kothon = await launchApp(DEBUG_LOG_ARG)
   try {
     const page = await mainPage(kothon.app)
-    const result = await page.evaluate((value) => window.kothon.setKey('gemini', value), key)
+    const result = await page.evaluate((value) => window.kothon.setKey(value), key)
     expect(result).toMatchObject({ ok: true, data: { saved: true } })
 
     // A restart writes everything out.
     const restarted = await mainPage(await kothon.restart())
-    const status = await restarted.evaluate(() => window.kothon.getKeyStatus('gemini'))
+    const status = await restarted.evaluate(() => window.kothon.getKeyStatus())
     expect(status).toMatchObject({ ok: true, data: { hasKey: true, last4: '8c7v' } })
 
     const names = (await readdir(kothon.profile)).filter((name) => name.startsWith('kothon.db'))
@@ -102,7 +102,7 @@ test('keys still held after recording start no dictation', async () => {
     const page = await mainPage(kothon.app)
     await waitForHotkey(kothon.app)
     await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
-    await page.getByRole('tab', { name: 'Dictation' }).click()
+    await page.getByRole('tab', { name: 'Voice' }).click()
     const recorder = page.getByRole('button', { name: /^Dictation hotkey/ })
     const registered = (accelerator: string) =>
       kothon.app.evaluate(
@@ -174,7 +174,7 @@ test('selecting the hotkey recorder while the key is held ends a hold recording'
     await waitForHotkey(kothon.app)
     await page.evaluate(() => window.kothon.updateSettings({ recordingMode: 'hold' }))
     await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
-    await page.getByRole('tab', { name: 'Dictation' }).click()
+    await page.getByRole('tab', { name: 'Voice' }).click()
     const recorder = page.getByRole('button', { name: /^Dictation hotkey/ })
 
     down()

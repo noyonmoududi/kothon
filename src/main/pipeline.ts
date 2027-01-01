@@ -1,6 +1,8 @@
 import type { NewDictation } from '@shared/history'
 import {
   DICTATION_MESSAGES as TEXT,
+  GEMINI_ID,
+  GEMINI_NAME,
   INSERT_MESSAGES,
   STT_TIMEOUT_MS,
   STT_TIMEOUT_PER_MINUTE_MS,
@@ -12,13 +14,12 @@ import { wavDurationMs } from '@shared/wav'
 import type { AiClient } from './ai/client'
 import { MODES, runMode, type ModePrompt } from './ai/modes'
 import type { Inserter } from './insert/insert'
-import { transcribeWithFallback, type TranscribeResult } from './providers/fallback'
-import type { ChainEntry } from './providers/registry'
+import type { Speech } from './providers/speech'
 import { ProviderError } from './providers/types'
 import { lightPunctuation } from './punctuation'
 
 export interface PipelineDeps {
-  chain: () => ChainEntry[]
+  transcribe: Speech['transcribe']
   getSettings: () => Pick<
     Settings,
     'language' | 'outputMode' | 'historyEnabled' | 'mode' | 'translateTarget' | 'professionalTone'
@@ -44,29 +45,19 @@ export interface PipelineOutcome {
   canRetry: boolean
 }
 
-export type Failed = Extract<TranscribeResult, { ok: false }>
-
 /** Abort reason when all data was cleared: unlike after a cancel, nothing may be saved. */
 export const DATA_CLEARED = 'data_cleared'
 
 const PREVIEW_LENGTH = 200
 
-/** How long each provider gets for this recording. */
+/** How long speech to text gets for this recording. */
 export function timeoutFor(audio: Buffer): number {
   const minutes = (wavDurationMs(new Uint8Array(audio).buffer) ?? 0) / 60_000
   return Math.round(STT_TIMEOUT_MS + minutes * STT_TIMEOUT_PER_MINUTE_MS)
 }
 
-export function failureMessage({ kind, failures, skipped }: Failed): string {
-  if (failures.length > 0) return TEXT.failed[kind]
-  // Language is only checked for a provider with a key, so that is the more exact reason.
-  if (skipped.some(({ reason }) => reason === 'unsupported_language')) return TEXT.noProvider
-  if (skipped.some(({ reason }) => reason === 'no_key')) return TEXT.noKey
-  return TEXT.disabled
-}
-
-/** Speech to text at the cursor: the provider chain, punctuation, output and history. */
-export function createPipeline({ chain, getSettings, ai, inserter, save, log }: PipelineDeps) {
+/** Speech to text at the cursor: transcription, punctuation, output and history. */
+export function createPipeline({ transcribe, getSettings, ai, inserter, save, log }: PipelineDeps) {
   const outcome = (view: OverlayView, canRetry = false): PipelineOutcome => ({ view, canRetry })
   const cancelled = outcome(null)
 
@@ -89,8 +80,7 @@ export function createPipeline({ chain, getSettings, ai, inserter, save, log }: 
       try {
         // The mode in force when the recording ended. A later switch is for the next one.
         const { language, outputMode, mode } = getSettings()
-        const providers = chain()
-        const result = await transcribeWithFallback(providers, {
+        const result = await transcribe({
           audio,
           mime: 'audio/wav',
           lang: languageHint(language),
@@ -100,16 +90,14 @@ export function createPipeline({ chain, getSettings, ai, inserter, save, log }: 
         if (signal.aborted) return cancelled
         if (!result.ok) {
           return outcome(
-            { state: 'error', message: failureMessage(result) },
-            result.failures.length > 0,
+            { state: 'error', message: TEXT.failed[result.kind] },
+            result.kind !== 'no_key',
           )
         }
 
         const spoken = spokenLanguage(language, result)
         const transcript = lightPunctuation(result.text)
-        const provider =
-          providers.find(({ id }) => id === result.providerId)?.name ?? result.providerId
-        const labels = { provider, language: detectedLabel(language, spoken) }
+        const labels = { provider: GEMINI_NAME, language: detectedLabel(language, spoken) }
         if (!transcript) return outcome({ state: 'error', message: TEXT.noSpeech, ...labels })
 
         const { prompt } = MODES[mode]
@@ -136,7 +124,7 @@ export function createPipeline({ chain, getSettings, ai, inserter, save, log }: 
               rawText: result.text,
               lang: spoken.lang,
               mode: processed === undefined ? 'dictation' : mode,
-              providerId: result.providerId,
+              providerId: GEMINI_ID,
               source: 'hotkey',
             })
             saved = true

@@ -1,9 +1,7 @@
+import type { FailureKind } from '@shared/gemini'
 import type { Language } from '@shared/language'
 
-export type { Language }
-
-export type ProviderErrorKind =
-  'timeout' | 'auth' | 'model' | 'rate_limit' | 'unsupported' | 'cancelled' | 'unknown'
+export type ProviderErrorKind = FailureKind
 
 /** What a provider throws. The message must never carry a key, audio or transcript text. */
 export class ProviderError extends Error {
@@ -38,7 +36,6 @@ export type KeySource = () => string | undefined | Promise<string | undefined>
 
 export interface STTProvider {
   id: string
-  languages: readonly Language[]
   transcribe(
     audio: Buffer,
     mime: string,

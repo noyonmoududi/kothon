@@ -1,5 +1,5 @@
 import { GoogleGenAI } from '@google/genai'
-import { AI_TIMEOUT_MS, GEMINI_API_URL, GEMINI_API_VERSION } from '@shared/constants'
+import { AI_TIMEOUT_MS, GEMINI_API_URL, GEMINI_API_VERSION, GEMINI_ID } from '@shared/constants'
 import { z } from 'zod'
 import { ProviderError, type KeySource } from '../providers/types'
 import { toProviderError } from '../providers/gemini'
@@ -54,7 +54,7 @@ export function createAiClient({
     async generate<T>(request: AiRequest<T>): Promise<T> {
       const { system, input, schema, signal, timeoutMs = usualTimeoutMs } = request
       const apiKey = await getApiKey()
-      if (!apiKey) throw new ProviderError('auth', 'No Gemini API key')
+      if (!apiKey) throw new ProviderError('no_key')
       const model = getModel()
       const timeout = new AbortController()
       const timer = setTimeout(() => timeout.abort(), timeoutMs)
@@ -65,7 +65,7 @@ export function createAiClient({
         if (combined.aborted) throw stopped()
         const answer = await trackUsage(
           record,
-          { provider: 'gemini', model, kind: 'llm', signal: combined, tokens: usedTokens },
+          { provider: GEMINI_ID, model, kind: 'llm', signal: combined, tokens: usedTokens },
           // Raced, so that a request which ignores the signal cannot hold up the dictation.
           () =>
             new Promise<Awaited<ReturnType<typeof create>>>((resolve, reject) => {

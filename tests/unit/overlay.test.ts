@@ -70,7 +70,7 @@ describe('overlay', () => {
   })
 
   it('sits at the bottom center of a display', () => {
-    expect(overlayBounds(right)).toEqual({ x: 2970, y: 1264, width: 460, height: 112 })
+    expect(overlayBounds(right)).toEqual({ x: 2930, y: 1264, width: 540, height: 112 })
   })
 
   it('shows without taking focus', () => {

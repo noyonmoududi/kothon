@@ -1,3 +1,4 @@
+import { GEMINI_ID, GEMINI_NAME } from '@shared/constants'
 import type { KeyStatus, SetKeyResult } from '@shared/secrets'
 import type Database from 'better-sqlite3'
 import type { SafeStorage } from 'electron'
@@ -11,62 +12,64 @@ export type Encryptor = Pick<
 export const ENCRYPTION_UNAVAILABLE =
   'Windows encryption is not available, so the key was not saved. Kothon never stores a key unencrypted. Restart Windows and try again.'
 
-export const UNKNOWN_PROVIDER = 'This provider is no longer in the list.'
-
-/** API keys, encrypted for the Windows user account. Only the encrypted blob is stored. */
+/** The Gemini API key, encrypted for the Windows user account. Only the encrypted blob is stored. */
 export function createSecrets(
   db: Database.Database,
   safeStorage: Encryptor,
   log: Pick<Logger, 'warn'>,
 ) {
   const select = db
-    .prepare<[string], Buffer | null>('SELECT encrypted_key FROM providers WHERE id = ?')
+    .prepare<[], Buffer | null>(`SELECT encrypted_key FROM providers WHERE id = '${GEMINI_ID}'`)
     .pluck()
-  const store = db.prepare<[Buffer, string]>('UPDATE providers SET encrypted_key = ? WHERE id = ?')
-  // Matches the old blob, so a key deleted or replaced meanwhile is left alone.
-  const reEncrypt = db.prepare<[Buffer, string, Buffer]>(
-    'UPDATE providers SET encrypted_key = ? WHERE id = ? AND encrypted_key = ?',
+  // An older version could remove the row.
+  const store = db.prepare<[Buffer]>(
+    `INSERT INTO providers (id, kind, name, encrypted_key)
+     VALUES ('${GEMINI_ID}', '${GEMINI_ID}', '${GEMINI_NAME}', ?)
+     ON CONFLICT(id) DO UPDATE SET encrypted_key = excluded.encrypted_key`,
   )
-  const clear = db.prepare<[string]>('UPDATE providers SET encrypted_key = NULL WHERE id = ?')
+  // Matches the old blob, so a key deleted or replaced meanwhile is left alone.
+  const reEncrypt = db.prepare<[Buffer, Buffer]>(
+    `UPDATE providers SET encrypted_key = ? WHERE id = '${GEMINI_ID}' AND encrypted_key = ?`,
+  )
+  const clear = db.prepare(`UPDATE providers SET encrypted_key = NULL WHERE id = '${GEMINI_ID}'`)
 
   /** The plaintext key, for provider calls in main. It must never cross IPC or be logged. */
-  async function getKey(id: string): Promise<string | undefined> {
-    const blob = select.get(id)
+  async function getKey(): Promise<string | undefined> {
+    const blob = select.get()
     if (!blob) return undefined
     try {
       const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(blob)
       if (shouldReEncrypt) {
-        reEncrypt.run(await safeStorage.encryptStringAsync(result), id, blob)
+        reEncrypt.run(await safeStorage.encryptStringAsync(result), blob)
       }
       return result
     } catch {
       // The error is left out of the log: it may quote what was being decrypted.
-      log.warn('Could not decrypt a stored key', { provider: id })
+      log.warn('Could not decrypt the stored key')
       return undefined
     }
   }
 
   /** Whether a key is stored, without decrypting it. */
-  const hasKey = (id: string): boolean => Boolean(select.get(id))
+  const hasKey = (): boolean => Boolean(select.get())
 
-  async function status(id: string): Promise<KeyStatus> {
-    const key = await getKey(id)
+  async function status(): Promise<KeyStatus> {
+    const key = await getKey()
     // Read again: the key may have been deleted while it was being decrypted.
-    if (!select.get(id)) return { hasKey: false }
+    if (!select.get()) return { hasKey: false }
     return key === undefined ? { hasKey: true } : { hasKey: true, last4: key.slice(-4) }
   }
 
-  async function setKey(id: string, key: string): Promise<SetKeyResult> {
+  async function setKey(key: string): Promise<SetKeyResult> {
     if (!(await safeStorage.isAsyncEncryptionAvailable())) {
       return { saved: false, explanation: ENCRYPTION_UNAVAILABLE }
     }
-    const blob = await safeStorage.encryptStringAsync(key)
-    if (store.run(blob, id).changes === 0) return { saved: false, explanation: UNKNOWN_PROVIDER }
+    store.run(await safeStorage.encryptStringAsync(key))
     return { saved: true, status: { hasKey: true, last4: key.slice(-4) } }
   }
 
-  function deleteKey(id: string): KeyStatus {
-    clear.run(id)
+  function deleteKey(): KeyStatus {
+    clear.run()
     return { hasKey: false }
   }
 

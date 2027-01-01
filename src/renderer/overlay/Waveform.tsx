@@ -18,8 +18,16 @@ function draw(canvas: HTMLCanvasElement, samples: Float32Array): void {
     for (let index = bar * slice; index < (bar + 1) * slice; index++) {
       peak = Math.max(peak, Math.abs(samples[index] ?? 0))
     }
-    const size = Math.max(2, Math.min(1, peak * GAIN) * height)
-    context.fillRect((bar * width) / BARS, (height - size) / 2, width / BARS / 2, size)
+    const size = Math.max(4, Math.min(1, peak * GAIN) * height)
+    context.beginPath()
+    context.roundRect(
+      (bar * width) / BARS,
+      (height - size) / 2,
+      width / BARS / 2,
+      size,
+      width / BARS / 4,
+    )
+    context.fill()
   }
 }
 
@@ -42,5 +50,13 @@ export function Waveform({ analyser }: { analyser: AnalyserNode }) {
     return () => cancelAnimationFrame(frame)
   }, [analyser])
 
-  return <canvas ref={canvas} width={320} height={20} aria-hidden className="h-5 w-80 text-brand" />
+  return (
+    <canvas
+      ref={canvas}
+      width={320}
+      height={24}
+      aria-hidden
+      className="h-6 w-full max-w-80 text-brand"
+    />
+  )
 }

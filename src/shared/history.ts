@@ -17,8 +17,6 @@ export const dictationSchema = newDictationSchema.extend({
   id: z.int().positive(),
   /** ISO 8601, UTC. */
   createdAt: z.string(),
-  /** The provider's current name. Missing once it has been removed. */
-  providerName: z.string().optional(),
 })
 
 export const historyRequestSchema = z.strictObject({

@@ -1,8 +1,7 @@
 import { GEMINI_INLINE_MAX_BYTES } from '@shared/constants'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { readDevKey } from '../../src/main/providers/dev-key'
-import { transcribeWithFallback } from '../../src/main/providers/fallback'
 import { createGeminiProvider } from '../../src/main/providers/gemini'
+import { createSpeech } from '../../src/main/providers/speech'
 
 const KEY = 'test-key-not-real'
 const AUDIO = Buffer.from('RIFF-fake-audio')
@@ -101,7 +100,7 @@ describe('Gemini speech provider', () => {
     await expect(transcribe()).rejects.toMatchObject({ kind: 'unknown' })
   })
 
-  it('is ended by the fallback timeout and aborts the request', async () => {
+  it('is ended by the timeout and aborts the request', async () => {
     let aborted = false
     mockHttp(
       (_call, signal) =>
@@ -113,10 +112,12 @@ describe('Gemini speech provider', () => {
         }),
     )
 
-    const result = await transcribeWithFallback(
-      [{ id: 'gemini', enabled: true, hasKey: true, provider: gemini() }],
-      { audio: AUDIO, mime: 'audio/wav', signal: new AbortController().signal, timeoutMs: 100 },
-    )
+    const result = await createSpeech({ provider: gemini(), hasKey: () => true }).transcribe({
+      audio: AUDIO,
+      mime: 'audio/wav',
+      signal: new AbortController().signal,
+      timeoutMs: 100,
+    })
 
     expect(result).toMatchObject({ ok: false, kind: 'timeout' })
     expect(aborted).toBe(true)
@@ -173,30 +174,52 @@ describe('Gemini speech provider', () => {
       kind: 'auth',
     })
     await expect(gemini('').test(new AbortController().signal)).rejects.toMatchObject({
-      kind: 'auth',
+      kind: 'no_key',
     })
     expect(calls).toHaveLength(1)
   })
 })
 
-describe('development key', () => {
-  const app = (isPackaged: boolean) => ({ isPackaged, getAppPath: () => '/app' })
+describe('model names', () => {
+  it('uses a changed model in the next request', async () => {
+    let model = 'old-model'
+    const provider = createGeminiProvider({ getApiKey: () => KEY, getModel: () => model })
+    const calls = mockHttp(() => answer('hello'))
 
-  it('is read from the env file when running from source', () => {
-    expect(readDevKey(app(false), 'GEMINI_API_KEY', () => `GEMINI_API_KEY=${KEY}\n`)).toBe(KEY)
+    model = 'changed-model'
+    await provider.transcribe(AUDIO, 'audio/wav', { signal: new AbortController().signal })
+
+    expect(calls[0]?.body).toContain('changed-model')
   })
 
-  it('is never read by an installed app', () => {
-    const read = vi.fn(() => `GEMINI_API_KEY=${KEY}`)
-    expect(readDevKey(app(true), 'GEMINI_API_KEY', read)).toBeUndefined()
-    expect(read).not.toHaveBeenCalled()
+  it('reports a rejected model name as a model error, also in the connection test', async () => {
+    mockHttp(() => json({ error: { code: 404, message: 'models/nope is not found' } }, 404))
+
+    await expect(transcribe()).rejects.toMatchObject({ kind: 'model' })
+    await expect(gemini().test(new AbortController().signal)).rejects.toMatchObject({
+      kind: 'model',
+    })
   })
 
-  it('is absent without a file or a value', () => {
-    const missing = () => {
-      throw new Error('ENOENT')
-    }
-    expect(readDevKey(app(false), 'GEMINI_API_KEY', missing)).toBeUndefined()
-    expect(readDevKey(app(false), 'GEMINI_API_KEY', () => 'GEMINI_API_KEY=')).toBeUndefined()
+  it('does not blame the model for another error', async () => {
+    mockHttp(() => json({ error: { code: 404, message: 'Not found' } }, 404))
+
+    await expect(transcribe()).rejects.toMatchObject({ kind: 'unknown' })
+  })
+})
+
+describe('environment variables', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('are never used as a key', async () => {
+    vi.stubEnv('GEMINI_API_KEY', KEY)
+    vi.stubEnv('GOOGLE_API_KEY', KEY)
+    const calls = mockHttp(() => answer('hello'))
+    const provider = createGeminiProvider({ getApiKey: () => undefined, getModel: () => 'm' })
+
+    await expect(provider.test(new AbortController().signal)).rejects.toMatchObject({
+      kind: 'no_key',
+    })
+    expect(calls).toHaveLength(0)
   })
 })

@@ -1,17 +1,19 @@
 import { GoogleGenAI, type Interactions } from '@google/genai'
 import {
+  GEMINI_ID,
   GEMINI_API_URL,
   GEMINI_API_VERSION,
   GEMINI_INLINE_MAX_BYTES,
   GEMINI_LANGUAGE_CODES,
 } from '@shared/constants'
+import type { Language } from '@shared/language'
+import { isKeyText } from '@shared/secrets'
 import { z } from 'zod'
 import {
   errorFromStatus,
   ProviderError,
   rejectsModel,
   type KeySource,
-  type Language,
   type STTProvider,
   type Transcript,
 } from './types'
@@ -70,7 +72,9 @@ export function toProviderError(error: unknown): ProviderError {
 export function createGeminiProvider({ getApiKey, getModel }: GeminiOptions): STTProvider {
   async function client(): Promise<GoogleGenAI> {
     const apiKey = await getApiKey()
-    if (!apiKey) throw new ProviderError('auth', 'No Gemini API key')
+    if (!apiKey) throw new ProviderError('no_key')
+    // Stored before such keys were refused. The request could not even be built.
+    if (!isKeyText(apiKey)) throw new ProviderError('auth', 'The key has invalid characters')
     // Both set, so that environment variables cannot send the audio and key anywhere else.
     return new GoogleGenAI({
       apiKey,
@@ -80,8 +84,7 @@ export function createGeminiProvider({ getApiKey, getModel }: GeminiOptions): ST
   }
 
   return {
-    id: 'gemini',
-    languages: ['en', 'bn'],
+    id: GEMINI_ID,
 
     async transcribe(audio, mime, { lang, signal }) {
       const ai = await client()
@@ -106,7 +109,7 @@ export function createGeminiProvider({ getApiKey, getModel }: GeminiOptions): ST
             // Google must not keep what was dictated.
             store: false,
           },
-          // No retries: the fallback runner moves to the next provider instead.
+          // No retries: the user is waiting, and the overlay offers Retry.
           { maxRetries: 0, signal },
         )
         const text = interaction.output_text?.trim() ?? ''

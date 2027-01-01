@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import type { ProviderView } from '@shared/providers'
 import { DEFAULT_SETTINGS, type SettingsPatch } from '@shared/schemas'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { stubBrowser } from './setup-dom'
@@ -8,25 +7,10 @@ import { stubBrowser } from './setup-dom'
 stubBrowser()
 const { App } = await import('@/app/App')
 
-const gemini: ProviderView = {
-  id: 'gemini',
-  kind: 'gemini',
-  name: 'Gemini',
-  enabled: true,
-  languages: ['en', 'bn'],
-  model: 'old-model',
-  hasKey: true,
-  last4: 'Zq7x',
-  devKey: false,
-}
 const ok = <T,>(data: T) => ({ ok: true as const, data })
 
 beforeEach(async () => {
-  window.kothon.listProviders = vi.fn(async () => ok([gemini]))
-  window.kothon.setProviderModel = vi.fn(async (_id: string, model: string) =>
-    ok([{ ...gemini, model }]),
-  )
-  window.kothon.testProvider = vi.fn(async () =>
+  window.kothon.testConnection = vi.fn(async () =>
     ok({ ok: false as const, reason: 'model' as const }),
   )
   window.kothon.updateSettings = vi.fn(async (patch: SettingsPatch) =>
@@ -35,7 +19,7 @@ beforeEach(async () => {
   window.location.hash = '#/settings'
   await act(async () => void render(<App />))
   await act(async () => {
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Models' }), { button: 0 })
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'AI' }), { button: 0 })
   })
 })
 afterEach(cleanup)
@@ -60,19 +44,20 @@ describe('Models settings', () => {
     expect(window.kothon.updateSettings).toHaveBeenCalledExactlyOnceWith({
       textModel: 'gemini-3.8-flash',
     })
+    expect(messages()).toContain('Saved.')
   })
 
-  it('says that the provider rejected a model name', async () => {
-    await save('Gemini', 'nope')
+  it('says that Gemini rejected a speech model name', async () => {
+    await save('Speech to text', 'nope')
 
-    expect(window.kothon.setProviderModel).toHaveBeenCalledExactlyOnceWith('gemini', 'nope')
+    expect(window.kothon.updateSettings).toHaveBeenCalledExactlyOnceWith({ geminiSttModel: 'nope' })
     expect(messages()).toContain('rejected this model name')
   })
 
   it('does not save an empty name', async () => {
-    await save('Gemini', '  ')
+    await save('Speech to text', '  ')
 
-    expect(window.kothon.setProviderModel).not.toHaveBeenCalled()
+    expect(window.kothon.updateSettings).not.toHaveBeenCalled()
     expect(messages()).toContain('Enter a model name.')
   })
 })

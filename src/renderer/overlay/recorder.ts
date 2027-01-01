@@ -80,7 +80,11 @@ export function createRecorder(deps: RecorderDeps) {
     handle({ type, id, input }: RecorderCommand): void {
       if (type === 'start') start(id, input)
       else if (type === 'stop') void stop(id)
-      else if (current?.id === id) discard()
+      else if (type === 'pause' || type === 'resume') {
+        const session = current
+        if (session?.id === id)
+          void session.capture.then((capture) => capture?.setPaused(type === 'pause'))
+      } else if (current?.id === id) discard()
     },
   }
 }

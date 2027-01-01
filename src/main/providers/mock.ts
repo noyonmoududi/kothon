@@ -1,4 +1,6 @@
-import { errorFromStatus, type Language, type STTProvider } from './types'
+import { GEMINI_ID } from '@shared/constants'
+import type { Language } from '@shared/language'
+import { errorFromStatus, type STTProvider } from './types'
 
 export type MockBehavior =
   | { text: string; lang?: Language }
@@ -8,23 +10,16 @@ export type MockBehavior =
   | 'hang'
 
 export interface MockOptions {
-  id?: string
-  languages?: readonly Language[]
   /** A function is asked on every call. */
   behavior?: MockBehavior | (() => MockBehavior)
 }
 
 /** A stand-in provider for tests and development. It never touches the network. */
-export function createMockProvider({
-  id = 'mock',
-  languages = ['en', 'bn'],
-  behavior = { text: 'mock transcript' },
-}: MockOptions = {}) {
+export function createMockProvider({ behavior = { text: 'mock transcript' } }: MockOptions = {}) {
   const calls: { audio: Buffer; mime: string; lang?: Language; signal: AbortSignal }[] = []
 
   const provider: STTProvider = {
-    id,
-    languages,
+    id: GEMINI_ID,
     async transcribe(audio, mime, { lang, signal }) {
       calls.push({ audio, mime, lang, signal })
       const answer = typeof behavior === 'function' ? behavior() : behavior

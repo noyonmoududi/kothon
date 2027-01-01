@@ -68,7 +68,12 @@ describe('microphone test', () => {
   })
 
   it('closes a microphone that opens after the test was given up', async () => {
-    const capture = { analyser: {} as AnalyserNode, stop: vi.fn(), close: vi.fn() }
+    const capture = {
+      analyser: {} as AnalyserNode,
+      stop: vi.fn(),
+      close: vi.fn(),
+      setPaused: vi.fn(),
+    }
     const onState = vi.fn()
     const test = startMicrophoneTest({
       open: async () => capture,

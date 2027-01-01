@@ -33,7 +33,6 @@ import { applyAutostart } from './autostart'
 import { openDatabase, resetDatabase } from './db/client'
 import { createSecrets, type Secrets } from './secrets'
 import { createDictationsRepo, type DictationsRepo } from './db/repos/dictations'
-import { createProvidersRepo, type ProvidersRepo } from './db/repos/providers'
 import { createUsageRepo, type UsageRepo } from './db/repos/usage'
 import { createSettingsRepo, type SettingsRepo } from './db/repos/settings'
 import { saveDebugRecording } from './debug-recording'
@@ -54,14 +53,11 @@ import { createModeHotkeys } from './mode-hotkeys'
 import { allowOnlyMicrophone } from './media-permissions'
 import { createOverlay } from './overlay'
 import { createOverlayWindow } from './overlay-window'
-import { createPipeline, failureMessage, timeoutFor } from './pipeline'
-import { transcribeWithFallback } from './providers/fallback'
-import { readDevKey } from './providers/dev-key'
+import { createPipeline, timeoutFor } from './pipeline'
+import { createGeminiProvider } from './providers/gemini'
 import { createMockProvider, type MockBehavior } from './providers/mock'
-import { createProviderCatalog } from './providers/catalog'
-import { createSpeechProviders, type SpeechProviders } from './providers/speech'
+import { createSpeech } from './providers/speech'
 import { withUsage, type RecordUsage } from './providers/usage'
-import type { STTProvider } from './providers/types'
 import { createRecording } from './recording'
 import { createRetention } from './retention'
 import { createTrayController } from './tray'
@@ -77,8 +73,6 @@ let settings: SettingsRepo
 let dictations: DictationsRepo
 let usage: UsageRepo
 let secrets: Secrets
-let providers: ProvidersRepo
-let speech: SpeechProviders
 let tray: ReturnType<typeof createTrayController> | undefined
 
 type Lifecycle = ReturnType<typeof createLifecycle<Electron.BrowserWindow>>
@@ -142,11 +136,21 @@ const recordUsage: RecordUsage = (event) => {
   }
 }
 
-/** Every provider is used through this, so that every call is counted. */
-const counted = (provider: STTProvider, getModel: () => string) =>
-  withUsage(provider, getModel, recordUsage)
+const getSttModel = () => settings.get().geminiSttModel
 
-/** The text AI uses the Gemini key, the one the Gemini speech provider has. */
+/** Speech to text. Every call is counted. */
+const speech = createSpeech({
+  provider: withUsage(
+    import.meta.env.MODE === 'e2e'
+      ? createMockProvider({ behavior: () => mockAnswer })
+      : createGeminiProvider({ getApiKey: () => secrets.getKey(), getModel: getSttModel }),
+    getSttModel,
+    recordUsage,
+  ),
+  hasKey: () => import.meta.env.MODE === 'e2e' || secrets.hasKey(),
+})
+
+/** The text AI, with the same key. */
 const ai: AiClient =
   import.meta.env.MODE === 'e2e'
     ? // E2E builds never reach the real service, so every AI mode falls back to the raw text.
@@ -157,14 +161,13 @@ const ai: AiClient =
         },
       }
     : createAiClient({
-        getApiKey: async () =>
-          (await secrets.getKey('gemini')) ?? readDevKey(app, 'GEMINI_API_KEY'),
+        getApiKey: () => secrets.getKey(),
         getModel: () => settings.get().textModel,
         record: recordUsage,
       })
 
 const pipeline = createPipeline({
-  chain: () => speech.chain(),
+  transcribe: speech.transcribe,
   getSettings: () => settings.get(),
   ai,
   inserter,
@@ -204,16 +207,21 @@ const editPopup = createEditPopup({
 
 const edit = createSelectionEdit({
   popup: editPopup,
+  prompts: () => {
+    const { showQuickPrompts, quickPrompts } = settings.get()
+    return showQuickPrompts ? quickPrompts : []
+  },
+  openSettings: () => openSettingsPage(),
   rewrite: (instruction, selection, signal) => runEdit(ai, instruction, selection, signal),
   transcribe: async (audio, signal) => {
-    const result = await transcribeWithFallback(speech.chain(), {
+    const result = await speech.transcribe({
       audio,
       mime: 'audio/wav',
       lang: languageHint(settings.get().language),
       signal,
       timeoutMs: timeoutFor(audio),
     })
-    if (!result.ok) return { ok: false, message: failureMessage(result) }
+    if (!result.ok) return { ok: false, message: DICTATION_MESSAGES.failed[result.kind] }
     const text = result.text.trim().slice(0, MAX_INSTRUCTION_LENGTH)
     return text ? { ok: true, text } : { ok: false, message: DICTATION_MESSAGES.noSpeech }
   },
@@ -340,17 +348,6 @@ function openData(): void {
   dictations = createDictationsRepo(db)
   usage = createUsageRepo(db)
   secrets = createSecrets(db, safeStorage, log)
-  providers = createProvidersRepo(db)
-  speech = createSpeechProviders({
-    app,
-    getSettings: () => settings.get(),
-    list: providers.list,
-    secrets,
-    wrap: counted,
-    ...(import.meta.env.MODE === 'e2e' && {
-      mock: (id: string) => createMockProvider({ id, behavior: () => mockAnswer }),
-    }),
-  })
 }
 
 function openSettingsPage(): void {
@@ -460,27 +457,12 @@ lifecycle.start(process.argv, () => {
       setModeHotkey,
       clearAllData,
       secrets,
-      providers: createProviderCatalog({
-        repo: providers,
-        secrets,
-        speech,
-        updateSettings,
-      }),
+      testConnection: speech.test,
       overlayContents: overlay.webContents,
       editContents: editPopup.webContents,
       editAction: edit.action,
       history: {
-        list: (request) => {
-          const page = dictations.list(request)
-          const names = new Map(providers.list().map(({ id, name }) => [id, name]))
-          return {
-            ...page,
-            items: page.items.map((item) => ({
-              ...item,
-              providerName: names.get(item.providerId),
-            })),
-          }
-        },
+        list: dictations.list,
         copy: async (id) => {
           const dictation = dictations.get(id)
           if (!dictation) throw new Error('No such dictation')
@@ -507,6 +489,9 @@ lifecycle.start(process.argv, () => {
       overlayAction: (action) => {
         if (action === 'next-mode') setMode(nextMode(settings.get().mode))
         else if (action === 'retry') recording.retry()
+        else if (action === 'pause') recording.pause()
+        else if (action === 'resume') recording.resume()
+        else if (action === 'stop') recording.stopListening()
         else recording.cancel()
       },
     })

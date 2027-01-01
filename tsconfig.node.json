@@ -12,7 +12,6 @@
     "src/shared",
     "src/renderer/lib/ipc.d.ts",
     "tests",
-    "evals",
     "*.config.ts"
   ]
 }

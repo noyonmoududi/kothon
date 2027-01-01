@@ -106,7 +106,7 @@ describe('AI client', () => {
     expect(String(error)).not.toMatch(/secret-key|private/)
 
     settings.key = undefined
-    await expect(run()).rejects.toMatchObject({ kind: 'auth' })
+    await expect(run()).rejects.toMatchObject({ kind: 'no_key' })
     expect(create).toHaveBeenCalledOnce()
   })
 })

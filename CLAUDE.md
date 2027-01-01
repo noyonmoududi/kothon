@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Kothon is a Windows-only Electron voice assistant (TypeScript, React, Tailwind v4, shadcn/ui). Press a global hotkey in any app, speak Bangla or English, and the transcript, optionally rewritten by an AI mode, is pasted at the cursor. Dictation, history, settings and providers work today; most other sidebar pages are placeholders (`src/renderer/pages/empty-pages.tsx`).
+Kothon is a Windows-only Electron voice assistant (TypeScript, React, Tailwind v4, shadcn/ui). Press a global hotkey in any app, speak Bangla or English, and the transcript, optionally rewritten by an AI mode, is pasted at the cursor. The main window has three pages: Home, Library (history) and Settings. Gemini is the only AI service, for both speech to text and text AI.
 
 ## Commands
 
@@ -21,7 +21,7 @@ npm run icons                                  # regenerate icons from resources
 
 - Run Vitest from the repo root, or it will not find its config.
 - Playwright tests whatever is in `out/`. After changing source, run `npx electron-vite build --mode e2e` before running a single spec. E2E needs `Ctrl+F9` free, so quit any running Kothon first.
-- `evals/` and `docs/` have been removed, but some things still depend on them. Until that is cleaned up, `npm run eval` fails, `npm run status` reports 0 features, `npm run typecheck` fails on missing `evals/` modules, and four unit test files fail: `error-rate`, `eval-checkers`, `eval-results` and `eval-runner`. Comments that cite SPEC or architecture sections refer to those removed docs (see git history).
+- `BUG-033` in `phase-03-bugs.test.ts` measures time and can fail on a busy computer.
 
 ## Architecture
 
@@ -32,10 +32,10 @@ The **main process** holds all logic, secrets and network calls. Three sandboxed
 1. `hotkey.ts` uses `globalShortcut`, plus `key-hook.ts` (`uiohook-napi`) where key release matters. With no text selected, `hotkey-router.ts` passes the key on to the `dictation.ts` state machine (`idle`, `listening`, `processing`).
 2. `recording.ts` gives the state machine its effects. It remembers the foreground window, tells the overlay to record, enforces time limits and holds failed audio in memory for one Retry.
 3. The overlay records and returns a WAV over IPC. Each recording has an `id`, so late deliveries are ignored.
-4. `pipeline.ts` runs the speech provider chain, light punctuation, the active mode's AI prompt, insertion, and the history save. It never throws; it returns the next overlay view.
+4. `pipeline.ts` runs speech to text, light punctuation, the active mode's AI prompt, insertion, and the history save. It never throws; it returns the next overlay view.
 5. `insert/` pastes through the clipboard and Ctrl+V (typing key by key breaks Bangla and emoji), then restores the clipboard. If the target is elevated or cannot be focused, the text stays on the clipboard.
 
-If the AI step fails, the raw transcript is inserted instead. Keep that property: a provider or AI failure must never lose what the user said.
+If the AI step fails, the raw transcript is inserted instead. Keep that property: a speech or AI failure must never lose what the user said.
 
 ### Editing selected text
 
@@ -51,13 +51,13 @@ There is one hotkey. `hotkey-router.ts` decides what a press does: with text sel
 
 `src/shared/ipc.ts` is the only place channels and events are defined, each with strict Zod schemas. To add a channel: define it in `channels`, add the method to `KothonApi`, expose it in `src/preload/index.ts`, and handle it in `src/main/ipc-handlers.ts`, restricting the sender window where that matters, and stub it in `tests/renderer/setup-dom.ts`. Calls return `{ ok, data } | { ok, error }` and never throw; error messages are fixed text so that payloads cannot leak.
 
-### Providers and AI
+### Gemini
 
-- **Speech to text:** one file per provider in `src/main/providers/`, implementing `STTProvider` and throwing `ProviderError` with a typed `kind`. `speech.ts` builds the chain in the user's order, and `fallback.ts` skips unusable providers and moves on when one fails. Custom providers have a user-supplied endpoint.
-- **Text AI:** always goes through `src/main/ai/client.ts` (Gemini), which adds the timeout, structured output and usage recording. It uses the Gemini speech provider's key.
+- **API key:** there is one, saved by the user under Settings, API key. It is never read from `.env` or the environment. `src/main/secrets.ts` stores it in the `gemini` row of the `providers` table. Rows of other services from older versions are ignored.
+- **Speech to text:** `src/main/providers/gemini.ts` implements `STTProvider` and throws `ProviderError` with a typed `kind` (`src/shared/gemini.ts`). `speech.ts` wraps it with the key check, timeout, cancellation and connection test, and never throws. `mock.ts` stands in for it in tests and E2E builds.
+- **Text AI:** always goes through `src/main/ai/client.ts`, which adds the timeout, structured output and usage recording. It uses the same key.
 - **Modes:** ids are in `src/shared/modes.ts`, and `src/main/ai/modes.ts` maps each to a prompt in `ai/prompts/`. Bump a prompt's `VERSION` when you change it. The transcript goes only in the user turn, inside `transcriptBlock()`, and is treated as data, never as instructions.
-- All provider and AI calls are wrapped by `trackUsage` / `withUsage`.
-- When running from source, `.env` supplies fallback keys (`GEMINI_API_KEY`, `DEEPGRAM_API_KEY`, `OPENAI_API_KEY`). A key saved in the app wins, and packaged builds never read the file.
+- All Gemini calls are wrapped by `trackUsage` / `withUsage`.
 
 ### Data
 
@@ -68,11 +68,11 @@ SQLite (`better-sqlite3`) in `userData/kothon.db`, with one repo per table in `s
 
 ### E2E builds
 
-`import.meta.env.MODE === 'e2e'` swaps in mock speech providers, disables the text AI, only pastes into Kothon's own windows, and exposes `globalThis.kothonTest`. Each test launches on a temporary profile with a fake microphone (`tests/e2e/electron-app.ts`).
+`import.meta.env.MODE === 'e2e'` swaps in a mock speech provider, disables the text AI, only pastes into Kothon's own windows, and exposes `globalThis.kothonTest`. Each test launches on a temporary profile with a fake microphone (`tests/e2e/electron-app.ts`).
 
 ## Project rules
 
-- **Secrets:** API keys are encrypted with `safeStorage` and never leave main; renderers only see `hasKey` and `last4`. Do not read `.env`.
+- **Secrets:** the API key is encrypted with `safeStorage` and never leaves main; renderers only see `hasKey` and `last4`. Do not read `.env`.
 - **Logging:** use the redacting logger in `src/main/logger.ts` (`no-console` is an error in `src/`). Never put keys, audio, transcripts or clipboard text in logs or error messages.
 - **Windows:** create every window through `createSecureWindow` (`src/main/windows.ts`). The overlay must never take focus.
 - **CSP:** it comes from `src/shared/csp.ts` and blocks inline styles injected at runtime and `data:` fonts, so bundle such assets.

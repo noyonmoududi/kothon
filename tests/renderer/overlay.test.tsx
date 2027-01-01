@@ -87,3 +87,21 @@ describe('overlay buttons', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 })
+
+describe('overlay listening controls', () => {
+  it('shows the time and pauses, resumes and stops the recording', () => {
+    const overlayAction = vi.fn()
+    Object.assign(window.kothon, { overlayAction })
+    render(<Overlay />)
+
+    act(() => send({ state: 'listening', clock: { elapsedMs: 65_000, since: null } }))
+    expect(screen.getByRole('timer').textContent).toBe('1:05')
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }))
+
+    act(() => send({ state: 'listening', clock: { elapsedMs: 65_000, since: Date.now() } }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+
+    expect(overlayAction.mock.calls).toEqual([['resume'], ['pause'], ['stop']])
+  })
+})

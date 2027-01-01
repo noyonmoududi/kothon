@@ -12,7 +12,7 @@ const TEXT = {
   group: 'Go to',
 }
 
-/** Skeleton: it only navigates for now. Opens with Ctrl+K. */
+/** Goes to a page. Opens with Ctrl+K. */
 export function CommandPalette() {
   const [open, setOpen] = useState(false)
 
