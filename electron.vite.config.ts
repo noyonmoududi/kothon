@@ -45,6 +45,7 @@ export default defineConfig({
         input: {
           index: resolve(import.meta.dirname, 'src/renderer/index.html'),
           overlay: resolve(import.meta.dirname, 'src/renderer/overlay.html'),
+          edit: resolve(import.meta.dirname, 'src/renderer/edit.html'),
         },
       },
     },

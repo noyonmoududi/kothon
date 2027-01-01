@@ -12,6 +12,8 @@ export interface AiRequest<T> {
   /** The answer is requested as JSON of this shape and checked against it. */
   schema: z.ZodType<T>
   signal: AbortSignal
+  /** Overrides the usual time limit. */
+  timeoutMs?: number
 }
 
 export interface AiClient {
@@ -45,11 +47,12 @@ export function createAiClient({
   getApiKey,
   getModel,
   record,
-  timeoutMs = AI_TIMEOUT_MS,
+  timeoutMs: usualTimeoutMs = AI_TIMEOUT_MS,
   connect = connectGemini,
 }: AiClientDeps): AiClient {
   return {
-    async generate<T>({ system, input, schema, signal }: AiRequest<T>): Promise<T> {
+    async generate<T>(request: AiRequest<T>): Promise<T> {
+      const { system, input, schema, signal, timeoutMs = usualTimeoutMs } = request
       const apiKey = await getApiKey()
       if (!apiKey) throw new ProviderError('auth', 'No Gemini API key')
       const model = getModel()

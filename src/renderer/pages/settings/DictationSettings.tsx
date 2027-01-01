@@ -9,6 +9,7 @@ const TEXT = {
   professionalTone: 'Professional mode tone',
   tones: { friendly: 'Friendly', formal: 'Formal' },
   hotkey: 'Dictation hotkey',
+  hotkeyHint: 'With text selected, it opens a small window to change that text instead.',
   recordingMode: 'How the hotkey works',
   recordingModes: {
     toggle: 'Press to start and stop',
@@ -38,6 +39,7 @@ export function DictationSettings(props: DictationSettingsProps) {
         value={settings.hotkey}
         onRecord={saveHotkey}
       />
+      <p className="py-3 text-sm text-muted-foreground">{TEXT.hotkeyHint}</p>
       <SelectRow
         id="recordingMode"
         label={TEXT.recordingMode}

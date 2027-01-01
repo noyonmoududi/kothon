@@ -88,3 +88,5 @@ export function createDictation(effects: DictationEffects, now: () => number = D
     fail: end,
   }
 }
+
+export type Dictation = ReturnType<typeof createDictation>

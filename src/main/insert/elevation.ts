@@ -1,3 +1,4 @@
+import { win32 } from 'node:path'
 import koffi from 'koffi'
 
 const PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
@@ -17,6 +18,9 @@ function bind() {
     closeHandle: kernel32.func('int __stdcall CloseHandle(intptr_t handle)') as (
       handle: number | bigint,
     ) => number,
+    imageName: kernel32.func(
+      'int __stdcall QueryFullProcessImageNameW(intptr_t process, uint32_t flags, _Out_ uint16_t *name, _Inout_ uint32_t *size)',
+    ) as (process: number | bigint, flags: number, name: Uint16Array, size: [number]) => number,
     openToken: advapi32.func(
       'int __stdcall OpenProcessToken(intptr_t process, uint32_t access, _Out_ intptr_t *token)',
     ) as (process: number | bigint, access: number, token: Out) => number,
@@ -46,6 +50,23 @@ export function isProcessElevated(pid: number): boolean {
     } finally {
       closeHandle(token[0])
     }
+  } finally {
+    closeHandle(handle)
+  }
+}
+
+const MAX_PATH_LENGTH = 1024
+
+/** The file name of the program, in lower case, for example `notepad.exe`. Empty if unknown. */
+export function programName(pid: number): string {
+  const { openProcess, closeHandle, imageName } = api()
+  const handle = openProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid)
+  if (!handle) return ''
+  try {
+    const path = new Uint16Array(MAX_PATH_LENGTH)
+    const size: [number] = [MAX_PATH_LENGTH]
+    if (!imageName(handle, 0, path, size)) return ''
+    return win32.basename(String.fromCharCode(...path.subarray(0, size[0]))).toLowerCase()
   } finally {
     closeHandle(handle)
   }

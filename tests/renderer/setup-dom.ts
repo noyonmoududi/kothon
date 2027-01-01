@@ -22,6 +22,8 @@ export function stubBrowser() {
     completeRecording: vi.fn(),
     failRecording: vi.fn(),
     overlayAction: vi.fn(),
+    editAction: vi.fn(),
+    onEditView: vi.fn(() => () => {}),
     ping: vi.fn(),
     listHistory: vi.fn(async () => ({ ok: true as const, data: { items: [], total: 0 } })),
     copyDictation: vi.fn(),

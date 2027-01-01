@@ -5,6 +5,7 @@ import {
 } from '@shared/constants'
 import type { OutputMode } from '@shared/schemas'
 import type { TextClipboard } from './clipboard'
+import { sleep, waitFor } from './wait'
 
 /** The Windows calls that pasting needs. */
 export interface InputTarget {
@@ -41,9 +42,6 @@ export type InsertResult =
   | { ok: true; method: 'copied'; reason?: FallbackReason }
   | { ok: false; error: 'cancelled' | 'clipboard' }
 
-const POLL_MS = 25
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 /** Windows stores line breaks as CRLF. */
 const sameText = (a: string, b: string) => a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\n')
 
@@ -52,21 +50,14 @@ const sameText = (a: string, b: string) => a.replace(/\r\n/g, '\n') === b.replac
  * Bangla and emoji. When pasting is not possible the text stays on the clipboard.
  */
 export function createInserter({ clipboard, target, log, delay = sleep }: InserterDeps) {
-  async function waitFor(done: () => boolean, timeoutMs: number): Promise<boolean> {
-    for (let waited = 0; !done(); waited += POLL_MS) {
-      if (waited >= timeoutMs) return false
-      await delay(POLL_MS)
-    }
-    return true
-  }
-
   /** Brings the target to the front with a free keyboard, or says why it cannot. */
   async function prepare(goal: bigint): Promise<FallbackReason | undefined> {
     if (goal === 0n) return 'focus'
     if (target.isElevated(goal)) return 'elevated'
     if (target.foregroundWindow() !== goal) target.focusWindow(goal)
-    if (!(await waitFor(() => target.foregroundWindow() === goal, FOCUS_TIMEOUT_MS))) return 'focus'
-    if (!(await waitFor(() => !target.modifierHeld(), KEY_RELEASE_TIMEOUT_MS))) return 'keys'
+    if (!(await waitFor(() => target.foregroundWindow() === goal, FOCUS_TIMEOUT_MS, delay)))
+      return 'focus'
+    if (!(await waitFor(() => !target.modifierHeld(), KEY_RELEASE_TIMEOUT_MS, delay))) return 'keys'
     // The user may have switched away while a key was still down.
     if (target.foregroundWindow() !== goal) return 'focus'
     return undefined

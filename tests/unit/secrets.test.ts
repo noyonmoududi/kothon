@@ -49,6 +49,8 @@ function setup(safeStorage = fakeSafeStorage(), log: Pick<Logger, 'warn'> = { wa
   registerIpcHandlers({ handle: (name, handler) => void handlers.set(name, handler as never) }, {
     secrets,
     overlayContents: () => undefined,
+    editContents: () => undefined,
+    editAction: vi.fn(),
   } as never)
   const invoke = async (name: string, payload: unknown) => handlers.get(name)?.({}, payload)
   return { secrets, invoke, log }

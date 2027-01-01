@@ -7,7 +7,7 @@ export type SecureWindowOptions = Omit<BrowserWindowConstructorOptions, 'webPref
 
 export function createSecureWindow(
   options: SecureWindowOptions,
-  page: 'index' | 'overlay' = 'index',
+  page: 'index' | 'overlay' | 'edit' = 'index',
 ): BrowserWindow {
   const window = new BrowserWindow({
     icon: appIcon,

@@ -20,6 +20,8 @@ export interface RecordingDeps {
   pipeline: Pick<Pipeline, 'run'>
   /** Read at each start, so a changed setting applies to the next recording. */
   audioInput: () => AudioInput
+  /** Shared with everything else that uses the recorder, so that no audio is mixed up. */
+  nextId?: () => number
 }
 
 /** One dictation from key press to result: the state machine and what each step does. */
@@ -79,7 +81,7 @@ export function createRecording(deps: RecordingDeps) {
   const dictation = createDictation({
     start: () => {
       targetWindow = foregroundWindow()
-      id += 1
+      id = deps.nextId?.() ?? id + 1
       limitReached = false
       startedAt = Date.now()
       overlay.show({ state: 'listening' })

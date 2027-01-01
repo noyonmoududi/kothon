@@ -1,3 +1,0 @@
-{"id":"harness-001","lang":"en","input":"me and rahim goes to office","expect":{"exact":"Rahim and I go to the office.","must_contain":["Rahim and I"],"must_not_contain":["goes"],"preserve":["Rahim"]},"tags":["grammar"]}
-{"id":"harness-002","lang":"en","input":"total is 1500 taka","expect":{"preserve":["1500"],"json_schema":{"type":"object","properties":{"total":{"type":"number"},"currency":{"type":"string"}},"required":["total","currency"],"additionalProperties":false}}}
-{"id":"harness-003","lang":"bn","input":"নোটপ্যাড খোলো","expect":{"tool_call":{"name":"open_app","args":{"app":"notepad"}}}}

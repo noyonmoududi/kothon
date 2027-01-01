@@ -70,6 +70,8 @@ function setup({ available = true } = {}) {
     providers: catalog,
     secrets,
     overlayContents: () => undefined,
+    editContents: () => undefined,
+    editAction: vi.fn(),
   } as never)
   const invoke = async <T>(name: string, payload: unknown) =>
     (await handlers.get(name)?.({}, payload)) as IpcResult<T>

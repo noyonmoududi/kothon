@@ -126,6 +126,51 @@ export const KEY_RELEASE_TIMEOUT_MS = 1000
 /** The target reads the clipboard after Ctrl+V arrives, so the old content waits this long. */
 export const CLIPBOARD_RESTORE_DELAY_MS = 500
 
+/** How long an app gets to answer a copy before the hotkey starts a dictation instead. */
+export const COPY_TIMEOUT_MS = 250
+/**
+ * An app that answers later than that still must not change the user's clipboard. Shorter than
+ * the shortest dictation, whose own paste must not be taken for such an answer.
+ */
+export const LATE_COPY_MS = 300
+/** The longest selected text that can be edited. */
+export const MAX_SELECTION_LENGTH = 20_000
+export const MAX_INSTRUCTION_LENGTH = 2000
+/** A long selection takes longer to rewrite than a dictation, and the user sees it working. */
+export const EDIT_AI_TIMEOUT_MS = 45_000
+/** Small until there is a result to read. */
+export const EDIT_POPUP_SIZE = { width: 440, height: 208, resultHeight: 380 }
+
+/** Editors that copy the whole line when nothing is selected, and do not say so. Lower case. */
+export const LINE_COPY_PROGRAMS = [
+  'clion64.exe',
+  'goland64.exe',
+  'idea64.exe',
+  'notepad++.exe',
+  'phpstorm64.exe',
+  'pycharm64.exe',
+  'rider64.exe',
+  'rubymine64.exe',
+  'studio64.exe',
+  'sublime_text.exe',
+  'webstorm64.exe',
+]
+
+export const EDIT_MESSAGES = {
+  tooLong: 'The selected text is too long. Select less than 20,000 characters.',
+  lost: 'The text could not be pasted or copied. Try again.',
+  copied: 'Copied to the clipboard.',
+  failed: {
+    timeout: 'The AI took too long. Check your internet connection and try again.',
+    auth: 'Editing needs a working Gemini API key. Check Providers and keys in Settings.',
+    model: 'Gemini rejected the model name. Check Models in Settings.',
+    rate_limit: 'The Gemini limit is reached. Try again later.',
+    unsupported: 'Gemini could not handle this text.',
+    cancelled: 'Cancelled.',
+    unknown: 'The text could not be rewritten. Try again.',
+  },
+}
+
 /** Why the text was left on the clipboard instead of being pasted. */
 export const INSERT_MESSAGES = {
   elevated: 'That window runs as administrator. The text is copied: press Ctrl+V.',

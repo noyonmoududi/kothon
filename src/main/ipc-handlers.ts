@@ -1,5 +1,6 @@
 import type { HistoryPage, HistoryRequest } from '@shared/history'
 import { channels, createHandler, type Channel } from '@shared/ipc'
+import type { EditAction } from '@shared/edit'
 import type { ModeId } from '@shared/modes'
 import type { OverlayAction } from '@shared/overlay'
 import type { RecordingFailure } from '@shared/recorder'
@@ -19,6 +20,8 @@ interface Services {
   completeRecording: (id: number, audio: ArrayBuffer, usedDefaultMicrophone?: boolean) => void
   failRecording: (id: number, reason: RecordingFailure) => void
   overlayAction: (action: OverlayAction) => void
+  editContents: () => WebContents | undefined
+  editAction: (action: EditAction) => void
   secrets: Pick<Secrets, 'status' | 'setKey' | 'deleteKey'>
   providers: ProviderCatalog
   clearAllData: () => void
@@ -45,6 +48,8 @@ export function registerIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>, services: 
   }
 
   const fromOverlay = (sender: WebContents) => sender === services.overlayContents()
+  const fromEditPopup = (sender: WebContents) => sender === services.editContents()
+  const fromMainWindow = (sender: WebContents) => !fromOverlay(sender) && !fromEditPopup(sender)
 
   handle(channels.appPing, ({ message }) => ({ message }))
   handle(channels.settingsGet, () => services.getSettings())
@@ -60,7 +65,7 @@ export function registerIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>, services: 
       services.captureHotkey(active)
       return {}
     },
-    (sender) => sender !== services.overlayContents(),
+    fromMainWindow,
   )
   handle(channels.secretsStatus, ({ providerId }) => services.secrets.status(providerId))
   handle(channels.secretsSet, ({ providerId, key }) => services.secrets.setKey(providerId, key))
@@ -91,7 +96,7 @@ export function registerIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>, services: 
       services.clearAllData()
       return {}
     },
-    (sender) => sender !== services.overlayContents(),
+    fromMainWindow,
   )
   handle(channels.historyClear, () => {
     services.history.clear()
@@ -112,6 +117,14 @@ export function registerIpcHandlers(ipcMain: Pick<IpcMain, 'handle'>, services: 
       return {}
     },
     fromOverlay,
+  )
+  handle(
+    channels.editAction,
+    (action) => {
+      services.editAction(action)
+      return {}
+    },
+    fromEditPopup,
   )
   handle(
     channels.recordingFailed,

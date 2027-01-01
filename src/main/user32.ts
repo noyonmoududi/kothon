@@ -8,7 +8,9 @@ const VK = { shift: 0x10, ctrl: 0x11, alt: 0x12, leftWin: 0x5b, rightWin: 0x5c }
 const INPUT_MOUSE = 0
 const INPUT_KEYBOARD = 1
 const MOUSEEVENTF_MOVE = 0x0001
+const KEYEVENTF_EXTENDEDKEY = 0x0001
 const KEYEVENTF_KEYUP = 0x0002
+const VK_INSERT = 0x2d
 const VK_V = 0x56
 const SW_RESTORE = 9
 
@@ -55,6 +57,9 @@ function bind() {
       'uint32_t __stdcall GetWindowThreadProcessId(intptr_t window, _Out_ uint32_t *pid)',
     ) as (window: bigint, pid: [number]) => number,
     foreground: user32.func('intptr_t __stdcall GetForegroundWindow()') as () => number | bigint,
+    clipboardSequence: user32.func(
+      'uint32_t __stdcall GetClipboardSequenceNumber()',
+    ) as () => number,
     keyState: user32.func('short __stdcall GetAsyncKeyState(int)') as (key: number) => number,
   }
 }
@@ -99,14 +104,33 @@ const keyInput = (key: number, flags: number) => ({
   data: { ki: { wVk: key, wScan: 0, dwFlags: flags, time: 0, dwExtraInfo: 0 } },
 })
 
-/** Ctrl+V in one call, so no other input can land in the middle of it. */
-export function sendPaste(): boolean {
-  const inputs = [
+/** Changes whenever anything is put on the clipboard. */
+export const clipboardSequence = (): number => api().clipboardSequence()
+
+/** Sends key events in one call, so no other input can land in the middle of them. */
+function send(inputs: object[]): boolean {
+  const { sendInput, inputSize } = api()
+  return sendInput(inputs.length, inputs, inputSize) === inputs.length
+}
+
+export const sendPaste = (): boolean =>
+  send([
     keyInput(VK.ctrl, 0),
     keyInput(VK_V, 0),
     keyInput(VK_V, KEYEVENTF_KEYUP),
     keyInput(VK.ctrl, KEYEVENTF_KEYUP),
-  ]
-  const { sendInput, inputSize } = api()
-  return sendInput(inputs.length, inputs, inputSize) === inputs.length
+  ])
+
+/**
+ * Ctrl+Insert, which copies like Ctrl+C but never stops a program in a terminal. A Ctrl that
+ * the user holds stays down, so that holding the hotkey is not cut short.
+ */
+export function sendCopy(): boolean {
+  const held = isKeyDown(VK.ctrl)
+  return send([
+    keyInput(VK.ctrl, 0),
+    keyInput(VK_INSERT, KEYEVENTF_EXTENDEDKEY),
+    keyInput(VK_INSERT, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP),
+    ...(held ? [] : [keyInput(VK.ctrl, KEYEVENTF_KEYUP)]),
+  ])
 }

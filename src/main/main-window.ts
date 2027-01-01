@@ -7,7 +7,7 @@ import { createSecureWindow } from './windows'
 
 const DEFAULT_SIZE = { width: 1000, height: 700 }
 // Match --background in globals.css, so no other color shows before the page paints.
-const BACKGROUND = { light: '#ffffff', dark: '#060f0e' }
+export const BACKGROUND = { light: '#ffffff', dark: '#060f0e' }
 
 export function createMainWindow(
   settings: SettingsRepo,

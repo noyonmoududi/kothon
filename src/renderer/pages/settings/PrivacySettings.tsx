@@ -30,7 +30,8 @@ const TEXT = {
   shortenCancel: 'Keep them',
   shortenConfirm: 'Delete older',
   sources: 'Context sources allowed',
-  sourcesHint: 'What Kothon may read to understand a request. No feature reads these yet.',
+  sourcesHint:
+    'What Kothon may read on its own to understand a request. No feature does this yet. Editing selected text only reads your selection when you press the hotkey.',
   sourceNames: {
     selection: 'Selected text',
     clipboard: 'Clipboard',

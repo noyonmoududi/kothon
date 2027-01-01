@@ -1,0 +1,6 @@
+/* The popup is exactly as large as its window, so the page itself never scrolls. */
+html,
+body {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}

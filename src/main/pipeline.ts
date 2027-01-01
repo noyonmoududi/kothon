@@ -44,7 +44,7 @@ export interface PipelineOutcome {
   canRetry: boolean
 }
 
-type Failed = Extract<TranscribeResult, { ok: false }>
+export type Failed = Extract<TranscribeResult, { ok: false }>
 
 /** Abort reason when all data was cleared: unlike after a cancel, nothing may be saved. */
 export const DATA_CLEARED = 'data_cleared'
@@ -52,12 +52,12 @@ export const DATA_CLEARED = 'data_cleared'
 const PREVIEW_LENGTH = 200
 
 /** How long each provider gets for this recording. */
-function timeoutFor(audio: Buffer): number {
+export function timeoutFor(audio: Buffer): number {
   const minutes = (wavDurationMs(new Uint8Array(audio).buffer) ?? 0) / 60_000
   return Math.round(STT_TIMEOUT_MS + minutes * STT_TIMEOUT_PER_MINUTE_MS)
 }
 
-function failureMessage({ kind, failures, skipped }: Failed): string {
+export function failureMessage({ kind, failures, skipped }: Failed): string {
   if (failures.length > 0) return TEXT.failed[kind]
   // Language is only checked for a provider with a key, so that is the more exact reason.
   if (skipped.some(({ reason }) => reason === 'unsupported_language')) return TEXT.noProvider

@@ -7,6 +7,7 @@ import {
   type HistoryPage,
   type HistoryRequest,
 } from './history'
+import { editActionSchema, editViewSchema, type EditAction, type EditView } from './edit'
 import {
   overlayActionSchema,
   overlayViewSchema,
@@ -156,12 +157,15 @@ export const channels = {
   ),
   recordingFailed: defineChannel('recording:failed', recordingFailedSchema, z.strictObject({})),
   overlayAction: defineChannel('overlay:action', overlayActionSchema, z.strictObject({})),
+  // Accepted from the edit popup only.
+  editAction: defineChannel('edit:action', editActionSchema, z.strictObject({})),
 }
 
 /** Messages main pushes to a renderer. */
 export const events = {
   overlayState: { name: 'overlay:state', payload: overlayViewSchema },
   recorderCommand: { name: 'recorder:command', payload: recorderCommandSchema },
+  editView: { name: 'edit:view', payload: editViewSchema },
   historyChanged: { name: 'history:changed', payload: z.strictObject({}) },
   /** Settings can change outside the window, for example the mode from the tray. */
   settingsChanged: { name: 'settings:changed', payload: settingsSchema },
@@ -179,6 +183,8 @@ export interface KothonApi {
   /** Returns the unsubscribe function. */
   onOverlayState(listener: (view: OverlayView) => void): () => void
   onRecorderCommand(listener: (command: RecorderCommand) => void): () => void
+  editAction(action: EditAction): Promise<IpcResult<Record<string, never>>>
+  onEditView(listener: (view: EditView) => void): () => void
   listHistory(request: HistoryRequest): Promise<IpcResult<HistoryPage>>
   copyDictation(id: number): Promise<IpcResult<Record<string, never>>>
   deleteDictation(id: number): Promise<IpcResult<Record<string, never>>>

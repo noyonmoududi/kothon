@@ -1,7 +1,13 @@
 import { join } from 'node:path'
-import { APP_NAME, DEBUG_LOG_ARG } from '@shared/constants'
+import {
+  APP_NAME,
+  DEBUG_LOG_ARG,
+  DICTATION_MESSAGES,
+  MAX_INSTRUCTION_LENGTH,
+} from '@shared/constants'
 import { events } from '@shared/ipc'
 import { nextMode, type ModeId } from '@shared/modes'
+import { languageHint } from '@shared/language'
 import type { OutputMode, SetHotkeyResult, Settings, SettingsPatch } from '@shared/schemas'
 import {
   app,
@@ -22,6 +28,7 @@ import electronLog from 'electron-log/main'
 import trayOnDark from '../../resources/icons/tray-on-dark.ico?asset'
 import trayOnLight from '../../resources/icons/tray-on-light.ico?asset'
 import { createAiClient, type AiClient } from './ai/client'
+import { runEdit } from './ai/edit'
 import { applyAutostart } from './autostart'
 import { openDatabase, resetDatabase } from './db/client'
 import { createSecrets, type Secrets } from './secrets'
@@ -30,9 +37,13 @@ import { createProvidersRepo, type ProvidersRepo } from './db/repos/providers'
 import { createUsageRepo, type UsageRepo } from './db/repos/usage'
 import { createSettingsRepo, type SettingsRepo } from './db/repos/settings'
 import { saveDebugRecording } from './debug-recording'
+import { createSelectionEdit } from './edit-selection'
+import { createEditPopup, createEditWindow } from './edit-window'
 import { createHotkeyService, HOOK_FAILED_MESSAGE, hotkeyConflictMessage } from './hotkey'
+import { createHotkeyRouter } from './hotkey-router'
 import { createClipboard } from './insert/clipboard'
 import { createInserter } from './insert/insert'
+import { createSelectionReader } from './insert/selection'
 import { inputTarget } from './insert/target'
 import { createKeyHook } from './key-hook'
 import { registerIpcHandlers } from './ipc-handlers'
@@ -43,7 +54,8 @@ import { createModeHotkeys } from './mode-hotkeys'
 import { allowOnlyMicrophone } from './media-permissions'
 import { createOverlay } from './overlay'
 import { createOverlayWindow } from './overlay-window'
-import { createPipeline } from './pipeline'
+import { createPipeline, failureMessage, timeoutFor } from './pipeline'
+import { transcribeWithFallback } from './providers/fallback'
 import { readDevKey } from './providers/dev-key'
 import { createMockProvider, type MockBehavior } from './providers/mock'
 import { createProviderCatalog } from './providers/catalog'
@@ -53,7 +65,7 @@ import type { STTProvider } from './providers/types'
 import { createRecording } from './recording'
 import { createRetention } from './retention'
 import { createTrayController } from './tray'
-import { foregroundWindowHandle, isKeyDown, windowProcessId } from './user32'
+import { focusWindow, foregroundWindowHandle, isKeyDown, windowProcessId } from './user32'
 
 const log = configureLogger(electronLog, {
   file: join(app.getPath('userData'), 'logs', 'main.log'),
@@ -92,22 +104,25 @@ const overlay = createOverlay({
   },
 })
 
-const inserter = createInserter({
-  clipboard: createClipboard({ clipboard, Item: ClipboardItem }),
-  // E2E builds only paste into Kothon itself, never into the developer's other programs.
-  target:
-    import.meta.env.MODE === 'e2e'
-      ? {
-          ...inputTarget,
-          sendPaste: () =>
-            windowProcessId(foregroundWindowHandle()) === process.pid && inputTarget.sendPaste(),
-        }
-      : inputTarget,
-  log,
-})
+const textClipboard = createClipboard({ clipboard, Item: ClipboardItem })
+const ownWindowInFront = () => windowProcessId(foregroundWindowHandle()) === process.pid
+// E2E builds only send keys to Kothon itself, never to the developer's other programs.
+const target =
+  import.meta.env.MODE === 'e2e'
+    ? {
+        ...inputTarget,
+        sendPaste: () => ownWindowInFront() && inputTarget.sendPaste(),
+        sendCopy: () => ownWindowInFront() && inputTarget.sendCopy(),
+      }
+    : inputTarget
+
+const inserter = createInserter({ clipboard: textClipboard, target, log })
+const selectionReader = createSelectionReader({ clipboard: textClipboard, target, log })
 
 /** E2E builds never reach a real provider. They hear nothing until a test says otherwise. */
 let mockAnswer: MockBehavior = { text: '' }
+/** What the text AI answers in E2E builds. It fails until a test says otherwise. */
+let mockAiText: string | undefined
 
 /** Sends an event to every window but the overlay. */
 function broadcast(channel: string, payload: unknown): void {
@@ -135,7 +150,12 @@ const counted = (provider: STTProvider, getModel: () => string) =>
 const ai: AiClient =
   import.meta.env.MODE === 'e2e'
     ? // E2E builds never reach the real service, so every AI mode falls back to the raw text.
-      { generate: () => Promise.reject(new Error('No AI in E2E builds')) }
+      {
+        generate: async ({ schema }) => {
+          if (mockAiText === undefined) throw new Error('No AI in E2E builds')
+          return schema.parse({ text: mockAiText })
+        },
+      }
     : createAiClient({
         getApiKey: async () =>
           (await secrets.getKey('gemini')) ?? readDevKey(app, 'GEMINI_API_KEY'),
@@ -154,16 +174,65 @@ const pipeline = createPipeline({
   },
   log,
 })
+/** One recorder serves dictation and editing, so their recordings share one count. */
+let recordingId = 0
+const nextRecordingId = () => (recordingId += 1)
+
+const audioInput = () => {
+  const { microphone, echoCancellation } = settings.get()
+  return { microphone, echoCancellation }
+}
+
 const recording = createRecording({
+  nextId: nextRecordingId,
   overlay,
   foregroundWindow: foregroundWindowHandle,
   pipeline,
-  audioInput: () => {
-    const { microphone, echoCancellation } = settings.get()
-    return { microphone, echoCancellation }
-  },
+  audioInput,
 })
 const { dictation } = recording
+
+const editPopup = createEditPopup({
+  createWindow: createEditWindow,
+  screen: {
+    getCursorScreenPoint: () => screen.getCursorScreenPoint(),
+    getDisplayNearestPoint: (point) => screen.getDisplayNearestPoint(point),
+  },
+  focusWindow,
+  onClosed: () => edit.close(),
+})
+
+const edit = createSelectionEdit({
+  popup: editPopup,
+  rewrite: (instruction, selection, signal) => runEdit(ai, instruction, selection, signal),
+  transcribe: async (audio, signal) => {
+    const result = await transcribeWithFallback(speech.chain(), {
+      audio,
+      mime: 'audio/wav',
+      lang: languageHint(settings.get().language),
+      signal,
+      timeoutMs: timeoutFor(audio),
+    })
+    if (!result.ok) return { ok: false, message: failureMessage(result) }
+    const text = result.text.trim().slice(0, MAX_INSTRUCTION_LENGTH)
+    return text ? { ok: true, text } : { ok: false, message: DICTATION_MESSAGES.noSpeech }
+  },
+  insert: (text, window) => inserter.insert({ text, mode: 'paste', targetWindow: window }),
+  copy: textClipboard.writeText,
+  record: overlay.record,
+  nextRecordingId,
+  audioInput,
+  notify: overlay.show,
+  isBusy: () => dictation.state() !== 'idle',
+  log,
+})
+
+const hotkeyRouter = createHotkeyRouter({
+  dictation,
+  edit,
+  foregroundWindow: foregroundWindowHandle,
+  readSelection: selectionReader.read,
+})
 
 const warn = (message: string) =>
   void dialog.showMessageBox({ type: 'warning', title: APP_NAME, message })
@@ -172,9 +241,9 @@ const hotkey = createHotkeyService({
   shortcut: globalShortcut,
   hook: createKeyHook(),
   isKeyDown,
-  onPress: dictation.press,
-  onKeyDown: dictation.keyDown,
-  onKeyUp: dictation.keyUp,
+  onPress: hotkeyRouter.press,
+  onKeyDown: hotkeyRouter.keyDown,
+  onKeyUp: hotkeyRouter.keyUp,
   onConflict: (accelerator) => {
     log.warn('The global hotkey could not be registered')
     warn(hotkeyConflictMessage(accelerator))
@@ -204,7 +273,9 @@ const retention = createRetention({
 
 /** Back to a first start: history, usage, keys and settings are all deleted. */
 function clearAllData(): void {
+  hotkeyRouter.cancel()
   recording.forget()
+  edit.close()
   resetDatabase(database)
   applySettings(settings.get())
   historyChanged()
@@ -315,9 +386,15 @@ function createTray(): void {
     onPauseChange: (paused) => {
       hotkey.setPaused(paused)
       modeHotkeys.setPaused(paused)
-      if (paused) dictation.cancel()
+      if (!paused) return
+      hotkeyRouter.cancel()
+      dictation.cancel()
+      edit.close()
     },
-    startListening: recording.startListening,
+    startListening: () => {
+      edit.close()
+      recording.startListening()
+    },
     quit: () => app.quit(),
     getMode: () => settings.get().mode,
     setMode,
@@ -350,6 +427,7 @@ lifecycle.start(process.argv, () => {
     retention.start()
     lifecycle.onBeforeQuit(retention.destroy)
     lifecycle.onBeforeQuit(recording.destroy)
+    lifecycle.onBeforeQuit(edit.close)
     lifecycle.onBeforeQuit(overlay.destroy)
     if (import.meta.env.MODE === 'e2e') {
       Object.assign(globalThis, {
@@ -365,6 +443,9 @@ lifecycle.start(process.argv, () => {
           },
           answer: (behavior: MockBehavior) => {
             mockAnswer = behavior
+          },
+          aiAnswer: (text: string | undefined) => {
+            mockAiText = text
           },
           insert: (text: string, mode: OutputMode, window: string) =>
             inserter.insert({ text, mode, targetWindow: BigInt(window) }),
@@ -386,6 +467,8 @@ lifecycle.start(process.argv, () => {
         updateSettings,
       }),
       overlayContents: overlay.webContents,
+      editContents: editPopup.webContents,
+      editAction: edit.action,
       history: {
         list: (request) => {
           const page = dictations.list(request)
@@ -412,8 +495,15 @@ lifecycle.start(process.argv, () => {
           historyChanged()
         },
       },
-      completeRecording: recording.complete,
-      failRecording: recording.failed,
+      // Each ignores the recordings of the other.
+      completeRecording: (id, audio, usedDefaultMicrophone) => {
+        recording.complete(id, audio, usedDefaultMicrophone)
+        edit.complete(id, audio)
+      },
+      failRecording: (id, reason) => {
+        recording.failed(id, reason)
+        edit.failed(id, reason)
+      },
       overlayAction: (action) => {
         if (action === 'next-mode') setMode(nextMode(settings.get().mode))
         else if (action === 'retry') recording.retry()
