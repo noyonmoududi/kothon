@@ -29,22 +29,11 @@ import {
   type Settings,
   type SettingsPatch,
 } from './schemas'
-import {
-  addProviderResultSchema,
-  addProviderSchema,
-  providerListSchema,
-  providerTestSchema,
-  type AddProviderRequest,
-  type AddProviderResult,
-  type ProviderTest,
-  type ProviderView,
-} from './providers'
-import { modelNameSchema } from './model'
+import { connectionTestSchema, type ConnectionTest } from './gemini'
 import { MODE_IDS, type ModeId } from './modes'
 import {
   apiKeySchema,
   keyStatusSchema,
-  providerIdSchema,
   setKeyResultSchema,
   type KeyStatus,
   type SetKeyResult,
@@ -75,11 +64,6 @@ function defineChannel<Req extends z.ZodType, Res extends z.ZodType>(
 
 /** Every IPC channel is defined here and nowhere else. */
 export const channels = {
-  appPing: defineChannel(
-    'app:ping',
-    z.strictObject({ message: z.string().min(1).max(100) }),
-    z.strictObject({ message: z.string() }),
-  ),
   settingsGet: defineChannel('settings:get', z.strictObject({}), settingsSchema),
   settingsUpdate: defineChannel('settings:update', settingsPatchSchema, settingsSchema),
   hotkeySet: defineChannel(
@@ -98,48 +82,14 @@ export const channels = {
     z.strictObject({}),
   ),
   // A key only ever travels towards main. No response carries one.
-  secretsStatus: defineChannel(
-    'secrets:status',
-    z.strictObject({ providerId: providerIdSchema }),
-    keyStatusSchema,
-  ),
+  secretsStatus: defineChannel('secrets:status', z.strictObject({}), keyStatusSchema),
   secretsSet: defineChannel(
     'secrets:set',
-    z.strictObject({ providerId: providerIdSchema, key: apiKeySchema }),
+    z.strictObject({ key: apiKeySchema }),
     setKeyResultSchema,
   ),
-  secretsDelete: defineChannel(
-    'secrets:delete',
-    z.strictObject({ providerId: providerIdSchema }),
-    keyStatusSchema,
-  ),
-  providersList: defineChannel('providers:list', z.strictObject({}), providerListSchema),
-  providersAdd: defineChannel('providers:add', addProviderSchema, addProviderResultSchema),
-  providersRemove: defineChannel(
-    'providers:remove',
-    z.strictObject({ providerId: providerIdSchema }),
-    providerListSchema,
-  ),
-  providersEnable: defineChannel(
-    'providers:enable',
-    z.strictObject({ providerId: providerIdSchema, enabled: z.boolean() }),
-    providerListSchema,
-  ),
-  providersReorder: defineChannel(
-    'providers:reorder',
-    z.strictObject({ ids: z.array(providerIdSchema).max(50) }),
-    providerListSchema,
-  ),
-  providersSetModel: defineChannel(
-    'providers:set-model',
-    z.strictObject({ providerId: providerIdSchema, model: modelNameSchema }),
-    providerListSchema,
-  ),
-  providersTest: defineChannel(
-    'providers:test',
-    z.strictObject({ providerId: providerIdSchema }),
-    providerTestSchema,
-  ),
+  secretsDelete: defineChannel('secrets:delete', z.strictObject({}), keyStatusSchema),
+  geminiTest: defineChannel('gemini:test', z.strictObject({}), connectionTestSchema),
   historyList: defineChannel('history:list', historyRequestSchema, historyPageSchema),
   historyCopy: defineChannel('history:copy', dictationIdSchema, z.strictObject({})),
   historyDelete: defineChannel('history:delete', dictationIdSchema, z.strictObject({})),
@@ -199,19 +149,10 @@ export interface KothonApi {
   setModeHotkey(mode: ModeId, accelerator: string | null): Promise<IpcResult<SetHotkeyResult>>
   onSettingsChanged(listener: (settings: Settings) => void): () => void
   captureHotkey(active: boolean): Promise<IpcResult<Record<string, never>>>
-  getKeyStatus(providerId: string): Promise<IpcResult<KeyStatus>>
-  setKey(providerId: string, key: string): Promise<IpcResult<SetKeyResult>>
-  deleteKey(providerId: string): Promise<IpcResult<KeyStatus>>
-  listProviders(): Promise<IpcResult<ProviderView[]>>
-  addProvider(request: AddProviderRequest): Promise<IpcResult<AddProviderResult>>
-  removeProvider(providerId: string): Promise<IpcResult<ProviderView[]>>
-  enableProvider(providerId: string, enabled: boolean): Promise<IpcResult<ProviderView[]>>
-  reorderProviders(ids: string[]): Promise<IpcResult<ProviderView[]>>
-  setProviderModel(providerId: string, model: string): Promise<IpcResult<ProviderView[]>>
-  testProvider(providerId: string): Promise<IpcResult<ProviderTest>>
-  ping(
-    request: z.input<typeof channels.appPing.request>,
-  ): Promise<IpcResult<z.output<typeof channels.appPing.response>>>
+  getKeyStatus(): Promise<IpcResult<KeyStatus>>
+  setKey(key: string): Promise<IpcResult<SetKeyResult>>
+  deleteKey(): Promise<IpcResult<KeyStatus>>
+  testConnection(): Promise<IpcResult<ConnectionTest>>
 }
 
 /**

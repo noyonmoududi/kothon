@@ -24,7 +24,6 @@ export function stubBrowser() {
     overlayAction: vi.fn(),
     editAction: vi.fn(),
     onEditView: vi.fn(() => () => {}),
-    ping: vi.fn(),
     listHistory: vi.fn(async () => ({ ok: true as const, data: { items: [], total: 0 } })),
     copyDictation: vi.fn(),
     deleteDictation: vi.fn(),
@@ -37,16 +36,10 @@ export function stubBrowser() {
     setModeHotkey: vi.fn(),
     onSettingsChanged: vi.fn(() => () => {}),
     captureHotkey: vi.fn(),
-    listProviders: vi.fn(async () => ({ ok: true as const, data: [] })),
-    addProvider: vi.fn(),
-    removeProvider: vi.fn(),
-    enableProvider: vi.fn(),
-    reorderProviders: vi.fn(),
-    setProviderModel: vi.fn(),
-    testProvider: vi.fn(),
-    getKeyStatus: vi.fn(),
+    getKeyStatus: vi.fn(async () => ({ ok: true as const, data: { hasKey: false } })),
     setKey: vi.fn(),
     deleteKey: vi.fn(),
+    testConnection: vi.fn(),
   }
 
   return {

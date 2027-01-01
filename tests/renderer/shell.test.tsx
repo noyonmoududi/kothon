@@ -42,35 +42,56 @@ describe('main window shell', () => {
     if (name !== 'Settings') expect(screen.getByRole('heading', { level: 2 })).toBeTruthy()
   })
 
-  it('shows the stored hotkey in the header', async () => {
+  it('shows the stored hotkey on Home', async () => {
     await act(async () => void render(<App />))
 
-    expect(screen.getByRole('button', { name: 'Ctrl+F9' })).toBeTruthy()
+    expect(screen.getByText('Ctrl', { selector: 'kbd' })).toBeTruthy()
+    expect(screen.getByText('F9', { selector: 'kbd' })).toBeTruthy()
   })
 
-  it('shows the active mode in the top bar, sidebar and Home, also when changed elsewhere', async () => {
+  it('shows the active mode in the sidebar and on Home, also when changed elsewhere', async () => {
     await act(async () => void render(<App />))
-    const modes = () =>
-      screen.getAllByRole('combobox', { name: 'Mode' }).map((box) => box.textContent)
-    expect(modes()).toEqual(['Dictation', 'Dictation', 'Dictation'])
+    const sidebar = () => screen.getByRole('combobox', { name: 'Mode' }).textContent
+    const card = () =>
+      screen
+        .getAllByRole('radio')
+        .filter((radio) => radio.getAttribute('aria-checked') === 'true')
+        .map((radio) => radio.textContent)
+    expect(sidebar()).toBe('Dictation')
+    expect(card()).toEqual([expect.stringContaining('Dictation')])
 
     const listener = vi.mocked(window.kothon.onSettingsChanged).mock.lastCall?.[0]
     act(() => listener?.({ ...DEFAULT_SETTINGS, mode: 'translate' }))
 
-    expect(modes()).toEqual(['Translate', 'Translate', 'Translate'])
+    expect(sidebar()).toBe('Translate')
+    expect(card()).toEqual([expect.stringContaining('Translate')])
   })
 
-  it('saves a mode chosen in the top bar', async () => {
+  it('saves a mode chosen in the sidebar', async () => {
     window.kothon.updateSettings = vi.fn(async (patch) => ({
       ok: true as const,
       data: { ...DEFAULT_SETTINGS, ...patch },
     }))
     await act(async () => void render(<App />))
 
-    const [box] = screen.getAllByRole('combobox', { name: 'Mode' })
-    fireEvent.keyDown(box as HTMLElement, { key: 'Enter' })
+    const box = screen.getByRole('combobox', { name: 'Mode' })
+    fireEvent.keyDown(box, { key: 'Enter' })
     await act(async () => {
       fireEvent.keyDown(screen.getByRole('option', { name: 'Professional' }), { key: 'Enter' })
+    })
+
+    expect(window.kothon.updateSettings).toHaveBeenCalledExactlyOnceWith({ mode: 'professional' })
+  })
+
+  it('saves a mode chosen from the Home cards', async () => {
+    window.kothon.updateSettings = vi.fn(async (patch) => ({
+      ok: true as const,
+      data: { ...DEFAULT_SETTINGS, ...patch },
+    }))
+    await act(async () => void render(<App />))
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('radio', { name: /Professional/ }))
     })
 
     expect(window.kothon.updateSettings).toHaveBeenCalledExactlyOnceWith({ mode: 'professional' })
@@ -81,11 +102,11 @@ describe('main window shell', () => {
 
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
     await act(async () => {
-      fireEvent.click(within(screen.getByRole('dialog')).getByText('Meetings'))
+      fireEvent.click(within(screen.getByRole('dialog')).getByText('Library'))
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
 
-    expect(title()).toBe('Meetings')
+    expect(title()).toBe('Library')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 

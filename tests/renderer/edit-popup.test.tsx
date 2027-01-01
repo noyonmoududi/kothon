@@ -42,7 +42,7 @@ describe('edit popup', () => {
   it('runs a ready-made prompt with one click and shows it in the text box', () => {
     show(READY)
     fireEvent.click(button('Fix grammar'))
-    const { instruction } = EDIT_PRESETS[0]
+    const instruction = EDIT_PRESETS[0]?.instruction
     expect(sent()).toEqual([{ action: 'run', instruction }])
     expect(box().value).toBe(instruction)
   })
@@ -91,5 +91,56 @@ describe('edit popup', () => {
     for (const name of ['Speak the prompt', 'Go', 'Fix grammar'])
       expect(button(name).disabled).toBe(true)
     expect(button('Cancel').disabled).toBe(false)
+  })
+})
+
+describe('edit popup bubbles', () => {
+  it('shows a listening bubble and keeps the prompt box', () => {
+    show({ ...READY, state: 'listening', clock: { elapsedMs: 12_000, since: null } })
+    expect(screen.getByText('Say what to change')).toBeTruthy()
+    expect(screen.getByRole('timer').textContent).toBe('0:12')
+    expect(screen.getByRole('status').textContent).toBe('Listening…')
+    expect(box()).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'Ready-made prompts' })).toBeNull()
+  })
+
+  it('shows the new text as it is, and copies exactly that', () => {
+    show({ ...READY, result: 'new text' })
+    expect(screen.getByRole('region', { name: 'New text' }).textContent).toBe('new text')
+    fireEvent.click(button('Copy'))
+    expect(sent()).toEqual([{ action: 'copy' }])
+  })
+})
+
+describe('edit popup quick prompts', () => {
+  it('shows the prompts it was given instead of the defaults', () => {
+    show({ ...READY, prompts: [{ label: 'Friendly', instruction: 'Make it warm.' }] })
+    fireEvent.click(button('Friendly'))
+    expect(sent()).toEqual([{ action: 'run', instruction: 'Make it warm.' }])
+    expect(screen.queryByRole('button', { name: 'Fix grammar' })).toBeNull()
+  })
+
+  it('opens the settings page from the edit chip', () => {
+    show(READY)
+    fireEvent.click(button('Edit prompts'))
+    expect(sent()).toEqual([{ action: 'settings' }])
+  })
+
+  it('shortens a long selection and lets it be shown in full', () => {
+    show({ ...READY, selection: 'long text '.repeat(20) })
+    fireEvent.click(button('Show all'))
+    expect(button('Show less')).toBeTruthy()
+  })
+})
+
+describe('edit popup listening controls', () => {
+  it('pauses, resumes and stops, and shows the time heard', () => {
+    show({ ...READY, state: 'listening', clock: { elapsedMs: 5000, since: null } })
+    expect(screen.getByRole('timer').textContent).toBe('0:05')
+    fireEvent.click(button('Resume'))
+    show({ ...READY, state: 'listening', clock: { elapsedMs: 5000, since: Date.now() } })
+    fireEvent.click(button('Pause'))
+    fireEvent.click(button('Stop'))
+    expect(sent()).toEqual([{ action: 'resume' }, { action: 'pause' }, { action: 'listen' }])
   })
 })

@@ -8,7 +8,9 @@ import {
   RECORDING_TIMEOUT_MS,
 } from '@shared/constants'
 import type { AudioInput } from '@shared/audio-input'
-import type { EditAction, EditView } from '@shared/edit'
+import { clockElapsed, isPaused, pauseClock, resumeClock, startClock } from '@shared/clock'
+import type { RecordingClock } from '@shared/clock'
+import type { EditAction, EditView, QuickPrompt } from '@shared/edit'
 import type { OverlayView } from '@shared/overlay'
 import type { RecorderCommand, RecordingFailure } from '@shared/recorder'
 import { wavDurationMs } from '@shared/wav'
@@ -32,6 +34,10 @@ export interface EditDeps {
   audioInput: () => AudioInput
   /** Says something after the popup has closed. */
   notify: (view: NonNullable<OverlayView>) => void
+  /** The ready-made prompts to offer. Left out: the popup's defaults. */
+  prompts?: () => readonly QuickPrompt[]
+  /** Brings up the settings page, where the user edits those prompts. */
+  openSettings?: () => void
   /** Whether a dictation is running. */
   isBusy: () => boolean
   log: { warn: (message: string, error?: unknown) => void }
@@ -43,7 +49,7 @@ interface Session {
   view: EditView
   /** Aborts the speech or AI request that is running. */
   work?: AbortController
-  recording?: { id: number; startedAt: number; listenedMs: number }
+  recording?: { id: number; clock: RecordingClock; listenedMs: number }
   /** The length limit while listening, then the wait for the audio. */
   timer?: ReturnType<typeof setTimeout>
   replacing?: boolean
@@ -78,6 +84,7 @@ export function createSelectionEdit(deps: EditDeps) {
       selection: found ? selection.text : '',
       instruction: '',
       spoken: 0,
+      ...(deps.prompts && { prompts: [...deps.prompts()] }),
       ...(!found && { message: TEXT.tooLong }),
     }
     session = { target, view }
@@ -104,22 +111,49 @@ export function createSelectionEdit(deps: EditDeps) {
   function startListening(current: Session): void {
     if (deps.isBusy()) return update(current, { message: DICTATION_MESSAGES.busy })
     const id = deps.nextRecordingId()
-    current.recording = { id, startedAt: Date.now(), listenedMs: 0 }
-    current.timer = setTimeout(() => stopListening(current), MAX_RECORDING_MS)
-    update(current, { state: 'listening' })
+    const clock = startClock(Date.now())
+    current.recording = { id, clock, listenedMs: 0 }
+    armLimit(current)
+    update(current, { state: 'listening', clock })
     deps.record({ type: 'start', id, input: deps.audioInput() })
+  }
+
+  /** Stops listening once the time heard, not counting pauses, reaches the limit. */
+  function armLimit(current: Session): void {
+    clearTimeout(current.timer)
+    if (!current.recording) return
+    const left = Math.max(0, MAX_RECORDING_MS - clockElapsed(current.recording.clock, Date.now()))
+    current.timer = setTimeout(() => stopListening(current), left)
+  }
+
+  function pauseListening(current: Session): void {
+    const { recording } = current
+    if (current.view.state !== 'listening' || !recording || isPaused(recording.clock)) return
+    clearTimeout(current.timer)
+    recording.clock = pauseClock(recording.clock, Date.now())
+    deps.record({ type: 'pause', id: recording.id })
+    update(current, { clock: recording.clock })
+  }
+
+  function resumeListening(current: Session): void {
+    const { recording } = current
+    if (current.view.state !== 'listening' || !recording || !isPaused(recording.clock)) return
+    recording.clock = resumeClock(recording.clock, Date.now())
+    deps.record({ type: 'resume', id: recording.id })
+    armLimit(current)
+    update(current, { clock: recording.clock })
   }
 
   function stopListening(current: Session): void {
     const { recording } = current
     if (!recording) return
     clearTimeout(current.timer)
-    recording.listenedMs = Date.now() - recording.startedAt
+    recording.listenedMs = clockElapsed(recording.clock, Date.now())
     current.timer = setTimeout(
       () => endListening(current, RECORDING_MESSAGES.noAudio),
       RECORDING_TIMEOUT_MS,
     )
-    update(current, { state: 'transcribing' })
+    update(current, { state: 'transcribing', clock: undefined })
     deps.record({ type: 'stop', id: recording.id })
   }
 
@@ -127,7 +161,7 @@ export function createSelectionEdit(deps: EditDeps) {
   function endListening(current: Session, message?: string): void {
     clearTimeout(current.timer)
     current.recording = undefined
-    update(current, { state: 'ready', message })
+    update(current, { state: 'ready', message, clock: undefined })
   }
 
   async function useSpeech(current: Session, audio: Buffer): Promise<void> {
@@ -188,6 +222,12 @@ export function createSelectionEdit(deps: EditDeps) {
       if (!current || current.replacing) return
       if (request.action === 'cancel') return close()
       if (request.action === 'listen') return toggleListening(current)
+      if (request.action === 'pause') return pauseListening(current)
+      if (request.action === 'resume') return resumeListening(current)
+      if (request.action === 'settings') {
+        close()
+        return deps.openSettings?.()
+      }
       const { state, result } = current.view
       if (state !== 'ready') return
       if (request.action === 'run') void run(current, request.instruction)

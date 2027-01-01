@@ -5,7 +5,7 @@ import { openDatabase } from '../../src/main/db/client'
 import { createUsageRepo } from '../../src/main/db/repos/usage'
 import { createPipeline } from '../../src/main/pipeline'
 import { createMockProvider, type MockBehavior } from '../../src/main/providers/mock'
-import { createRegistry } from '../../src/main/providers/registry'
+import { createSpeech } from '../../src/main/providers/speech'
 import { trackUsage, withUsage, type UsageEvent } from '../../src/main/providers/usage'
 
 const audio = Buffer.from(encodeWav([new Float32Array(32_000)]))
@@ -18,15 +18,15 @@ function database() {
 const rows = (db: ReturnType<typeof database>['db']) =>
   db.prepare('SELECT * FROM usage_events ORDER BY id').all() as Record<string, unknown>[]
 
-/** A pipeline over counted mock providers, writing to a real database. */
-function setup(behaviors: MockBehavior[]) {
+/** A pipeline over a counted mock provider, writing to a real database. */
+function setup(behavior: MockBehavior, hasKey = true) {
   const { db, repo } = database()
-  const providers = behaviors.map((behavior, index) =>
-    withUsage(createMockProvider({ id: `p${index}`, behavior }), () => `model-${index}`, repo.add),
-  )
-  const registry = createRegistry(providers)
+  const speech = createSpeech({
+    provider: withUsage(createMockProvider({ behavior }), () => 'model-a', repo.add),
+    hasKey: () => hasKey,
+  })
   const pipeline = createPipeline({
-    chain: () => registry.chain(providers.map(({ id }) => ({ id, enabled: true, hasKey: true }))),
+    transcribe: speech.transcribe,
     getSettings: () => DEFAULT_SETTINGS,
     inserter: { insert: async () => ({ ok: true, method: 'pasted' }) },
     ai: { generate: vi.fn() },
@@ -35,24 +35,40 @@ function setup(behaviors: MockBehavior[]) {
   })
   const run = (signal = new AbortController().signal) =>
     pipeline.run({ audio, targetWindow: 1n, signal })
-  return { db, repo, run, providers }
+  return { db, run, speech }
 }
 
 describe('usage of a dictation', () => {
-  it('records each provider that was tried, with its result', async () => {
-    const { db, run } = setup([{ status: 500 }, { text: 'a very private sentence' }])
+  it.each([
+    [{ status: 500 }, 0],
+    [{ text: 'a very private sentence' }, 1],
+  ])('records the call with its result: %o', async (behavior, ok) => {
+    const { db, run } = setup(behavior)
 
     await run()
 
     expect(rows(db)).toEqual([
-      expect.objectContaining({ provider: 'p0', model: 'model-0', kind: 'stt', ok: 0 }),
-      expect.objectContaining({ provider: 'p1', model: 'model-1', kind: 'stt', ok: 1 }),
+      expect.objectContaining({
+        provider: 'gemini',
+        model: 'model-a',
+        kind: 'stt',
+        ok,
+        seconds: 2,
+      }),
     ])
-    expect(rows(db).map((row) => row['seconds'])).toEqual([2, 2])
+  })
+
+  it('records nothing when there is no key to make a call with', async () => {
+    const { db, run, speech } = setup({ text: 'x' }, false)
+
+    await run()
+    await speech.test()
+
+    expect(rows(db)).toEqual([])
   })
 
   it('stores no text and no audio', async () => {
-    const { db, run } = setup([{ text: 'a very private sentence' }])
+    const { db, run } = setup({ text: 'a very private sentence' })
 
     await run()
 
@@ -71,7 +87,7 @@ describe('usage of a dictation', () => {
   })
 
   it('records a cancelled call to a provider that never answers', async () => {
-    const { db, run } = setup(['hang'])
+    const { db, run } = setup('hang')
     const controller = new AbortController()
     const running = run(controller.signal)
 
@@ -82,9 +98,9 @@ describe('usage of a dictation', () => {
   })
 
   it('records a connection test', async () => {
-    const { db, providers } = setup([{ text: 'x' }])
+    const { db, speech } = setup({ text: 'x' })
 
-    await providers[0]!.test(new AbortController().signal)
+    await speech.test()
 
     expect(rows(db)).toEqual([expect.objectContaining({ kind: 'test', ok: 1, seconds: null })])
   })
@@ -132,54 +148,5 @@ describe('usage wrapper', () => {
     }
 
     await expect(trackUsage(record, call, async () => 'answer')).resolves.toBe('answer')
-  })
-
-  it('follows a provider whose languages change', () => {
-    let languages: ('en' | 'bn')[] = ['en']
-    const provider = {
-      ...createMockProvider(),
-      get languages() {
-        return languages
-      },
-    }
-    const counted = withUsage(provider, () => 'm', vi.fn())
-
-    languages = ['en', 'bn']
-
-    expect(counted.languages).toEqual(['en', 'bn'])
-  })
-})
-
-describe('usage totals', () => {
-  it('adds up by day and provider', () => {
-    const { db, repo } = database()
-    repo.add({ ...call, seconds: 2, ok: true, latencyMs: 100 })
-    repo.add({ ...call, seconds: 3, ok: false, latencyMs: 300 })
-    repo.add({ ...call, provider: 'q', tokens: 40, ok: true, latencyMs: 50 })
-    // Midday, so that the local calendar day is the same in every time zone nearby.
-    db.exec("UPDATE usage_events SET created_at = '2026-12-30T12:00:00.000Z'")
-    db.exec("UPDATE usage_events SET created_at = '2026-12-01T12:00:00.000Z' WHERE provider = 'q'")
-
-    expect(repo.byDayAndProvider('2026-01-01')).toEqual([
-      {
-        day: '2026-12-01',
-        provider: 'q',
-        calls: 1,
-        failures: 0,
-        seconds: 0,
-        tokens: 40,
-        averageLatencyMs: 50,
-      },
-      {
-        day: '2026-12-30',
-        provider: 'p',
-        calls: 2,
-        failures: 1,
-        seconds: 5,
-        tokens: 0,
-        averageLatencyMs: 200,
-      },
-    ])
-    expect(repo.byDayAndProvider('2026-12-15')).toHaveLength(1)
   })
 })

@@ -1,8 +1,8 @@
-/** Regression tests for the phase 03 bugs in docs/BUGS.md. `it.fails` marks one still open. */
+/** Regression tests for the phase 03 bugs. `it.fails` marks one still open. */
 import Database from 'better-sqlite3'
 import { DICTATION_MESSAGES } from '@shared/constants'
 import type { OverlayView } from '@shared/overlay'
-import { DEFAULT_SETTINGS, type Settings } from '@shared/schemas'
+import { DEFAULT_SETTINGS } from '@shared/schemas'
 import { encodeWav } from '@shared/wav'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { migrations, openDatabase, runMigrations } from '../../src/main/db/client'
@@ -10,10 +10,9 @@ import { createDictationsRepo } from '../../src/main/db/repos/dictations'
 import { createClipboard, type ClipboardDeps } from '../../src/main/insert/clipboard'
 import { createInserter, type Inserter, type InputTarget } from '../../src/main/insert/insert'
 import { createPipeline } from '../../src/main/pipeline'
-import { createDeepgramProvider } from '../../src/main/providers/deepgram'
 import { createGeminiProvider } from '../../src/main/providers/gemini'
 import { createMockProvider, type MockBehavior } from '../../src/main/providers/mock'
-import { createRegistry } from '../../src/main/providers/registry'
+import { createSpeech } from '../../src/main/providers/speech'
 import type { STTProvider } from '../../src/main/providers/types'
 import { createRecording } from '../../src/main/recording'
 
@@ -76,15 +75,12 @@ describe('paste after the last check', () => {
   })
 })
 
-function setup(providers: STTProvider[], keyed: (id: string) => boolean = () => true) {
-  const settings: Settings = { ...DEFAULT_SETTINGS }
-  const registry = createRegistry(providers)
+function setup(provider: STTProvider) {
   const insert = vi.fn<Inserter['insert']>(async () => ({ ok: true, method: 'pasted' }))
   const save = vi.fn()
   const pipeline = createPipeline({
-    chain: () =>
-      registry.chain(providers.map(({ id }) => ({ id, enabled: true, hasKey: keyed(id) }))),
-    getSettings: () => settings,
+    transcribe: createSpeech({ provider, hasKey: () => true }).transcribe,
+    getSettings: () => DEFAULT_SETTINGS,
     ai: { generate: vi.fn() },
     inserter: { insert },
     save,
@@ -96,7 +92,7 @@ function setup(providers: STTProvider[], keyed: (id: string) => boolean = () => 
       targetWindow: APP,
       signal: new AbortController().signal,
     })
-  return { settings, insert, save, pipeline, run }
+  return { insert, save, pipeline, run }
 }
 
 const message = (view: OverlayView) => view?.message
@@ -119,22 +115,16 @@ describe('providers and messages', () => {
   })
 
   it('BUG-021 says no speech was heard for an empty transcript', async () => {
-    vi.stubGlobal(
-      'fetch',
-      async () =>
-        new Response(
-          JSON.stringify({ results: { channels: [{ alternatives: [{ transcript: '' }] }] } }),
-        ),
+    vi.stubGlobal('fetch', async () => Response.json({ id: 'i1', status: 'completed', steps: [] }))
+    const { run } = setup(
+      createGeminiProvider({ getApiKey: () => 'fake-key', getModel: () => 'model' }),
     )
-    const { run } = setup([
-      createDeepgramProvider({ getApiKey: () => 'fake-key', getModel: () => 'nova-3' }),
-    ])
 
     expect(message((await run()).view)).toBe(DICTATION_MESSAGES.noSpeech)
   })
 
   it('BUG-025 does not claim the text is in history when saving failed', async () => {
-    const { run, insert, save } = setup([createMockProvider()])
+    const { run, insert, save } = setup(createMockProvider())
     insert.mockResolvedValue({ ok: false, error: 'clipboard' })
     save.mockImplementation(() => {
       throw new Error('disk full')
@@ -142,29 +132,16 @@ describe('providers and messages', () => {
 
     expect(message((await run()).view)).not.toContain('in your history')
   })
-
-  it('BUG-028 does not report a missing key when the keyed provider lacks Bangla', async () => {
-    const { run, settings } = setup(
-      [
-        createMockProvider({ id: 'gemini' }),
-        createMockProvider({ id: 'openai', languages: ['en'] }),
-      ],
-      (id) => id === 'openai',
-    )
-    settings.language = 'bn'
-
-    expect(message((await run()).view)).not.toBe(DICTATION_MESSAGES.noKey)
-  })
 })
 
 describe('provider timeout', () => {
   it.each([
     [1, 15_250],
     [300, 90_000],
-  ])('BUG-020 gives each provider longer for %i s of audio', async (seconds, timeoutMs) => {
+  ])('BUG-020 gives speech to text longer for %i s of audio', async (seconds, timeoutMs) => {
     vi.useFakeTimers()
     const provider = createMockProvider({ behavior: 'hang' })
-    const { pipeline } = setup([provider])
+    const { pipeline } = setup(provider)
     const running = pipeline.run({
       audio: Buffer.from(encodeWav([new Float32Array(seconds * 16_000)])),
       targetWindow: APP,
@@ -184,7 +161,7 @@ describe('Retry and clipboard', () => {
     vi.useFakeTimers()
     let answer: MockBehavior = { status: 500 }
     const provider = createMockProvider({ behavior: () => answer })
-    const { pipeline } = setup([provider])
+    const { pipeline } = setup(provider)
     const recording = createRecording({
       overlay: { show: vi.fn(), hide: vi.fn(), record: vi.fn() },
       foregroundWindow: () => APP,

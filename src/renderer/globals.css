@@ -138,12 +138,10 @@
  * Radix injects these in <style> tags that the CSP blocks, so they are repeated here.
  * The blocked attempts still log a console violation, which is expected.
  */
-[data-radix-scroll-area-viewport],
 [data-radix-select-viewport] {
   scrollbar-width: none;
 }
 
-[data-radix-scroll-area-viewport]::-webkit-scrollbar,
 [data-radix-select-viewport]::-webkit-scrollbar {
   display: none;
 }

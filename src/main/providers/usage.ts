@@ -79,10 +79,6 @@ export function withUsage(
   const call = (kind: UsageKind) => ({ provider: provider.id, model: getModel(), kind })
   return {
     id: provider.id,
-    // Read each time: it can follow the chosen model.
-    get languages() {
-      return provider.languages
-    },
     transcribe: (audio, mime, options) =>
       trackUsage(
         record,

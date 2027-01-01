@@ -22,6 +22,8 @@ export function createMainWindow(
     minWidth: 800,
     minHeight: 560,
     title: APP_NAME,
+    // No File, Edit, View and Window bar. Alt still brings it up in `npm run dev`, where it holds reload and dev tools.
+    autoHideMenuBar: true,
     backgroundColor: nativeTheme.shouldUseDarkColors ? BACKGROUND.dark : BACKGROUND.light,
   })
   // On scaled displays the constructor rounds the size up, so it would grow on every start.

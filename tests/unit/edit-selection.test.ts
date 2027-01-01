@@ -283,3 +283,55 @@ describe('editing selected text', () => {
     expect(t.last()?.result).toBeUndefined()
   })
 })
+
+describe('quick prompts of the edit window', () => {
+  it('offers the prompts the user chose, and none when they are hidden', () => {
+    const mine = [{ label: 'Friendly', instruction: 'Make it warm.' }]
+    const a = setup({ prompts: () => mine })
+    a.open()
+    expect(a.last()?.prompts).toEqual(mine)
+
+    const b = setup({ prompts: () => [] })
+    b.open()
+    expect(b.last()?.prompts).toEqual([])
+  })
+
+  it('opens the settings page and closes the popup when asked to edit the prompts', () => {
+    const openSettings = vi.fn()
+    const t = setup({ openSettings })
+    t.open()
+    t.edit.action({ action: 'settings' })
+    expect(openSettings).toHaveBeenCalledOnce()
+    expect(t.popup.close).toHaveBeenCalled()
+  })
+})
+
+describe('pausing a spoken prompt', () => {
+  it('holds the time and the audio, and stops counting towards the limit while paused', () => {
+    const t = setup()
+    t.open()
+    t.edit.action({ action: 'listen' })
+    expect(t.last()?.clock?.since).not.toBeNull()
+
+    vi.advanceTimersByTime(4000)
+    t.edit.action({ action: 'pause' })
+    expect(t.record).toHaveBeenLastCalledWith({ type: 'pause', id: t.id() })
+    expect(t.last()?.clock).toEqual({ elapsedMs: 4000, since: null })
+
+    vi.advanceTimersByTime(10 * 60_000)
+    expect(t.last()?.state).toBe('listening')
+
+    t.edit.action({ action: 'resume' })
+    expect(t.record).toHaveBeenLastCalledWith({ type: 'resume', id: t.id() })
+    expect(t.last()?.clock?.elapsedMs).toBe(4000)
+    expect(t.last()?.clock?.since).not.toBeNull()
+  })
+
+  it('ignores pause and resume when nothing is being heard', () => {
+    const t = setup()
+    t.open()
+    t.edit.action({ action: 'pause' })
+    t.edit.action({ action: 'resume' })
+    expect(t.record).not.toHaveBeenCalled()
+  })
+})

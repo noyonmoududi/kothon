@@ -30,7 +30,6 @@ test('the renderer is locked down and talks to main only through the preload API
       'clearHistory',
       'onHistoryChanged',
       'clearAllData',
-      'ping',
       'getSettings',
       'updateSettings',
       'setHotkey',
@@ -40,20 +39,14 @@ test('the renderer is locked down and talks to main only through the preload API
       'getKeyStatus',
       'setKey',
       'deleteKey',
-      'listProviders',
-      'addProvider',
-      'removeProvider',
-      'enableProvider',
-      'reorderProviders',
-      'setProviderModel',
-      'testProvider',
+      'testConnection',
     ])
 
-    expect(await page.evaluate(() => window.kothon.ping({ message: 'hi' }))).toEqual({
+    expect(await page.evaluate(() => window.kothon.getKeyStatus())).toEqual({
       ok: true,
-      data: { message: 'hi' },
+      data: { hasKey: false },
     })
-    expect(await page.evaluate(() => window.kothon.ping({ message: '' }))).toMatchObject({
+    expect(await page.evaluate(() => window.kothon.setKey(''))).toMatchObject({
       ok: false,
       error: { code: 'invalid_request' },
     })

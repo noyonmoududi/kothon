@@ -8,7 +8,7 @@ import type { AiClient, AiRequest } from '../../src/main/ai/client'
 import type { Inserter } from '../../src/main/insert/insert'
 import { createPipeline } from '../../src/main/pipeline'
 import { createMockProvider, type MockBehavior } from '../../src/main/providers/mock'
-import { createRegistry } from '../../src/main/providers/registry'
+import { createSpeech } from '../../src/main/providers/speech'
 import { ProviderError } from '../../src/main/providers/types'
 import { lightPunctuation } from '../../src/main/punctuation'
 import { createRecording } from '../../src/main/recording'
@@ -16,12 +16,9 @@ import { createRecording } from '../../src/main/recording'
 const wav = () => encodeWav([new Float32Array(16_000)])
 const flush = () => vi.advanceTimersByTimeAsync(0)
 
-function setup(behaviors: MockBehavior[] = [{ text: 'hello from kothon' }]) {
-  const answers = [...behaviors]
-  const providers = answers.map((_, index) =>
-    createMockProvider({ id: `p${index}`, behavior: () => answers[index]! }),
-  )
-  const registry = createRegistry(providers)
+function setup(first: MockBehavior = { text: 'hello from kothon' }, hasKey = true) {
+  let answer = first
+  const provider = createMockProvider({ behavior: () => answer })
   const settings: Settings = { ...DEFAULT_SETTINGS }
   const inserted: string[] = []
   const insert = vi.fn<Inserter['insert']>(async ({ text }) => {
@@ -36,7 +33,7 @@ function setup(behaviors: MockBehavior[] = [{ text: 'hello from kothon' }]) {
   const warn = vi.fn()
   const pipeline = createPipeline({
     ai: { generate: generate as unknown as AiClient['generate'] },
-    chain: () => registry.chain(providers.map(({ id }) => ({ id, enabled: true, hasKey: true }))),
+    transcribe: createSpeech({ provider, hasKey: () => hasKey }).transcribe,
     getSettings: () => settings,
     inserter: { insert },
     save,
@@ -52,8 +49,8 @@ function setup(behaviors: MockBehavior[] = [{ text: 'hello from kothon' }]) {
   let id = 0
 
   return {
-    answers,
-    providers,
+    answer: (next: MockBehavior) => void (answer = next),
+    provider,
     settings,
     insert,
     inserted,
@@ -92,35 +89,44 @@ describe('dictation pipeline', () => {
         rawText: 'hello from kothon',
         lang: 'en',
         mode: 'dictation',
-        providerId: 'p0',
+        providerId: 'gemini',
         source: 'hotkey',
       },
     ])
     expect(view()).toEqual({
       state: 'done',
       message: 'Hello from kothon.',
-      provider: 'p0',
+      provider: 'Gemini',
       language: 'Detected: English',
     })
     expect(recording.dictation.state()).toBe('idle')
   })
 
-  it('names the next provider when the first one fails', async () => {
-    const { dictate, view, inserted } = setup([{ status: 500 }, { text: 'আমি বাংলায় লিখি' }])
+  it('asks for a key when none is saved, and offers no retry', async () => {
+    const { dictate, provider, view } = setup(undefined, false)
+
+    await dictate()
+
+    expect(provider.calls).toHaveLength(0)
+    expect(view()).toEqual({ state: 'error', message: DICTATION_MESSAGES.failed.no_key })
+  })
+
+  it('detects Bangla', async () => {
+    const { dictate, view, inserted } = setup({ text: 'আমি বাংলায় লিখি' })
 
     await dictate()
 
     expect(inserted).toEqual(['আমি বাংলায় লিখি।'])
-    expect(view()).toMatchObject({ provider: 'p1', language: 'Detected: Bangla' })
+    expect(view()).toMatchObject({ provider: 'Gemini', language: 'Detected: Bangla' })
   })
 
-  it('passes a fixed language to the providers and claims no detection', async () => {
-    const { dictate, settings, providers, view } = setup()
+  it('passes a fixed language to the provider and claims no detection', async () => {
+    const { dictate, settings, provider, view } = setup()
     settings.language = 'bn'
 
     await dictate()
 
-    expect(providers[0]!.calls[0]!.lang).toBe('bn')
+    expect(provider.calls[0]!.lang).toBe('bn')
     expect(view().language).toBeUndefined()
   })
 
@@ -157,7 +163,7 @@ describe('dictation pipeline', () => {
   })
 
   it('inserts and saves nothing when no speech was heard', async () => {
-    const { dictate, insert, save, view } = setup([{ text: '  ' }])
+    const { dictate, insert, save, view } = setup({ text: '  ' })
 
     await dictate()
 
@@ -168,24 +174,24 @@ describe('dictation pipeline', () => {
 })
 
 describe('retry', () => {
-  it('sends the same audio again after every provider failed', async () => {
-    const { dictate, answers, providers, inserted, view, recording } = setup([{ status: 500 }])
+  it('sends the same audio again after speech to text failed', async () => {
+    const { dictate, answer, provider, inserted, view, recording } = setup({ status: 500 })
 
     await dictate()
     expect(view()).toMatchObject({ state: 'error', retry: true })
     expect(inserted).toEqual([])
 
-    answers[0] = { text: 'second time' }
+    answer({ text: 'second time' })
     recording.retry()
     await flush()
 
-    expect(providers[0]!.calls[1]!.audio).toEqual(providers[0]!.calls[0]!.audio)
+    expect(provider.calls[1]!.audio).toEqual(provider.calls[0]!.audio)
     expect(inserted).toEqual(['Second time'])
     expect(view().state).toBe('done')
   })
 
   it('is offered only once', async () => {
-    const { dictate, providers, view, recording } = setup([{ status: 500 }])
+    const { dictate, provider, view, recording } = setup({ status: 500 })
     await dictate()
 
     recording.retry()
@@ -193,32 +199,32 @@ describe('retry', () => {
 
     expect(view().retry).toBeUndefined()
     recording.retry()
-    expect(providers[0]!.calls).toHaveLength(2)
+    expect(provider.calls).toHaveLength(2)
   })
 
   it.each([
     ['the button has gone', () => vi.advanceTimersByTime(OVERLAY_RETRY_MS)],
     ['it was dismissed', (recording: { cancel: () => void }) => recording.cancel()],
   ])('drops the audio once %s', async (_name, drop) => {
-    const { dictate, providers, recording } = setup([{ status: 500 }])
+    const { dictate, provider, recording } = setup({ status: 500 })
     await dictate()
 
     drop(recording)
     recording.retry()
 
-    expect(providers[0]!.calls).toHaveLength(1)
+    expect(provider.calls).toHaveLength(1)
   })
 })
 
 describe('cancel while processing', () => {
   it('stops the provider call and inserts nothing', async () => {
-    const { dictate, providers, insert, save, overlay, recording } = setup(['hang'])
+    const { dictate, provider, insert, save, overlay, recording } = setup('hang')
     await dictate()
 
     recording.cancel()
     await flush()
 
-    expect(providers[0]!.calls[0]!.signal.aborted).toBe(true)
+    expect(provider.calls[0]!.signal.aborted).toBe(true)
     expect(insert).not.toHaveBeenCalled()
     expect(save).not.toHaveBeenCalled()
     expect(overlay.hide).toHaveBeenCalled()
@@ -238,7 +244,7 @@ describe('cancel while processing', () => {
   })
 
   it('answers a second press with a hint', async () => {
-    const { dictate, view, recording } = setup(['hang'])
+    const { dictate, view, recording } = setup('hang')
     await dictate()
 
     recording.dictation.press()

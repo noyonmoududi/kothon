@@ -1,35 +1,32 @@
-import { SettingsIcon } from 'lucide-react'
 import { toast } from 'sonner'
-import { EmptyState } from '@/components/shell/EmptyState'
 import { Skeleton } from '@/components/ui/skeleton'
 import * as Tabs from '@/components/ui/tabs'
 import type { SettingsState } from '@/lib/hooks/use-settings'
 import type { SettingsPatch } from '@shared/schemas'
+import { ApiKeySettings } from './ApiKeySettings'
 import { AudioSettings } from './AudioSettings'
 import { DictationSettings } from './DictationSettings'
 import { GeneralSettings } from './GeneralSettings'
 import { LanguageSettings } from './LanguageSettings'
 import { ModelsSettings } from './ModelsSettings'
 import { PrivacySettings } from './PrivacySettings'
-import { ProvidersSettings } from './ProvidersSettings'
+import { QuickPromptsSettings } from './QuickPromptsSettings'
 
 const TEXT = {
-  emptyTitle: 'Nothing to set up yet',
-  emptyDescription: 'These settings arrive together with the features that use them.',
   loadFailed: 'Settings could not be loaded. Restart Kothon to try again.',
   saveFailed: 'The setting could not be saved. Try again.',
 }
 
-const SECTIONS = [
-  'General',
-  'Providers and keys',
-  'Models',
-  'Audio',
-  'Language',
-  'Dictation',
-  'Privacy',
-  'Usage',
-] as const
+const SECTIONS = ['General', 'Voice', 'AI', 'Quick prompts', 'Privacy'] as const
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={title} className="space-y-1">
+      <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>
+      {children}
+    </section>
+  )
+}
 
 export function SettingsPage(props: SettingsState) {
   const { settings, failed, reload, save, saveHotkey, saveModeHotkey } = props
@@ -49,17 +46,32 @@ export function SettingsPage(props: SettingsState) {
 
   function content(name: (typeof SECTIONS)[number]) {
     if (name === 'General') return <GeneralSettings {...section} />
-    if (name === 'Providers and keys') return <ProvidersSettings />
-    if (name === 'Audio') return <AudioSettings {...section} />
     if (name === 'Privacy') return <PrivacySettings {...section} onCleared={() => void reload()} />
-    if (name === 'Models') return <ModelsSettings {...section} />
-    if (name === 'Language') return <LanguageSettings {...section} />
-    if (name === 'Dictation')
+    if (name === 'Quick prompts') return <QuickPromptsSettings {...section} />
+    if (name === 'AI') {
       return (
-        <DictationSettings {...section} saveHotkey={saveHotkey} saveModeHotkey={saveModeHotkey} />
+        <div className="space-y-8">
+          <Group title="API key">
+            <ApiKeySettings />
+          </Group>
+          <Group title="Models">
+            <ModelsSettings settings={section.settings} save={save} />
+          </Group>
+        </div>
       )
+    }
     return (
-      <EmptyState icon={SettingsIcon} title={TEXT.emptyTitle} description={TEXT.emptyDescription} />
+      <div className="space-y-8">
+        <Group title="Dictation">
+          <DictationSettings {...section} saveHotkey={saveHotkey} saveModeHotkey={saveModeHotkey} />
+        </Group>
+        <Group title="Language">
+          <LanguageSettings {...section} />
+        </Group>
+        <Group title="Microphone">
+          <AudioSettings {...section} />
+        </Group>
+      </div>
     )
   }
 

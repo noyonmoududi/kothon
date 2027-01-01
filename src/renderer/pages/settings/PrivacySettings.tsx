@@ -11,7 +11,6 @@ import type { SettingsSectionProps } from './GeneralSettings'
 import { SelectRow } from './SelectRow'
 
 type Retention = Settings['historyRetentionDays']
-type Source = keyof Settings['contextSources']
 
 const TEXT = {
   history: 'Save dictation history',
@@ -29,18 +28,10 @@ const TEXT = {
     `Dictations older than ${period} are deleted now, and later ones as they age. This cannot be undone.`,
   shortenCancel: 'Keep them',
   shortenConfirm: 'Delete older',
-  sources: 'Context sources allowed',
-  sourcesHint:
-    'What Kothon may read on its own to understand a request. No feature does this yet. Editing selected text only reads your selection when you press the hotkey.',
-  sourceNames: {
-    selection: 'Selected text',
-    clipboard: 'Clipboard',
-    project: 'Project files',
-  } satisfies Record<Source, string>,
   clear: 'Clear all data',
   clearTitle: 'Clear all data?',
   clearDescription:
-    'Deletes your history, usage records, saved API keys, added providers and every setting. This cannot be undone.',
+    'Deletes your history, usage records, saved API key and every setting. This cannot be undone.',
   clearPrompt: `Type ${CLEAR_DATA_CONFIRMATION} to confirm`,
   clearCancel: 'Keep my data',
   clearConfirm: 'Delete everything',
@@ -129,22 +120,6 @@ export function PrivacySettings({ settings, onChange, onCleared }: PrivacySettin
         />
         <p className="pb-3 text-sm text-muted-foreground">{TEXT.retentionHint}</p>
       </div>
-      <fieldset className="py-3">
-        <legend className="pt-3 font-medium">{TEXT.sources}</legend>
-        <p className="text-sm text-muted-foreground">{TEXT.sourcesHint}</p>
-        {(Object.keys(TEXT.sourceNames) as Source[]).map((source) => (
-          <div key={source} className="flex items-center justify-between gap-4 pt-3">
-            <Label htmlFor={source}>{TEXT.sourceNames[source]}</Label>
-            <Switch
-              id={source}
-              checked={settings.contextSources[source]}
-              onCheckedChange={(allowed) =>
-                onChange({ contextSources: { ...settings.contextSources, [source]: allowed } })
-              }
-            />
-          </div>
-        ))}
-      </fieldset>
       <div className="py-3">
         <ClearData onCleared={onCleared} />
       </div>

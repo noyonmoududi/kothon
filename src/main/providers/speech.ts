@@ -1,95 +1,82 @@
-import type { BuiltinKind } from '@shared/providers'
-import type { Settings, SettingsPatch } from '@shared/schemas'
-import { isKeyText } from '@shared/secrets'
-import type { App } from 'electron'
-import type { ProviderRow } from '../db/repos/providers'
-import { createCustomProvider } from './custom'
-import { createDeepgramProvider } from './deepgram'
-import { readDevKey } from './dev-key'
-import { createGeminiProvider } from './gemini'
-import { createOpenAIProvider } from './openai'
-import { createRegistry, type ChainEntry } from './registry'
-import { ProviderError, type STTProvider } from './types'
+import { STT_TIMEOUT_MS } from '@shared/constants'
+import type { ConnectionTest } from '@shared/gemini'
+import { ProviderError, type ProviderErrorKind, type STTProvider, type Transcript } from './types'
+import type { Language } from '@shared/language'
 
-const BUILTINS = {
-  gemini: { create: createGeminiProvider, envName: 'GEMINI_API_KEY', model: 'geminiSttModel' },
-  deepgram: {
-    create: createDeepgramProvider,
-    envName: 'DEEPGRAM_API_KEY',
-    model: 'deepgramSttModel',
-  },
-  openai: { create: createOpenAIProvider, envName: 'OPENAI_API_KEY', model: 'openaiSttModel' },
-} as const satisfies Record<BuiltinKind, unknown>
+export type TranscribeResult = ({ ok: true } & Transcript) | { ok: false; kind: ProviderErrorKind }
 
-export interface SpeechDeps {
-  app: Pick<App, 'isPackaged' | 'getAppPath'>
-  getSettings: () => Settings
-  list: () => ProviderRow[]
-  secrets: {
-    hasKey: (id: string) => boolean
-    getKey: (id: string) => Promise<string | undefined>
-  }
-  wrap?: (provider: STTProvider, getModel: () => string) => STTProvider
-  /** E2E builds only: stands in for every provider, so that none reaches the network. */
-  mock?: (id: string) => STTProvider
+export interface TranscribeRequest {
+  audio: Buffer
+  mime: string
+  lang?: Language
+  signal: AbortSignal
+  timeoutMs?: number
 }
 
-/** The configured speech providers. Read on every call, so a change applies at once. */
-export function createSpeechProviders({
-  app,
-  getSettings,
-  list,
-  secrets,
-  wrap = (provider) => provider,
-  mock,
-}: SpeechDeps) {
-  const devKey = ({ kind }: ProviderRow) =>
-    kind === 'custom' ? undefined : readDevKey(app, BUILTINS[kind].envName)
+interface SpeechDeps {
+  provider: STTProvider
+  /** Asked before every call, so that no request is made or counted without a key. */
+  hasKey: () => boolean
+  testTimeoutMs?: number
+}
 
-  const modelOf = ({ id, kind, model }: ProviderRow) =>
-    kind === 'custom'
-      ? (list().find((row) => row.id === id)?.model ?? model ?? '')
-      : getSettings()[BUILTINS[kind].model]
-
-  /** The settings change that gives a built-in provider another model. */
-  const modelPatch = (kind: BuiltinKind, model: string): SettingsPatch => ({
-    [BUILTINS[kind].model]: model,
+/** One provider call, ended by the timeout or by the caller even if the provider ignores that. */
+async function limited<T>(
+  call: (signal: AbortSignal) => Promise<T>,
+  timeoutMs: number,
+  signal?: AbortSignal,
+): Promise<T> {
+  const controller = new AbortController()
+  const aborted = new Promise<never>((_, reject) => {
+    controller.signal.addEventListener('abort', () => reject(controller.signal.reason as Error))
   })
-
-  function build(row: ProviderRow): STTProvider {
-    const getModel = () => modelOf(row)
-    if (mock) return wrap(mock(row.id), getModel)
-    // Decrypted only when a call is made.
-    const getApiKey = async () => {
-      const key = (await secrets.getKey(row.id)) ?? devKey(row)
-      // Stored before such keys were refused. The request could not even be built.
-      if (key && !isKeyText(key)) throw new ProviderError('auth', 'The key has invalid characters')
-      return key
-    }
-    const provider =
-      row.kind === 'custom'
-        ? createCustomProvider({ id: row.id, endpoint: row.endpoint ?? '', getApiKey, getModel })
-        : BUILTINS[row.kind].create({ getApiKey, getModel })
-    return wrap(provider, getModel)
+  const cancel = () => controller.abort(new ProviderError('cancelled'))
+  signal?.addEventListener('abort', cancel)
+  const timer = setTimeout(() => controller.abort(new ProviderError('timeout')), timeoutMs)
+  try {
+    return await Promise.race([call(controller.signal), aborted])
+  } catch (error) {
+    // Once aborted, the reason says more than what the provider threw on the way out.
+    throw controller.signal.aborted ? controller.signal.reason : error
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', cancel)
   }
-
-  const hasDevKey = (row: ProviderRow) => devKey(row) !== undefined
-  const hasKey = (row: ProviderRow) => secrets.hasKey(row.id) || hasDevKey(row)
-
-  /** The providers in the user's priority order. */
-  function chain(): ChainEntry[] {
-    const rows = list()
-    return createRegistry(rows.map(build)).chain(
-      rows.map((row) => ({
-        id: row.id,
-        name: row.name,
-        enabled: row.enabled,
-        hasKey: mock !== undefined || hasKey(row),
-      })),
-    )
-  }
-
-  return { build, chain, hasKey, hasDevKey, modelOf, modelPatch }
 }
 
-export type SpeechProviders = ReturnType<typeof createSpeechProviders>
+const kindOf = (error: unknown): ProviderErrorKind =>
+  error instanceof ProviderError ? error.kind : 'unknown'
+
+/** Speech to text and the connection test. Neither ever throws. */
+export function createSpeech({ provider, hasKey, testTimeoutMs = STT_TIMEOUT_MS }: SpeechDeps) {
+  return {
+    async transcribe(request: TranscribeRequest): Promise<TranscribeResult> {
+      const { audio, mime, lang, signal, timeoutMs = STT_TIMEOUT_MS } = request
+      if (signal.aborted) return { ok: false, kind: 'cancelled' }
+      if (!hasKey()) return { ok: false, kind: 'no_key' }
+      try {
+        const transcript = await limited(
+          (limit) => provider.transcribe(audio, mime, { lang, signal: limit }),
+          timeoutMs,
+          signal,
+        )
+        // A cancel that lands with the answer still wins: nothing may be inserted after it.
+        return signal.aborted ? { ok: false, kind: 'cancelled' } : { ok: true, ...transcript }
+      } catch (error) {
+        return { ok: false, kind: signal.aborted ? 'cancelled' : kindOf(error) }
+      }
+    },
+
+    async test(): Promise<ConnectionTest> {
+      if (!hasKey()) return { ok: false, reason: 'no_key' }
+      try {
+        await limited((limit) => provider.test(limit), testTimeoutMs)
+        return { ok: true }
+      } catch (error) {
+        return { ok: false, reason: kindOf(error) }
+      }
+    },
+  }
+}
+
+export type Speech = ReturnType<typeof createSpeech>

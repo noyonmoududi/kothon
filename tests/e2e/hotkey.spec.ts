@@ -112,7 +112,7 @@ test('a hotkey recorded in Settings works at once, and a taken one is refused', 
       globalShortcut.register('Control+Shift+F7', () => {})
     })
     await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
-    await page.getByRole('tab', { name: 'Dictation' }).click()
+    await page.getByRole('tab', { name: 'Voice' }).click()
     const recorder = page.getByRole('button', { name: /^Dictation hotkey/ })
 
     // BUG-036: the current hotkey is recorded like any other and starts no dictation.

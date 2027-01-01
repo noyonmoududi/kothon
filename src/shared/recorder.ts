@@ -5,7 +5,7 @@ import { AUDIO_SAMPLE_RATE, WAV_HEADER_BYTES } from './wav'
 
 /** Main tells the overlay when to record. The id ties the audio to one dictation. */
 export const recorderCommandSchema = z.strictObject({
-  type: z.enum(['start', 'stop', 'cancel']),
+  type: z.enum(['start', 'stop', 'cancel', 'pause', 'resume']),
   id: z.int().positive(),
   /** Sent with `start`, so a changed setting applies to the next recording. */
   input: audioInputSchema.optional(),

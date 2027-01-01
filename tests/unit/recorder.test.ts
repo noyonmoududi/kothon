@@ -6,6 +6,7 @@ const fakeCapture = () => ({
   analyser: {} as AnalyserNode,
   stop: vi.fn(async () => [new Float32Array(160)]),
   close: vi.fn(),
+  setPaused: vi.fn(),
 })
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -75,5 +76,22 @@ describe('recorder', () => {
       expect.objectContaining({ name: 'DeviceLostError' }),
     )
     expect(capture.close).toHaveBeenCalled()
+  })
+})
+
+describe('pausing the recorder', () => {
+  it('pauses and resumes the open capture, and ignores another recording', async () => {
+    const capture = fakeCapture()
+    const { recorder } = setup(async () => capture)
+    recorder.handle({ type: 'start', id: 1 })
+    await settle()
+
+    recorder.handle({ type: 'pause', id: 1 })
+    recorder.handle({ type: 'pause', id: 2 })
+    await settle()
+    recorder.handle({ type: 'resume', id: 1 })
+    await settle()
+
+    expect(capture.setPaused.mock.calls).toEqual([[true], [false]])
   })
 })

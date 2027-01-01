@@ -84,7 +84,7 @@ test('the hotkey puts the transcript at the cursor, with Retry and Cancel', asyn
     await page.evaluate(() => {
       location.hash = '#/settings'
     })
-    await page.getByRole('tab', { name: 'Dictation' }).click()
+    await page.getByRole('tab', { name: 'Voice' }).click()
     await page.getByRole('combobox', { name: 'Where the text goes' }).click()
     await page.getByRole('option', { name: 'Copy to the clipboard' }).click()
     await field.fill('')

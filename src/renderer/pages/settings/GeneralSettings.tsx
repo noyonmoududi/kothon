@@ -8,7 +8,6 @@ const TEXT = {
   closeToTray: 'Keep running in the tray when the window is closed',
   autostart: 'Start with Windows',
   showOverlay: 'Show the overlay while dictating. Problems are always shown.',
-  notifications: 'Notifications (nothing sends them yet)',
   themes: { system: 'System', light: 'Light', dark: 'Dark' },
 }
 
@@ -27,7 +26,7 @@ export function GeneralSettings({ settings, onChange }: SettingsSectionProps) {
         options={TEXT.themes}
         onChange={(theme) => onChange({ theme })}
       />
-      {(['autostart', 'closeToTray', 'showOverlay', 'notifications'] as const).map((name) => (
+      {(['autostart', 'closeToTray', 'showOverlay'] as const).map((name) => (
         <div key={name} className="flex items-center justify-between gap-4 py-3">
           <Label htmlFor={name}>{TEXT[name]}</Label>
           <Switch

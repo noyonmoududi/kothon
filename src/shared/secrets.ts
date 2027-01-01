@@ -1,7 +1,5 @@
 import { z } from 'zod'
 
-export const providerIdSchema = z.string().regex(/^[a-z0-9-]{1,40}$/)
-
 /** Printable ASCII without spaces. Anything else came along with a paste, and no header takes it. */
 export const isKeyText = (key: string): boolean => /^[\x21-\x7e]+$/.test(key)
 

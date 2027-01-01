@@ -18,7 +18,7 @@ function setup(copy: () => Promise<void> = async () => {}) {
       captureHotkey: vi.fn(),
       clearAllData: vi.fn(),
       secrets: { status: vi.fn(), setKey: vi.fn(), deleteKey: vi.fn() },
-      providers: {} as never,
+      testConnection: vi.fn(),
       overlayContents: () => undefined,
       editContents: () => undefined,
       editAction: vi.fn(),

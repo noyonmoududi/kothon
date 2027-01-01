@@ -15,7 +15,7 @@ test('a microphone chosen in Settings is tested there and used by the next recor
     await page.evaluate(() => {
       location.hash = '#/settings'
     })
-    await page.getByRole('tab', { name: 'Audio' }).click()
+    await page.getByRole('tab', { name: 'Voice' }).click()
     // Stop here if the fake device is not in effect: the real microphone stays closed.
     const labels = await page.evaluate(async () =>
       (await navigator.mediaDevices.enumerateDevices())

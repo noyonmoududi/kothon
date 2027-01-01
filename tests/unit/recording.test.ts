@@ -257,3 +257,39 @@ describe('microphone setting', () => {
     expect(views().at(-1)?.message).toMatch(/not connected, so the default one was used/)
   })
 })
+
+describe('pausing a dictation', () => {
+  it('shows the paused time, does not count the pause towards the limit, and stops normally', async () => {
+    const { recording, dictation, overlay, commands } = setup()
+    dictation.press()
+    vi.advanceTimersByTime(MAX_RECORDING_MS - 1000)
+
+    recording.pause()
+    expect(commands()).toEqual(['start', 'pause'])
+    expect(overlay.show).toHaveBeenLastCalledWith({
+      state: 'listening',
+      clock: { elapsedMs: MAX_RECORDING_MS - 1000, since: null },
+    })
+
+    // Far longer than the limit, and still listening.
+    vi.advanceTimersByTime(2 * MAX_RECORDING_MS)
+    expect(dictation.state()).toBe('listening')
+
+    recording.resume()
+    expect(commands()).toEqual(['start', 'pause', 'resume'])
+    vi.advanceTimersByTime(1000)
+    expect(dictation.state()).toBe('processing')
+    expect(commands().at(-1)).toBe('stop')
+  })
+
+  it('ends with the Stop button and ignores pause when nothing is recording', () => {
+    const { recording, dictation, commands } = setup()
+    recording.pause()
+    recording.stopListening()
+    expect(commands()).toEqual([])
+
+    dictation.press()
+    recording.stopListening()
+    expect(dictation.state()).toBe('processing')
+  })
+})

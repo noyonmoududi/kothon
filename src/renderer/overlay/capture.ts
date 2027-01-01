@@ -6,6 +6,8 @@ export interface Capture {
   analyser: AnalyserNode
   /** The chosen microphone was not there, so this is the default one. */
   usedDefault?: boolean
+  /** While paused, what is heard is not kept. */
+  setPaused(paused: boolean): void
   /** Ends the recording and returns everything heard. */
   stop(): Promise<Float32Array[]>
   close(): void
@@ -56,10 +58,12 @@ export async function openCapture(onLost: () => void, input = DEFAULT_INPUT): Pr
     source.connect(worklet)
 
     const chunks: Float32Array[] = []
+    let paused = false
     let flushed = () => {}
     worklet.port.onmessage = ({ data }: MessageEvent<Float32Array | null>) => {
-      if (data) chunks.push(data)
-      else flushed()
+      if (data) {
+        if (!paused) chunks.push(data)
+      } else flushed()
     }
     stream.getAudioTracks().forEach((track) => track.addEventListener('ended', onLost))
 
@@ -67,6 +71,9 @@ export async function openCapture(onLost: () => void, input = DEFAULT_INPUT): Pr
       analyser,
       usedDefault,
       close,
+      setPaused(value) {
+        paused = value
+      },
       async stop() {
         // Blocks still on their way arrive before the marker does.
         await new Promise<void>((resolve) => {

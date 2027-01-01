@@ -11,7 +11,7 @@ export const LOG_MAX_BYTES = 5 * 1024 * 1024
 /** In `both` mode, a press held longer than this is push-to-talk. */
 export const HOLD_THRESHOLD_MS = 450
 
-export const OVERLAY_SIZE = { width: 460, height: 112 }
+export const OVERLAY_SIZE = { width: 540, height: 112 }
 
 /** How long a finished or failed result stays on screen. */
 export const OVERLAY_DONE_MS = 1500
@@ -21,7 +21,7 @@ export const OVERLAY_ERROR_MS = 5000
 export const MIN_RECORDING_MS = 300
 export const MAX_RECORDING_MS = 5 * 60_000
 
-/** How long one speech provider gets for a dictation before the next one is tried. */
+/** How long speech to text gets for a dictation. */
 export const STT_TIMEOUT_MS = 15_000
 /** Added for each minute of audio, as a long recording takes longer to upload and transcribe. */
 export const STT_TIMEOUT_PER_MINUTE_MS = 15_000
@@ -33,12 +33,9 @@ export const RECORDING_TIMEOUT_MS = 10_000
 /** How long the failed audio is kept, with the Retry button on screen. */
 export const OVERLAY_RETRY_MS = 30_000
 
-/** Provider ids as the user reads them. */
-export const PROVIDER_NAMES: Record<string, string> = {
-  gemini: 'Gemini',
-  deepgram: 'Deepgram',
-  openai: 'OpenAI',
-}
+/** The one service Kothon uses, as it is stored and as the user reads it. */
+export const GEMINI_ID = 'gemini'
+export const GEMINI_NAME = 'Gemini'
 
 export const DICTATION_MESSAGES = {
   busy: 'Still working on the last one.',
@@ -47,15 +44,12 @@ export const DICTATION_MESSAGES = {
   copied: 'Copied to the clipboard.',
   clipboard: 'The clipboard could not be written. The text is in your history.',
   lost: 'The text could not be copied or saved. Try again.',
-  noKey: 'No speech provider has an API key.',
-  noProvider: 'No speech provider supports the chosen language.',
-  disabled: 'No speech provider is turned on. Check Providers and keys in Settings.',
   failed: {
+    no_key: 'Add your Gemini API key in Settings, under API key.',
     timeout: 'The speech service took too long. Check your internet connection.',
     auth: 'The speech service refused the API key.',
     model: 'The speech service rejected the model name. Check Models in Settings.',
     rate_limit: 'The speech service limit is reached. Try again later.',
-    unsupported: 'The speech service could not handle this recording.',
     cancelled: 'Cancelled.',
     unknown: 'Speech to text failed. Check your internet connection and try again.',
   },
@@ -86,20 +80,13 @@ export const CLEAR_DATA_CONFIRMATION = 'DELETE'
 /** The longest test recording on the Audio settings page. */
 export const MIC_TEST_MS = 5000
 
-/** Default models for tasks that always use Gemini. The user's choice is a setting. */
+/** The default text AI model. The user's choice is a setting. */
 export const DEFAULT_GEMINI_TEXT_MODEL = 'gemini-3.5-flash-lite'
-export const DEFAULT_GEMINI_LIVE_MODEL = 'gemini-live-1'
-export const DEFAULT_GEMINI_EMBEDDING_MODEL = 'gemini-embedding-2'
 
 /** Offered while typing a model name. Any other name can be entered. */
 export const MODEL_SUGGESTIONS = {
-  gemini: ['gemini-transcribe-1', 'gemini-3.5-transcribe'],
-  deepgram: ['nova-3'],
-  openai: ['gpt-transcribe'],
-  custom: [],
+  speech: ['gemini-transcribe-1', 'gemini-3.5-transcribe'],
   text: ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-neon'],
-  live: ['gemini-live-1', 'gemini-4-live'],
-  embedding: ['gemini-embedding-2'],
 } as const
 
 /** The default speech model. The user's choice is a setting. */
@@ -110,14 +97,6 @@ export const GEMINI_API_URL = 'https://generativelanguage.googleapis.com'
 /** Larger audio is uploaded first. A request is limited to 20 MB and base64 adds a third. */
 export const GEMINI_INLINE_MAX_BYTES = 14 * 1024 * 1024
 export const GEMINI_LANGUAGE_CODES = { en: 'en-US', bn: 'bn-BD' }
-
-export const DEFAULT_DEEPGRAM_STT_MODEL = 'nova-3'
-export const DEEPGRAM_API_URL = 'https://api.deepgram.com/v1'
-
-export const DEFAULT_OPENAI_STT_MODEL = 'gpt-transcribe'
-export const OPENAI_API_URL = 'https://api.openai.com/v1'
-/** The transcription endpoint refuses larger files. */
-export const OPENAI_MAX_BYTES = 25 * 1024 * 1024
 
 /** How long a window gets to come back to the front before the text is only copied. */
 export const FOCUS_TIMEOUT_MS = 500
@@ -139,7 +118,11 @@ export const MAX_INSTRUCTION_LENGTH = 2000
 /** A long selection takes longer to rewrite than a dictation, and the user sees it working. */
 export const EDIT_AI_TIMEOUT_MS = 45_000
 /** Small until there is a result to read. */
-export const EDIT_POPUP_SIZE = { width: 440, height: 208, resultHeight: 380 }
+/** Limits for the user's own ready-made edit prompts. */
+export const MAX_QUICK_PROMPT_LABEL = 24
+export const MAX_QUICK_PROMPTS = 12
+
+export const EDIT_POPUP_SIZE = { width: 460, height: 300, resultHeight: 480 }
 
 /** Editors that copy the whole line when nothing is selected, and do not say so. Lower case. */
 export const LINE_COPY_PROGRAMS = [
@@ -162,10 +145,10 @@ export const EDIT_MESSAGES = {
   copied: 'Copied to the clipboard.',
   failed: {
     timeout: 'The AI took too long. Check your internet connection and try again.',
-    auth: 'Editing needs a working Gemini API key. Check Providers and keys in Settings.',
+    no_key: 'Add your Gemini API key in Settings, under API key.',
+    auth: 'Gemini refused the API key. Check API key in Settings.',
     model: 'Gemini rejected the model name. Check Models in Settings.',
     rate_limit: 'The Gemini limit is reached. Try again later.',
-    unsupported: 'Gemini could not handle this text.',
     cancelled: 'Cancelled.',
     unknown: 'The text could not be rewritten. Try again.',
   },

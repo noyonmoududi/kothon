@@ -1,5 +1,5 @@
 import type { Dictation } from '@shared/history'
-import { PROVIDER_NAMES } from '@shared/constants'
+import { GEMINI_ID, GEMINI_NAME } from '@shared/constants'
 import { Copy, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -39,7 +39,8 @@ export function DictationCard({
   const { id, text, createdAt, providerId, lang } = dictation
   const meta = [
     new Date(createdAt).toLocaleString(),
-    dictation.providerName ?? PROVIDER_NAMES[providerId] ?? providerId,
+    // Older dictations can come from another service.
+    providerId === GEMINI_ID ? GEMINI_NAME : providerId,
     lang && TEXT.languages[lang],
   ].filter(Boolean)
 

@@ -33,7 +33,7 @@ const press = (keys: object) => act(async () => void fireEvent.keyDown(recorder(
 
 describe('hotkey recorder', () => {
   beforeEach(() => {
-    openTab('Dictation')
+    openTab('Voice')
     expect(recorder().textContent).toBe('Ctrl+F9')
     fireEvent.click(recorder())
   })
@@ -94,10 +94,10 @@ describe('hotkey recorder', () => {
 
 describe('dictation and language choices', () => {
   it.each([
-    ['Dictation', 'How the hotkey works', 'Hold while speaking', { recordingMode: 'hold' }],
-    ['Dictation', 'Where the text goes', 'Copy to the clipboard', { outputMode: 'clipboard' }],
-    ['Dictation', 'Professional mode tone', 'Formal', { professionalTone: 'formal' }],
-    ['Language', 'Dictation language', 'Bangla', { language: 'bn' }],
+    ['Voice', 'How the hotkey works', 'Hold while speaking', { recordingMode: 'hold' }],
+    ['Voice', 'Where the text goes', 'Copy to the clipboard', { outputMode: 'clipboard' }],
+    ['Voice', 'Professional mode tone', 'Formal', { professionalTone: 'formal' }],
+    ['Voice', 'Dictation language', 'Bangla', { language: 'bn' }],
   ])('%s: %s', async (tab, label, option, patch) => {
     openTab(tab)
     fireEvent.keyDown(screen.getByRole('combobox', { name: label }), { key: 'Enter' })
@@ -117,7 +117,7 @@ describe('mode hotkeys', () => {
       stored = { ...stored, modeHotkeys: accelerator ? { [mode]: accelerator } : {} }
       return { ok: true as const, data: { taken: false, settings: stored } }
     })
-    openTab('Dictation')
+    openTab('Voice')
     const button = () => screen.getByRole('button', { name: /^Switch to Translate/ })
     expect(button().textContent).toBe('None')
 
@@ -133,5 +133,46 @@ describe('mode hotkeys', () => {
     })
     expect(window.kothon.setModeHotkey).toHaveBeenLastCalledWith('translate', null)
     expect(button().textContent).toBe('None')
+  })
+})
+
+describe('quick prompts', () => {
+  it('removes, adds and resets the prompts of the edit window', async () => {
+    openTab('Quick prompts')
+    const count = () =>
+      screen.getByRole('list', { name: 'Quick prompts' }).querySelectorAll('li').length
+    expect(count()).toBe(7)
+
+    await act(
+      async () => void fireEvent.click(screen.getByRole('button', { name: 'Remove Improve' })),
+    )
+    expect(window.kothon.updateSettings).toHaveBeenLastCalledWith({
+      quickPrompts: stored.quickPrompts,
+    })
+    expect(stored.quickPrompts.map((prompt) => prompt.label)).not.toContain('Improve')
+    expect(count()).toBe(6)
+
+    fireEvent.submit(screen.getByRole('button', { name: 'Add' }))
+    expect(screen.getByText('Add a name and what it should do.')).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Button name'), { target: { value: ' Friendly ' } })
+    fireEvent.change(screen.getByLabelText('What it should do'), {
+      target: { value: 'Make it warm.' },
+    })
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Add' })))
+    expect(stored.quickPrompts.at(-1)).toEqual({ label: 'Friendly', instruction: 'Make it warm.' })
+
+    await act(
+      async () => void fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' })),
+    )
+    expect(stored.quickPrompts).toEqual(DEFAULT_SETTINGS.quickPrompts)
+  })
+
+  it('hides the prompts in the edit window with one switch', async () => {
+    openTab('Quick prompts')
+    await act(
+      async () => void fireEvent.click(screen.getByRole('switch', { name: /Show quick prompts/ })),
+    )
+    expect(window.kothon.updateSettings).toHaveBeenLastCalledWith({ showQuickPrompts: false })
   })
 })
