@@ -11,7 +11,7 @@ evals: [EV-05]
 
 **Goal:** Select text in any app, speak an instruction, and the text is replaced.
 
-**See:** architecture 6.4 and 6.5
+**See:** architecture 6.4 and 6.5, SPEC 5.3 (popup)
 
 ## Tasks
 - Capture selection (save clipboard, Ctrl+C via `SendInput`, read, restore). Fail clearly when nothing is selected.

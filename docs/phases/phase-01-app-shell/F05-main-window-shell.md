@@ -19,7 +19,7 @@ depends: [P01-F04, P00-F03]
 - Ctrl+K command palette skeleton (navigate to pages), error boundary, sonner toasts, window size and position persistence.
 
 ## Acceptance criteria
-- [x] Every nav page opens a clean empty state in light and dark.
+- [x] Home, History and Settings each open with a clean empty state in light and dark.
 - [x] The theme persists and follows the OS in system mode.
 - [x] A thrown render error shows the error boundary, not a blank window.
 
@@ -32,3 +32,4 @@ depends: [P01-F04, P00-F03]
 - Theme: main sets `nativeTheme.themeSource` from the stored setting, so renderers only follow `prefers-color-scheme`.
 - Settings > General holds the theme control. The other settings tabs are empty states.
 - Changed shadcn `command.tsx`: its dialog title sat outside the dialog, leaving a hidden heading on every page.
+- Lean design (2027-01-01): this was built with eight nav items, a mode chip and a top bar hotkey button, and History is still named Library. The code does not match SPEC 5.1 yet.

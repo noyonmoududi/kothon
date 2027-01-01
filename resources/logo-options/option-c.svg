@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t">
+  <title id="t">Kothon</title>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4F46E5"/>
+      <stop offset="1" stop-color="#9333EA"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#g)"/>
+  <path d="M232 204 L122 284 L232 350" fill="none" stroke="#fff" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M312 236 C372 212 404 250 396 296 C392 322 374 338 352 336" fill="none" stroke="#fff" stroke-width="46" stroke-linecap="round"/>
+  <rect x="248" y="136" width="48" height="268" rx="24" fill="#22D3EE"/>
+  <path d="M112 136 H400" fill="none" stroke="#fff" stroke-width="48" stroke-linecap="round"/>
+</svg>

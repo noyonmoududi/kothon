@@ -102,19 +102,78 @@ Every item from the product idea, mapped to the feature spec files that deliver 
 
 ## 5. UI and design system
 
+Covers the lean MVP only: main window, overlay, selected-text popup and tray. A deferred feature gets its design here when it is picked up again.
+
 **Library:** shadcn/ui on Tailwind v4, zinc base. Add components with the shadcn CLI, never hand-copy. Expected components: Button, Card, Input, Textarea, Label, Select, Switch, Slider, Tabs, Badge, Progress, Separator, ScrollArea, Tooltip, Dialog, AlertDialog, Sheet, DropdownMenu, Command, Sidebar, Table, Skeleton, Sonner.
 
-**Look:** modern, calm, dense but airy. 0.625rem radius, hairline borders, almost no shadows, 14 px body text, generous spacing, subtle 150 ms motion that respects `prefers-reduced-motion`. Light and dark follow the system with a manual override. A clickable demo of this look exists as the "Kothon UI demo" artifact.
+**Look:** modern, calm, dense but airy. 0.625rem radius, hairline borders, almost no shadows, 14 px body text, subtle 150 ms motion that respects `prefers-reduced-motion`. Light and dark follow the system with a manual override.
 
-**Layout:** left sidebar (logo, nav, mode switcher, status dot), top bar (page title, Local-only badge, active mode, hotkey button), content area. Command palette on Ctrl+K.
-
-**Pages:** Home (status, active mode, quick actions, last results, usage), Dictate, Converse, Commands, Library (history, notes, reminders, memory), Meetings, Developer, Settings (General, Providers and keys, Models, Audio, Language, Privacy, Usage).
-
-**Overlay:** compact pill with the mic orb (brand gradient), waveform, mode, language and provider chips, and a text area. States: Starting microphone, Listening (only once the microphone is open), Processing, Done, Error.
-
-**Confirm window:** card with action title, monospace preview of exact arguments or the file change list, risk badge, Approve and Deny. Deny is the default focus for `destructive`.
+**Spacing:** 4 px grid. Page padding 24, gap between cards 16, card padding 16, gap between related controls 8. Controls are 36 px high, popup chips and buttons 32 px.
 
 **Tokens:** shadcn CSS variables in `globals.css` plus `--brand`, `--brand-foreground`, `--accent-cyan`. Components use tokens only, see `.claude/rules/frontend.md`.
+
+### 5.1 Main window
+
+Left sidebar, 208 px: logo and name, then Home, History, Settings, with the status (Running or Paused, dot plus text) at the bottom. The content area has the page title and one left-aligned column, at most 720 px wide. No top bar controls.
+
+| Page | Content | States |
+|---|---|---|
+| Home | Status card (ready, paused, or what is missing), current hotkeys (dictate, selected text), last result with Copy | No API key: "Add your Gemini API key" with a button to Settings. No result yet: "Press Ctrl+F9 and speak" (shows the current hotkey) |
+| History | Search field, list newest first (text, time, language), Copy and Delete on each row. Delete asks first (AlertDialog) | Loading: skeleton rows. Empty: how to make the first dictation. No match: "Nothing found" with Clear search. Error: message with Retry |
+| Settings | One scrolling page with three groups. **Gemini:** API key (save, replace, delete, test), model name. **Dictation:** microphone, language, dictate hotkey (default Ctrl+F9), selected-text hotkey (default Ctrl+F10). **App:** theme, start with Windows | Errors show under the field they belong to. Changes save at once; the API key has its own Save button |
+
+### 5.2 Overlay pill
+
+Shown while dictating, bottom center of the display with the cursor, 24 px above the taskbar. 360 x 56 px, full radius, 12 px side padding, 12 px gaps. It never takes focus, so it has no keyboard controls: the dictate hotkey stops the recording.
+
+```
+ ╭──────────────────────────────────────────────╮
+ │ (mic)  ▂▅▇▃▆▂▅▃▁   Listening          [ EN ] │
+ ╰──────────────────────────────────────────────╯
+   orb    waveform    status text        language
+```
+
+| State | Orb | Waveform | Status text | Ends |
+|---|---|---|---|---|
+| Listening (only once the microphone is open) | `--brand`, mic icon | Live | Listening | Hotkey pressed or released |
+| Processing | Spinner | Flat | Processing | Result or error |
+| Done | Check icon | Hidden | Done | Hides after 1.5 s |
+| Error | Alert icon, `--destructive` | Hidden | What happened and what to do, two lines at most | Hides after 5 s |
+
+The language chip (EN, BN or Mixed) appears once the language is detected. Before that the space stays empty.
+
+### 5.3 Selected-text popup
+
+Opened by the selected-text hotkey, 420 px wide, 8 px below the cursor. It flips above or shifts sideways to stay on the display. 12 px padding, 12 px between rows, card radius, hairline border. Height follows the content: the result area is 96 to 240 px, then scrolls.
+
+```
+ ╭────────────────────────────────────────────────────╮
+ │ [Summarize] [Fix grammar] [Write naturally]        │
+ │ [Professional] [Shorter]                    (mic)  │
+ │ ┌────────────────────────────────────────────────┐ │
+ │ │ Result text                                    │ │
+ │ │                                                │ │
+ │ └────────────────────────────────────────────────┘ │
+ │ [Cancel]          [Copy] [Generate again] [Replace]│
+ ╰────────────────────────────────────────────────────╯
+```
+
+The selection is captured before the popup opens, because the popup takes focus for the keyboard. Replace closes the popup, returns focus to the source app and pastes over the selection. Cancel changes nothing.
+
+| State | Result area | Buttons |
+|---|---|---|
+| Ready | "Choose a command or speak one" | Cancel |
+| No selection | "No text selected. Select some text and press Ctrl+F10 again" (shows the current hotkey). Chips and mic are disabled | Cancel |
+| Listening | Waveform and "Listening". The mic button stops it | Cancel |
+| Loading | Skeleton lines. The chosen chip stays marked | Cancel (stops the request) |
+| Result | The new text, read-only and selectable | All. Replace is primary (`--brand`) and has focus |
+| Error | What happened and what to do next. The selection is unchanged | Generate again, Cancel |
+
+Keyboard: Enter is Replace, but only in the Result state. On any other focused button or chip, Enter activates that control. Esc is Cancel in every state. Tab goes chips, mic, result, buttons; arrow keys move between chips. Buttons that do not apply are disabled, not hidden, so the layout does not jump.
+
+### 5.4 Tray
+
+The icon follows the taskbar theme (light or dark) and its tooltip says Running or Paused. Double-click opens the main window. Menu: **Open**, **Pause hotkeys** (Resume hotkeys while paused), **Settings**, **Quit**.
 
 ## 6. Settings catalogue
 
